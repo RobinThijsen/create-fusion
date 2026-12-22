@@ -5,6 +5,7 @@ import java.util.List;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.crafter.RecipeGridHandler;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -29,11 +30,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -198,11 +201,41 @@ public class CFGameTests {
         for (RegistryEntry<Block, ?> block : CreateFusion.REGISTRATE.getAll(Registries.BLOCK)) {
             if (block.getId().equals(CFBlocks.ACTIVATED_REACTOR_WALL.getId()))
                 continue;
-            var recipe = helper.getLevel().getRecipeManager().byKey(block.getId());
+            RecipeManager recipes = helper.getLevel().getRecipeManager();
+            var recipe = recipes.byKey(block.getId())
+                    .or(() -> recipes.byKey(block.getId().withPrefix("mechanical_crafting/")));
             helper.assertTrue(recipe.isPresent()
-                    && recipe.get().value().getIngredients().stream().noneMatch(Ingredient::hasNoItems),
+                    && recipe.get().value().getIngredients().stream()
+                            .noneMatch(i -> i != Ingredient.EMPTY && i.hasNoItems()),
                     "No usable recipe for " + block.getId());
         }
+        helper.succeed();
+    }
+
+    /** Walls take 21 mechanical crafters, in the same shape as crushing wheels. */
+    @GameTest(template = "empty")
+    public static void wallsNeedMechanicalCrafters(GameTestHelper helper) {
+        ItemStack[] items = {ItemStack.EMPTY, AllItems.IRON_SHEET.asStack(), AllItems.STURDY_SHEET.asStack(),
+                AllBlocks.INDUSTRIAL_IRON_BLOCK.asStack()};
+        int[][] pattern = {{0, 1, 2, 1, 0}, {1, 2, 3, 2, 1}, {2, 3, 3, 3, 2}, {1, 2, 3, 2, 1}, {0, 1, 2, 1, 0}};
+        ListTag grid = new ListTag();
+        for (int y = 0; y < 5; y++) {
+            for (int x = 0; x < 5; x++) {
+                if (pattern[y][x] == 0)
+                    continue;
+                CompoundTag entry = new CompoundTag();
+                entry.putInt("x", x);
+                entry.putInt("y", y);
+                entry.put("item", items[pattern[y][x]].saveOptional(helper.getLevel().registryAccess()));
+                grid.add(entry);
+            }
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.put("Grid", grid);
+        ItemStack result = RecipeGridHandler.tryToApplyRecipe(helper.getLevel(),
+                RecipeGridHandler.GroupedItems.read(tag, helper.getLevel().registryAccess()));
+        helper.assertTrue(result != null && CFBlocks.REACTOR_WALL.isIn(result) && result.getCount() == 16,
+                "Expected 16 walls, got " + result);
         helper.succeed();
     }
 

@@ -6,9 +6,11 @@ import java.util.function.UnaryOperator;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.api.data.recipe.MechanicalCraftingRecipeBuilder;
 import com.tterrag.registrate.providers.ProviderType;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 
+import io.github.robinthijsen.createfusion.CreateFusion;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
@@ -32,9 +34,11 @@ public class CFRecipes {
     }
 
     private static void generate(RegistrateRecipeProvider provider) {
-        shaped(provider, CFBlocks.REACTOR_WALL, 8, r -> r
-                .pattern("ISI").pattern("SBS").pattern("ISI")
-                .define('I', IRON_SHEET).define('S', STURDY_SHEET).define('B', AllBlocks.INDUSTRIAL_IRON_BLOCK));
+        // Laid out like crushing wheels. Five batches are enough for a reactor
+        MechanicalCraftingRecipeBuilder.shapedRecipe(CFBlocks.REACTOR_WALL, 16)
+                .patternLine(" ISI ").patternLine("ISBSI").patternLine("SBBBS").patternLine("ISBSI").patternLine(" ISI ")
+                .key('I', IRON_SHEET).key('S', STURDY_SHEET).key('B', AllBlocks.INDUSTRIAL_IRON_BLOCK)
+                .build(provider, CreateFusion.id("mechanical_crafting/reactor_wall"));
         shaped(provider, CFBlocks.REACTOR_CONTROLLER, 1, r -> r
                 .pattern("BPB").pattern("EWE").pattern("BCB")
                 .define('B', BRASS_SHEET).define('P', AllItems.PRECISION_MECHANISM).define('E', AllItems.ELECTRON_TUBE)

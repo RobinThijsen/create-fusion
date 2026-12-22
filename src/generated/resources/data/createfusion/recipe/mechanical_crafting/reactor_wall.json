@@ -1,5 +1,6 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "B": {
@@ -13,12 +14,14 @@
     }
   },
   "pattern": [
-    "ISI",
-    "SBS",
-    "ISI"
+    " ISI ",
+    "ISBSI",
+    "SBBBS",
+    "ISBSI",
+    " ISI "
   ],
   "result": {
-    "count": 8,
+    "count": 16,
     "id": "createfusion:reactor_wall"
   }
 }
