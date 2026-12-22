@@ -1,0 +1,16 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    {
+      "tag": "c:plates/copper"
+    },
+    {
+      "tag": "createfusion:divertor_sheets"
+    }
+  ],
+  "results": [
+    {
+      "id": "createfusion:divertor_tile"
+    }
+  ]
+}

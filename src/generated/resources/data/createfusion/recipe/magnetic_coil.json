@@ -3,18 +3,18 @@
   "category": "misc",
   "key": {
     "C": {
-      "tag": "c:plates/copper"
+      "item": "createfusion:copper_winding"
+    },
+    "F": {
+      "item": "createfusion:port_flange"
     },
     "S": {
       "item": "create:shaft"
-    },
-    "W": {
-      "item": "createfusion:reactor_wall"
     }
   },
   "pattern": [
     "CCC",
-    "CWC",
+    "CFC",
     "CSC"
   ],
   "result": {

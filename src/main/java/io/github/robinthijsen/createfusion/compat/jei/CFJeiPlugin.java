@@ -2,8 +2,11 @@ package io.github.robinthijsen.createfusion.compat.jei;
 
 import java.util.List;
 
+import com.simibubi.create.AllItems;
+
 import io.github.robinthijsen.createfusion.CFConfig;
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.material.WireDrawerBlockEntity;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
@@ -36,6 +39,8 @@ public class CFJeiPlugin implements IModPlugin {
         Component lifetime = note("lining", duration(CFConfig.LINING_LIFETIME.get()));
         Component cooling = note("cooling", duration(CFConfig.COOLING_TIME.get()));
         registration.addRecipes(ReactorProcessCategory.TYPE, List.of(
+                new ReactorProcess(CFBlocks.WIRE_DRAWER.asStack(), List.of(AllItems.COPPER_SHEET.asStack()), List.of(),
+                        CFItems.COPPER_WIRE.asStack(WireDrawerBlockEntity.WIRES_PER_SHEET), FluidStack.EMPTY, note("wire")),
                 new ReactorProcess(CFBlocks.ELECTROLYZER.asStack(), List.of(),
                         List.of(CFFluids.stack(CFFluids.HEAVY_WATER, 1000)), ItemStack.EMPTY,
                         CFFluids.stack(CFFluids.DEUTERIUM, 1000), note("electrolysis")),
@@ -51,12 +56,14 @@ public class CFJeiPlugin implements IModPlugin {
                 new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFBlocks.ACTIVATED_REACTOR_WALL.asStack()),
                         List.of(), CFItems.SPENT_LINING.asStack(2), FluidStack.EMPTY, cooling)));
         registration.addIngredientInfo(CFBlocks.REACTOR_CONTROLLER, CFLang.translate("jei.controller").component());
+        registration.addIngredientInfo(CFBlocks.TUNGSTEN_ORE, CFLang.translate("jei.tungsten_ore").component());
+        registration.addIngredientInfo(CFItems.PURE_LINING, CFLang.translate("jei.pure_lining").component());
         registration.addIngredientInfo(CFBlocks.ACTIVATED_REACTOR_WALL, CFLang.translate("jei.activated_wall").component());
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalysts(ReactorProcessCategory.TYPE, CFBlocks.ELECTROLYZER, CFBlocks.BLANKET_PORT,
+        registration.addRecipeCatalysts(ReactorProcessCategory.TYPE, CFBlocks.WIRE_DRAWER, CFBlocks.ELECTROLYZER, CFBlocks.BLANKET_PORT,
                 CFBlocks.FUEL_INJECTOR, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
     }
 

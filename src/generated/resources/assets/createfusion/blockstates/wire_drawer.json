@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "createfusion:block/wire_drawer/block",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "createfusion:block/wire_drawer/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createfusion:block/wire_drawer/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "createfusion:block/wire_drawer/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "createfusion:block/wire_drawer/block"
+    },
+    "facing=west": {
+      "model": "createfusion:block/wire_drawer/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

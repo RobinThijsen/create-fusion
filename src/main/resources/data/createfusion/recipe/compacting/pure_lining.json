@@ -1,0 +1,25 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "tag": "c:plates/tungsten"
+    },
+    {
+      "tag": "c:plates/tungsten"
+    },
+    {
+      "tag": "c:plates/tungsten"
+    },
+    {
+      "tag": "c:plates/tungsten"
+    },
+    {
+      "tag": "c:plates/copper"
+    }
+  ],
+  "results": [
+    {
+      "id": "createfusion:pure_lining"
+    }
+  ]
+}

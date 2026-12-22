@@ -3,16 +3,19 @@
   "category": "misc",
   "key": {
     "C": {
-      "tag": "c:plates/copper"
+      "item": "createfusion:copper_winding"
     },
     "I": {
-      "item": "create:industrial_iron_block"
+      "tag": "c:plates/iron"
+    },
+    "S": {
+      "tag": "c:plates/steel"
     }
   },
   "pattern": [
-    "CCC",
-    "CIC",
-    "CCC"
+    "ICI",
+    "CSC",
+    "ICI"
   ],
   "result": {
     "count": 16,

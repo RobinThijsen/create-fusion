@@ -15,6 +15,7 @@
     "createfusion:solenoid",
     "createfusion:activated_reactor_wall",
     "createfusion:cooling_cask",
-    "createfusion:electrolyzer"
+    "createfusion:electrolyzer",
+    "createfusion:wire_drawer"
   ]
 }

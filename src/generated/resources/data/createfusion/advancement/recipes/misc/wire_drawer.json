@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_sturdy_sheet": {
+    "has_steel": {
       "conditions": {
         "items": [
           {
-            "items": "#c:plates/obsidian"
+            "items": "#c:ingots/steel"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "createfusion:reactor_controller"
+        "recipe": "createfusion:wire_drawer"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_sturdy_sheet"
+      "has_steel"
     ]
   ],
   "rewards": {
     "recipes": [
-      "createfusion:reactor_controller"
+      "createfusion:wire_drawer"
     ]
   }
 }

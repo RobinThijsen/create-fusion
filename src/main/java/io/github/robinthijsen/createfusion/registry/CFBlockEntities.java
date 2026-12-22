@@ -12,6 +12,7 @@ import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
 import io.github.robinthijsen.createfusion.client.TurbineRenderer;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
+import io.github.robinthijsen.createfusion.material.WireDrawerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.BlanketPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
@@ -67,6 +68,13 @@ public class CFBlockEntities {
             .blockEntity("electrolyzer", ElectrolyzerBlockEntity::new)
             .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
             .validBlocks(CFBlocks.ELECTROLYZER)
+            .renderer(() -> HalfShaftRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<WireDrawerBlockEntity> WIRE_DRAWER = REGISTRATE
+            .blockEntity("wire_drawer", WireDrawerBlockEntity::new)
+            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .validBlocks(CFBlocks.WIRE_DRAWER)
             .renderer(() -> HalfShaftRenderer::new)
             .register();
 

@@ -76,6 +76,9 @@ public class CFLang {
         add("divertor.wear", "Plate in place worn at %s%%");
         add("divertor.stock", "Plates in stock: %s");
         add("divertor.waste", "Activated plates to remove: %s");
+        add("divertor.pure", "Pure tungsten: does not wear out");
+        add("wire_drawer.sheets", "Copper sheets: %s");
+        add("wire_drawer.wires", "Copper wire: %s");
         add("cask.title", "Cooling cask:");
         add("cask.cooling", "Cooling: %s of %s");
         add("cask.ready", "Ready: %s");
@@ -84,6 +87,9 @@ public class CFLang {
         add("sound.ignition", "Plasma ignites");
         add("sound.alarm", "Reactor alarm sounds");
         add("jei.title", "Fusion Reactor");
+        add("jei.wire", "Needs rotation: the faster, the better");
+        add("jei.tungsten_ore", "Found in the Nether, and mined with a diamond pickaxe. Furnaces are not hot enough for it: press raw tungsten in a basin, with lava.");
+        add("jei.pure_lining", "Lasts forever in a divertor port, unlike lining made of tungsten alloy.");
         add("jei.electrolysis", "Needs rotation: the faster, the better");
         add("jei.breeding", "While the plasma burns");
         add("jei.fusion", "The turbine gives the heat back as rotation");
@@ -108,6 +114,9 @@ public class CFLang {
         tooltip("activated_reactor_wall", "A wall ruined by neutrons. _Radioactive_: let it cool in a _cooling cask_.");
         tooltip("cooling_cask", "Holds up to 9 _activated_ items until they are safe. Only gives them back once they have _cooled down_.");
         REGISTRATE.addRawLang("item.createfusion.activated_lining.tooltip.summary", "_Radioactive_: carrying it makes you sick. Let it cool in a _cooling cask_.");
+        REGISTRATE.addRawLang("item.createfusion.pure_lining.tooltip.summary", "Goes in a _divertor port_, where it _never wears out_.");
+        REGISTRATE.addRawLang("item.createfusion.reactor_lining.tooltip.summary", "Goes in a _divertor port_. Wears out, then comes back _activated_.");
+        tooltip("wire_drawer", "Pulls _copper sheets_ into _copper wire_. The faster it spins, the faster it works.");
         tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
         tooltip("fusion_turbine", "Turns the heat of the plasma into _rotation_.");
     }

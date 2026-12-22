@@ -2,20 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
     "D": {
       "item": "createfusion:divertor"
     },
+    "F": {
+      "item": "createfusion:port_flange"
+    },
     "H": {
       "item": "create:chute"
-    },
-    "I": {
-      "tag": "c:plates/iron"
     }
   },
   "pattern": [
-    "IHI",
-    "IDI",
-    "IHI"
+    "CHC",
+    "CFC",
+    "CDC"
   ],
   "result": {
     "count": 1,

@@ -8,6 +8,9 @@
     "C": {
       "tag": "c:plates/copper"
     },
+    "F": {
+      "item": "createfusion:port_flange"
+    },
     "H": {
       "item": "create:chute"
     },
@@ -17,8 +20,8 @@
   },
   "pattern": [
     "CHC",
-    "PBP",
-    "CHC"
+    "PFP",
+    "CBC"
   ],
   "result": {
     "count": 1,

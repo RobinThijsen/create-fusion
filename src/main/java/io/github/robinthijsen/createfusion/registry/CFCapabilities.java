@@ -20,6 +20,8 @@ public class CFCapabilities {
                 (be, side) -> be.lithium);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.DIVERTOR_PORT.get(),
                 (be, side) -> be.items);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.WIRE_DRAWER.get(),
+                (be, side) -> isShaft(be.getBlockState(), side) ? null : be.items);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.COOLING_CASK.get(),
                 (be, side) -> be.items);
 

@@ -5,6 +5,9 @@
     "C": {
       "tag": "c:plates/copper"
     },
+    "F": {
+      "item": "createfusion:port_flange"
+    },
     "P": {
       "item": "create:fluid_pipe"
     },
@@ -13,14 +16,11 @@
     },
     "U": {
       "item": "create:mechanical_pump"
-    },
-    "W": {
-      "item": "createfusion:reactor_wall"
     }
   },
   "pattern": [
     "CUC",
-    "PWP",
+    "PFP",
     "CSC"
   ],
   "result": {

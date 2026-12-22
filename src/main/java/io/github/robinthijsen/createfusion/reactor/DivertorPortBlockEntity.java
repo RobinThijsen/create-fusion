@@ -29,7 +29,7 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     public final ItemStackHandler items = new ItemStackHandler(2) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == LINING && CFItems.REACTOR_LINING.isIn(stack);
+            return slot == LINING && (CFItems.REACTOR_LINING.isIn(stack) || CFItems.PURE_LINING.isIn(stack));
         }
 
         @Override
@@ -75,6 +75,8 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
             ItemStack stock = items.getStackInSlot(LINING);
             if (stock.isEmpty())
                 return false;
+            if (CFItems.PURE_LINING.isIn(stock))
+                return true;
             lined = true;
             wear = 0;
             items.setStackInSlot(LINING, stock.copyWithCount(stock.getCount() - 1));
@@ -94,6 +96,8 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     /** Plates left, 0 to 15. Meant to warn before the walls are exposed. */
     int getStockSignal() {
         int stock = items.getStackInSlot(LINING).getCount();
+        if (CFItems.PURE_LINING.isIn(items.getStackInSlot(LINING)))
+            return 15;
         return stock == 0 ? 0 : 1 + Mth.floor(stock / 64F * 14);
     }
 
@@ -115,6 +119,8 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
         CFLang.translate("divertor.title").forGoggles(tooltip);
         if (lined)
             CFLang.translate("divertor.wear", (int) Math.min(100, wear * 100)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        if (CFItems.PURE_LINING.isIn(items.getStackInSlot(LINING)))
+            CFLang.translate("divertor.pure").style(ChatFormatting.GREEN).forGoggles(tooltip, 1);
         int stock = items.getStackInSlot(LINING).getCount();
         CFLang.translate("divertor.stock", stock)
                 .style(stock == 0 ? ChatFormatting.RED : ChatFormatting.GRAY).forGoggles(tooltip, 1);

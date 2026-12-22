@@ -11,6 +11,7 @@ import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlock;
+import io.github.robinthijsen.createfusion.material.WireDrawerBlock;
 import io.github.robinthijsen.createfusion.reactor.BlanketPortBlock;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlock;
@@ -99,6 +100,20 @@ public class CFBlocks {
             port("electrolyzer", MapColor.COLOR_BLUE, ElectrolyzerBlock::new)
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 16))
                     .register();
+
+    public static final BlockEntry<WireDrawerBlock> WIRE_DRAWER =
+            port("wire_drawer", MapColor.COLOR_ORANGE, WireDrawerBlock::new)
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 4))
+                    .register();
+
+    /** In the Nether. Cannot be smelted in a furnace. */
+    public static final BlockEntry<Block> TUNGSTEN_ORE = REGISTRATE.block("tungsten_ore", Block::new)
+            .properties(p -> p.mapColor(MapColor.NETHER).strength(4.0F, 6.0F).sound(SoundType.NETHER_ORE)
+                    .requiresCorrectToolForDrops())
+            .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_DIAMOND_TOOL)
+            .loot((tables, block) -> tables.add(block, tables.createOreDrop(block, CFItems.RAW_TUNGSTEN.get())))
+            .simpleItem()
+            .register();
 
     /** Heavy metal block, mined with an iron pickaxe, dropping itself. */
     private static <T extends Block> BlockBuilder<T, ?> reactorPart(String name, MapColor color,
