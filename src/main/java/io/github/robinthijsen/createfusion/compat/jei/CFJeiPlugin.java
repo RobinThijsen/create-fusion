@@ -39,12 +39,12 @@ public class CFJeiPlugin implements IModPlugin {
                 new ReactorProcess(CFBlocks.ELECTROLYZER.asStack(), List.of(),
                         List.of(CFFluids.stack(CFFluids.HEAVY_WATER, 1000)), ItemStack.EMPTY,
                         CFFluids.stack(CFFluids.DEUTERIUM, 1000), note("electrolysis")),
-                new ReactorProcess(CFBlocks.BREEDING_BLANKET.asStack(), List.of(CFItems.LITHIUM_DUST.asStack()), List.of(),
+                new ReactorProcess(CFBlocks.BLANKET_PORT.asStack(), List.of(CFItems.LITHIUM_DUST.asStack()), List.of(),
                         ItemStack.EMPTY, CFFluids.stack(CFFluids.TRITIUM, 100), note("breeding")),
                 new ReactorProcess(CFBlocks.FUEL_INJECTOR.asStack(), List.of(),
                         List.of(CFFluids.stack(CFFluids.TRITIUM, 100), CFFluids.stack(CFFluids.DEUTERIUM, 100)),
                         CFBlocks.FUSION_TURBINE.asStack(), FluidStack.EMPTY, note("fusion")),
-                new ReactorProcess(CFBlocks.DIVERTOR.asStack(), List.of(CFItems.REACTOR_LINING.asStack()), List.of(),
+                new ReactorProcess(CFBlocks.DIVERTOR_PORT.asStack(), List.of(CFItems.REACTOR_LINING.asStack()), List.of(),
                         CFItems.ACTIVATED_LINING.asStack(), FluidStack.EMPTY, lifetime),
                 new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFItems.ACTIVATED_LINING.asStack()), List.of(),
                         CFItems.SPENT_LINING.asStack(), FluidStack.EMPTY, cooling),
@@ -56,8 +56,8 @@ public class CFJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalysts(ReactorProcessCategory.TYPE, CFBlocks.ELECTROLYZER, CFBlocks.BREEDING_BLANKET,
-                CFBlocks.FUEL_INJECTOR, CFBlocks.DIVERTOR, CFBlocks.COOLING_CASK);
+        registration.addRecipeCatalysts(ReactorProcessCategory.TYPE, CFBlocks.ELECTROLYZER, CFBlocks.BLANKET_PORT,
+                CFBlocks.FUEL_INJECTOR, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
     }
 
     private static Component note(String key, Object... args) {

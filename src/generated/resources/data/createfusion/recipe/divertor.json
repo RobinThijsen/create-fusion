@@ -2,23 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "H": {
-      "item": "create:chute"
-    },
     "I": {
       "tag": "c:plates/iron"
+    },
+    "S": {
+      "tag": "c:plates/obsidian"
     },
     "W": {
       "item": "createfusion:reactor_wall"
     }
   },
   "pattern": [
-    "IHI",
-    "IWI",
-    "IHI"
+    "III",
+    "SWS",
+    "III"
   ],
   "result": {
-    "count": 1,
+    "count": 16,
     "id": "createfusion:divertor"
   }
 }

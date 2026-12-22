@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_sturdy_sheet": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:plates/obsidian"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "createfusion:solenoid"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_sturdy_sheet"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "createfusion:solenoid"
+    ]
+  }
+}

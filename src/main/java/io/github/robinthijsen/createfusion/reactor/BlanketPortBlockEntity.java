@@ -22,10 +22,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-/** Part of the shell that turns lithium into tritium under the neutrons of the plasma. */
-public class BreedingBlanketBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
-    /** mB of tritium per second at nominal power. A reactor burns about 5: six blankets make up for it. */
-    private static final double RATE = 1;
+/** Turns lithium into tritium, in the breeding blanket and under the neutrons of the plasma. */
+public class BlanketPortBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+    /** mB of tritium per second at nominal power. An injector uses about 5: three ports make up for it. */
+    private static final double RATE = 2;
     /** mB of tritium made from one lithium dust. */
     private static final int TRITIUM_PER_DUST = 100;
 
@@ -47,7 +47,7 @@ public class BreedingBlanketBlockEntity extends SmartBlockEntity implements IHav
     private double progress;
     private boolean unsynced;
 
-    public BreedingBlanketBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    public BlanketPortBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         setLazyTickRate(10);
     }

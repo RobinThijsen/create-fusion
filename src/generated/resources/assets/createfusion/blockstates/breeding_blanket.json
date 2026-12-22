@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "createfusion:block/breeding_blanket/block"
+    "open=false": {
+      "model": "createfusion:block/breeding_blanket"
+    },
+    "open=true": {
+      "model": "createfusion:block/breeding_blanket/open"
     }
   }
 }

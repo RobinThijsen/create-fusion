@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "I": {
+      "item": "create:industrial_iron_block"
+    },
+    "Z": {
+      "tag": "c:ingots/zinc"
+    }
+  },
+  "pattern": [
+    "CZC",
+    "ZIZ",
+    "CZC"
+  ],
+  "result": {
+    "count": 16,
+    "id": "createfusion:poloidal_coil"
+  }
+}

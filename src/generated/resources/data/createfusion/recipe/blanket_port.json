@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "createfusion:breeding_blanket"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "H": {
+      "item": "create:chute"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    }
+  },
+  "pattern": [
+    "CHC",
+    "PBP",
+    "CHC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:blanket_port"
+  }
+}

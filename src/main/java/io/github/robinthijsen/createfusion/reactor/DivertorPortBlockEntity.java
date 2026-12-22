@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Part of the shell that takes the wear in place of the walls, on plates that belts can replace. */
-public class DivertorBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
     private static final int LINING = 0;
     private static final int WASTE = 1;
 
@@ -50,7 +50,7 @@ public class DivertorBlockEntity extends SmartBlockEntity implements IHaveGoggle
     /** Wear of the plate in place, 0 to 1. */
     private double wear;
 
-    public DivertorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    public DivertorPortBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         setLazyTickRate(20);
     }

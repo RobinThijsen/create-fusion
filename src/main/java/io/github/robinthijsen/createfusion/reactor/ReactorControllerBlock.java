@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -41,6 +42,17 @@ public class ReactorControllerBlock extends Block implements IBE<ReactorControll
                                                BlockHitResult hit) {
         if (!level.isClientSide)
             withBlockEntityDo(level, pos, controller -> player.displayClientMessage(controller.describe(), true));
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Shows or hides what is left to build. */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        Level level = context.getLevel();
+        if (!level.isClientSide) {
+            withBlockEntityDo(level, context.getClickedPos(), ReactorControllerBlockEntity::togglePlan);
+            IWrenchable.playRotateSound(level, context.getClickedPos());
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
