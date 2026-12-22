@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "createfusion:block/superconducting_solenoid",
+    "east": "createfusion:block/superconducting_solenoid_horizontal",
+    "north": "createfusion:block/superconducting_solenoid_end",
+    "particle": "createfusion:block/superconducting_solenoid",
+    "south": "createfusion:block/superconducting_solenoid_end",
+    "up": "createfusion:block/superconducting_solenoid",
+    "west": "createfusion:block/superconducting_solenoid_horizontal"
+  }
+}

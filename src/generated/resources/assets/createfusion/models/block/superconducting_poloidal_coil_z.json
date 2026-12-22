@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "createfusion:block/superconducting_poloidal_coil",
+    "east": "createfusion:block/superconducting_poloidal_coil_horizontal",
+    "north": "createfusion:block/superconducting_poloidal_coil_end",
+    "particle": "createfusion:block/superconducting_poloidal_coil",
+    "south": "createfusion:block/superconducting_poloidal_coil_end",
+    "up": "createfusion:block/superconducting_poloidal_coil",
+    "west": "createfusion:block/superconducting_poloidal_coil_horizontal"
+  }
+}

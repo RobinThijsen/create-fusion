@@ -1,5 +1,6 @@
 package io.github.robinthijsen.createfusion.registry;
 
+import io.github.robinthijsen.createfusion.cold.HeliumLiquefierBlock;
 import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,6 +21,13 @@ public class CFCapabilities {
                 (be, side) -> be.helium);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.REACTOR_WALL.get(),
                 (be, side) -> be.fluids);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.SUPERCONDUCTING_COIL.get(),
+                (be, side) -> be.fluids);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.CRYOSTAT.get(),
+                (be, side) -> be.tanks);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.HELIUM_LIQUEFIER.get(),
+                (be, side) -> side != null && side.getAxis() == be.getBlockState().getValue(HeliumLiquefierBlock.HORIZONTAL_AXIS)
+                        ? null : be.tanks);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.STEAM_BOILER.get(),
                 (be, side) -> be.tanks);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.STEAM_COLLECTOR.get(),

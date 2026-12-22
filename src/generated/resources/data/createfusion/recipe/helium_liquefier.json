@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "R": {
+      "item": "create:precision_mechanism"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "T": {
+      "tag": "c:plates/steel"
+    },
+    "U": {
+      "item": "create:mechanical_piston"
+    }
+  },
+  "pattern": [
+    "CPC",
+    "SRS",
+    "TUT"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:helium_liquefier"
+  }
+}

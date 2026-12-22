@@ -43,6 +43,9 @@ public class CFLang {
         add("reactor.status.pumping", "Making a vacuum");
         add("reactor.status.overheating", "Overheating!");
         add("reactor.status.tripped", "Stopped: overheated");
+        add("reactor.status.cooling", "Cooling the magnets");
+        add("reactor.status.warming", "Magnets are warming up!");
+        add("reactor.status.quenched", "Stopped: magnets too warm");
         add("reactor.status.charging", "Charging the solenoid");
         add("reactor.status.heating", "Heating");
         add("reactor.status.burning", "Burning");
@@ -80,6 +83,7 @@ public class CFLang {
         REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".deuterium", "Deuterium");
         REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".tritium", "Tritium");
         REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".helium", "Helium");
+        REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".liquid_helium", "Liquid Helium");
         REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".hot_water", "Pressurized Hot Water");
 
         add("blanket.lithium", "Lithium dust: %s");
@@ -96,7 +100,7 @@ public class CFLang {
         add("boiler.venting", "Steam is lost: more turbines could run");
         add("collector.title", "Steam collector:");
         add("collector.size", "Collectors: %s, turbines: %s");
-        add("collector.water", "Water to pump back: %s of %s mB");
+        add("collector.amount", "Water to pump back: %s of %s mB");
         add("collector.flow", "Steam collected: %s mB/s");
         add("collector.full", "Full! Steam is lost");
         add("turbine.venting", "No steam collector on top: water is lost");
@@ -105,6 +109,19 @@ public class CFLang {
         add("reactor.clogged", "Hot water is not pumped out! Heat: %s%%");
         add("jei.boiling", "Its steam drives the turbine on top");
         add("jei.collecting", "Goes on top of a turbine. Pump the water back to the reactor");
+        add("cryostat.title", "Cryostat:");
+        add("cryostat.size", "Cryostats: %s, liquefiers: %s");
+        add("cryostat.amount", "Liquid helium: %s of %s mB");
+        add("cryostat.flow", "Liquefied: %s mB/s");
+        add("cryostat.full", "Full: the liquefiers are waiting");
+        add("liquefier.no_cryostat", "Goes on top of a cryostat");
+        add("reactor.superconducting", "Superconducting coils: %s of %s");
+        add("reactor.cold", "Cold magnets: %s%%");
+        add("reactor.helium", "Liquid helium in the coils: %s mB");
+        add("reactor.helium_clogged", "Helium gas is not pumped out! Liquid: %s mB");
+        add("jei.liquefying", "Needs rotation, and a cryostat below");
+        add("jei.magnets", "Keeps the magnets cold. Pump the gas back to the liquefier");
+        add("jei.superconducting_tape", "Use it on a coil of a tokamak: this coil and the ones that touch it become superconducting, one tape each. Once all of them are, and cold, the injectors can spin twice as fast.");
         add("wire_drawer.sheets", "Copper sheets: %s");
         add("wire_drawer.wires", "Copper wire: %s");
         add("cask.title", "Cooling cask:");
@@ -142,6 +159,12 @@ public class CFLang {
         tooltip("toroidal_coil", "Rings around the vessel that make the main _magnetic field_.");
         tooltip("poloidal_coil", "Horizontal rings that _shape_ the plasma and keep it from drifting.");
         tooltip("solenoid", "The column in the middle. Charged by the _coil supplies_, it starts the current in the plasma.");
+        tooltip("superconducting_toroidal_coil", "Carries much more current than copper once it is _cold_. Any superconducting coil takes _liquid helium_ from a pump, and gives _helium_ back to one.");
+        tooltip("superconducting_poloidal_coil", "Carries much more current than copper once it is _cold_. Any superconducting coil takes _liquid helium_ from a pump, and gives _helium_ back to one.");
+        tooltip("superconducting_solenoid", "Carries much more current than copper once it is _cold_. Any superconducting coil takes _liquid helium_ from a pump, and gives _helium_ back to one.");
+        tooltip("helium_liquefier", "Goes on top of a _cryostat_. Turns _helium_ into _liquid helium_: the faster it spins, the more it makes. Liquefiers in a row share one _shaft_.");
+        tooltip("cryostat", "Insulated tank that keeps the _liquid helium_ of the _liquefiers_ on top, to be pumped into the _superconducting coils_. Cryostats _side by side_ work as one.");
+        REGISTRATE.addRawLang("item.createfusion.superconducting_tape.tooltip.summary", "Use it on a _coil_ in place: it becomes _superconducting_, and so do the ones that touch it, _one tape_ each.");
         tooltip("divertor", "Lines the _bottom_ of the chamber, where the plasma sheds its excess heat. Its plates are changed through a _divertor port_.");
         tooltip("divertor_port", "Goes on the _belt_ of the reactor. Takes the wear of the plasma on _reactor lining_, and hands back _activated lining_. Without lining, the _walls_ are damaged instead. The _helium_ taken out by the vacuum pumps also leaves through here.");
         tooltip("activated_reactor_wall", "A wall ruined by neutrons. _Radioactive_: let it cool in a _cooling cask_.");

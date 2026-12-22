@@ -1,4 +1,4 @@
-package io.github.robinthijsen.createfusion.steam;
+package io.github.robinthijsen.createfusion.tank;
 
 import java.util.List;
 
@@ -19,15 +19,15 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 /** Part of a {@link SharedTank}. */
 public abstract class SharedTankBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
     /** mB per block. */
-    static final int CAPACITY = 1000;
+    public static final int CAPACITY = 1000;
 
     /**
      * What the goggles show, for the whole tank.
      *
-     * @param turbines turbines on top of the boilers, or below the collectors
+     * @param machines the ones that it works with, above or below
      * @param flow     mB per second
      */
-    record Status(int blocks, int turbines, int amount, int flow, boolean venting) {}
+    public record Status(int blocks, int machines, int amount, int flow, boolean venting) {}
 
     int amount;
     SharedTank shared;
@@ -37,15 +37,15 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
         super(type, pos, state);
     }
 
-    abstract FluidStack fluid(int amount);
+    protected abstract FluidStack fluid(int amount);
 
     /** Whether pipes fill it, or empty it. */
-    abstract boolean takesFluid();
+    protected abstract boolean takesFluid();
 
     /** Called once per tick, whatever the number of blocks. */
-    abstract void tickShared(SharedTank tank);
+    protected abstract void tickShared(SharedTank tank);
 
-    abstract Status status(SharedTank tank);
+    protected abstract Status status(SharedTank tank);
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
@@ -76,7 +76,7 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
             shared.dissolve();
     }
 
-    SharedTank shared() {
+    public SharedTank shared() {
         if (shared == null)
             shared = SharedTank.around(this);
         return shared;
@@ -138,7 +138,7 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         tag.putInt("Amount", amount);
         if (clientPacket) {
-            tag.putIntArray("Shared", new int[] {status.blocks, status.turbines, status.amount, status.flow});
+            tag.putIntArray("Shared", new int[] {status.blocks, status.machines, status.amount, status.flow});
             tag.putBoolean("Venting", status.venting);
         }
         super.write(tag, registries, clientPacket);

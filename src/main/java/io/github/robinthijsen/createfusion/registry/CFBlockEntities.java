@@ -3,7 +3,8 @@ package io.github.robinthijsen.createfusion.registry;
 import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 
 import com.simibubi.create.AllPartialModels;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.base.ShaftRenderer;
+import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
@@ -18,7 +19,11 @@ import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
 import io.github.robinthijsen.createfusion.steam.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.steam.SteamBoilerBlockEntity;
+import io.github.robinthijsen.createfusion.cold.CryostatBlockEntity;
+import io.github.robinthijsen.createfusion.cold.HeliumLiquefierBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.KineticPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorWallBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.SuperconductingCoilBlockEntity;
 import io.github.robinthijsen.createfusion.steam.SteamCollectorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlockEntity;
@@ -30,9 +35,8 @@ public class CFBlockEntities {
             .renderer(() -> PlasmaRenderer::new)
             .register();
 
-    /** Parts that only need to be spun: the controller reads their speed. */
-    public static final BlockEntityEntry<KineticBlockEntity> KINETIC_PORT = REGISTRATE
-            .blockEntity("kinetic_port", KineticBlockEntity::new)
+    public static final BlockEntityEntry<KineticPortBlockEntity> KINETIC_PORT = REGISTRATE
+            .blockEntity("kinetic_port", KineticPortBlockEntity::new)
             .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
             .validBlocks(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER, CFBlocks.VACUUM_PUMP)
             .renderer(() -> HalfShaftRenderer::new)
@@ -64,6 +68,23 @@ public class CFBlockEntities {
             .blockEntity("reactor_wall", ReactorWallBlockEntity::new)
             .validBlocks(CFBlocks.REACTOR_WALL)
             .register();
+    public static final BlockEntityEntry<SuperconductingCoilBlockEntity> SUPERCONDUCTING_COIL = REGISTRATE
+            .blockEntity("superconducting_coil", SuperconductingCoilBlockEntity::new)
+            .validBlocks(CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL, CFBlocks.SUPERCONDUCTING_POLOIDAL_COIL,
+                    CFBlocks.SUPERCONDUCTING_SOLENOID)
+            .register();
+
+    public static final BlockEntityEntry<HeliumLiquefierBlockEntity> HELIUM_LIQUEFIER = REGISTRATE
+            .blockEntity("helium_liquefier", HeliumLiquefierBlockEntity::new)
+            .visual(() -> SingleAxisRotatingVisual::shaft)
+            .validBlocks(CFBlocks.HELIUM_LIQUEFIER)
+            .renderer(() -> ShaftRenderer::new)
+            .register();
+    public static final BlockEntityEntry<CryostatBlockEntity> CRYOSTAT = REGISTRATE
+            .blockEntity("cryostat", CryostatBlockEntity::new)
+            .validBlocks(CFBlocks.CRYOSTAT)
+            .register();
+
     public static final BlockEntityEntry<BlanketPortBlockEntity> BLANKET_PORT = REGISTRATE
             .blockEntity("blanket_port", BlanketPortBlockEntity::new)
             .validBlocks(CFBlocks.BLANKET_PORT)

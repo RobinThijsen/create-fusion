@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_tape": {
+      "conditions": {
+        "items": [
+          {
+            "items": "createfusion:superconducting_tape"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "createfusion:superconducting_poloidal_coil"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_tape"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "createfusion:superconducting_poloidal_coil"
+    ]
+  }
+}

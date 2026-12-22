@@ -126,6 +126,8 @@ public class CFGameTests {
                 CFBlocks.BREEDING_BLANKET, CFBlocks.ELECTROLYZER, CFBlocks.DIVERTOR, CFBlocks.ACTIVATED_REACTOR_WALL,
                 CFBlocks.COOLING_CASK, CFBlocks.BLANKET_PORT, CFBlocks.DIVERTOR_PORT, CFBlocks.TOROIDAL_COIL,
                 CFBlocks.POLOIDAL_COIL, CFBlocks.SOLENOID, CFBlocks.STEAM_COLLECTOR, CFBlocks.VACUUM_PUMP,
+                CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL, CFBlocks.SUPERCONDUCTING_POLOIDAL_COIL, CFBlocks.SUPERCONDUCTING_SOLENOID,
+                CFBlocks.HELIUM_LIQUEFIER, CFBlocks.CRYOSTAT,
                 CFBlocks.STEAM_BOILER);
         for (BlockEntry<?> part : parts) {
             helper.setBlock(CENTER, part.get());
@@ -445,6 +447,94 @@ public class CFGameTests {
                 .thenWaitUntil(() -> assertStatus(helper, Status.OVERHEATING))
                 .thenWaitUntil(() -> assertStatus(helper, Status.TRIPPED))
                 .thenExecute(() -> helper.assertTrue(countCasing(helper) == before, "Nothing should break"))
+                .thenSucceed();
+    }
+
+    /** Twice the fuel and twice the turbines, held by cold magnets. Without helium, the reactor stops before it breaks. */
+    @GameTest(template = "superconducting_power_plant", timeoutTicks = 9000)
+    public static void coldMagnetsDoubleThePower(GameTestHelper helper) {
+        BlockPos center = findController(helper).north(8);
+        BlockPos boiler = center.offset(-2, -5, -12);
+        BlockPos coil = center.offset(3, -2, -9);
+        BlockPos supply = center.offset(new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH).find(CFBlocks.MAGNETIC_COIL).getFirst());
+        int before = countCasing(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertStatus(helper, Status.COOLING))
+                .thenWaitUntil(() -> assertStatus(helper, Status.BURNING))
+                .thenIdle(3000)
+                .thenExecute(() -> {
+                    assertStatus(helper, Status.BURNING);
+                    int power = 0;
+                    for (int i = 0; i < 8; i++)
+                        power += helper.<FusionTurbineBlockEntity>getBlockEntity(boiler.offset(i % 4, 1, -i / 4)).getPower();
+                    helper.assertTrue(power > 8 * 1_048_576, "The turbines only give " + power + " SU");
+                    assertStress(helper, supply, 16);
+                    IFluidHandler magnets = fluids(helper, coil, Direction.UP);
+                    int helium = amount(magnets, CFFluids.LIQUID_HELIUM.getSource()) + amount(magnets, CFFluids.HELIUM.getSource())
+                            + amount(fluids(helper, center.offset(4, -5, -12), Direction.UP), CFFluids.LIQUID_HELIUM.getSource())
+                            + amount(fluids(helper, center.offset(5, -4, -12), Direction.UP), CFFluids.HELIUM.getSource());
+                    helper.assertTrue(helium == 1000, "There were 1000 mB of helium, and now " + helium);
+                    // The pump that brings the liquid
+                    helper.setBlock(center.offset(3, -2, -10), Blocks.AIR);
+                })
+                .thenWaitUntil(() -> assertStatus(helper, Status.WARMING))
+                .thenWaitUntil(() -> assertStatus(helper, Status.QUENCHED))
+                .thenIdle(400)
+                .thenExecute(() -> helper.assertTrue(countCasing(helper) == before, "Nothing should break"))
+                .thenSucceed();
+    }
+
+    /** Coil supplies are only easier to spin as long as there is a reactor with cold magnets. */
+    @GameTest(template = "superconducting_power_plant", timeoutTicks = 4000)
+    public static void brokenReactorGivesNoDiscount(GameTestHelper helper) {
+        BlockPos controller = findController(helper);
+        BlockPos supply = controller.north(8).offset(new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH)
+                .find(CFBlocks.MAGNETIC_COIL).getFirst());
+        helper.startSequence()
+                .thenWaitUntil(() -> assertStress(helper, supply, 16))
+                .thenExecute(() -> helper.setBlock(controller, Blocks.AIR))
+                .thenWaitUntil(() -> assertStress(helper, supply, 128))
+                .thenSucceed();
+    }
+
+    private static void assertStress(GameTestHelper helper, BlockPos pos, float expected) {
+        float stress = helper.<KineticBlockEntity>getBlockEntity(pos).calculateStressApplied();
+        helper.assertTrue(stress == expected, "Stress is " + stress + ", not " + expected);
+    }
+
+    /** One tape for each coil, and no more than there are. Copper coils next to other ones are left alone. */
+    @GameTest(template = "empty")
+    public static void tapeUpgradesCoils(GameTestHelper helper) {
+        for (int x = 0; x < 3; x++)
+            helper.setBlock(new BlockPos(x, 1, 1), CFBlocks.TOROIDAL_COIL.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        helper.setBlock(new BlockPos(0, 2, 1), CFBlocks.SOLENOID.get());
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 1));
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false);
+        for (int[] step : new int[][] {{2, 0}, {5, 5}}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, CFItems.SUPERCONDUCTING_TAPE.asStack(step[0]));
+            player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+            helper.assertTrue(player.getMainHandItem().getCount() == step[1], "Left: " + player.getMainHandItem());
+        }
+        helper.assertBlockPresent(CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL.get(), new BlockPos(1, 1, 1));
+        helper.assertBlockProperty(new BlockPos(1, 1, 1), BlockStateProperties.AXIS, Direction.Axis.X);
+        helper.assertBlockPresent(CFBlocks.TOROIDAL_COIL.get(), new BlockPos(2, 1, 1));
+        helper.assertBlockPresent(CFBlocks.SOLENOID.get(), new BlockPos(0, 2, 1));
+        helper.succeed();
+    }
+
+    /** Without any helium, they still work as well as copper: a reactor has to run to make some. */
+    @GameTest(template = "superconducting_power_plant", timeoutTicks = 4000)
+    public static void warmMagnetsAreAsGoodAsCopper(GameTestHelper helper) {
+        BlockPos center = findController(helper).north(8);
+        helper.setBlock(center.offset(3, -2, -10), Blocks.AIR);
+        BlockPos injector = center.offset(new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH).find(CFBlocks.FUEL_INJECTOR).getFirst());
+        addMotor(helper, injector, 144);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertStatus(helper, Status.BURNING))
+                .thenIdle(1000)
+                .thenExecute(() -> assertStatus(helper, Status.BURNING))
                 .thenSucceed();
     }
 

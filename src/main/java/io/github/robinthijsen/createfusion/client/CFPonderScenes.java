@@ -33,6 +33,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
 /** The texts are exported to en_us.json by the data generator. Keep fr_fr.json in step. */
@@ -485,6 +486,62 @@ public class CFPonderScenes {
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().blockSurface(wall, Direction.WEST));
+        scene.idle(110);
+        scene.markAsFinished();
+    }
+
+    public static void cold(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cold", "Superconducting magnets");
+        scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(0.9F);
+        scene.showBasePlate();
+        scene.idle(10);
+
+        BlockPos coil = new BlockPos(6, 2, 3);
+        BlockPos gasPump = new BlockPos(5, 3, 3);
+        BlockPos liquefier = new BlockPos(3, 2, 3);
+        BlockPos liquidPump = new BlockPos(5, 1, 3);
+        Selection coils = util.select().fromTo(6, 1, 1, 6, 3, 5);
+        Selection cryostats = util.select().fromTo(2, 1, 3, 3, 1, 3);
+        Selection shaft = util.select().fromTo(3, 2, 1, 3, 2, 3);
+        Vec3 coilFace = util.vector().blockSurface(coil, Direction.WEST);
+
+        scene.world().setBlocks(coils, CFBlocks.TOROIDAL_COIL.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.Z), false);
+        scene.world().showSection(coils, Direction.WEST);
+        scene.idle(15);
+        say(scene, coilFace, 80, "Copper magnets lose power as heat, and can only hold so much pressure");
+        scene.overlay().showControls(coilFace, Pointing.DOWN, 60).rightClick().withItem(CFItems.SUPERCONDUCTING_TAPE.asStack());
+        scene.idle(10);
+        scene.world().restoreBlocks(coils);
+        say(scene, coilFace, 100, "Superconducting tape changes them in place: the coil that is clicked and the ones that touch it, one tape each. All the magnets of the reactor need it");
+
+        scene.world().showSection(util.select().fromTo(4, 3, 3, 5, 3, 3), Direction.EAST);
+        scene.world().showSection(util.select().position(3, 3, 3), Direction.EAST);
+        scene.world().setKineticSpeed(util.select().position(gasPump), 32);
+        scene.idle(15);
+        say(scene, util.vector().topOf(gasPump), 90, "They only work once they are cold. It takes helium, the ash of the plasma, which comes out of the divertor port");
+
+        scene.world().showSection(cryostats, Direction.DOWN);
+        scene.world().showSection(shaft, Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(shaft, 128);
+        scene.effects().rotationSpeedIndicator(liquefier.north());
+        say(scene, util.vector().blockSurface(liquefier, Direction.WEST), 90, "A helium liquefier makes it liquid, and drops it into the cryostat below. The faster it spins, the more it makes");
+
+        scene.world().showSection(util.select().fromTo(4, 1, 3, 5, 1, 3), Direction.DOWN);
+        scene.world().setKineticSpeed(util.select().position(liquidPump), 32);
+        scene.idle(15);
+        say(scene, util.vector().topOf(liquidPump), 90, "A pump on any coil brings the liquid in, and another one takes the gas back to the liquefier. The same helium goes round and round");
+        show(scene, coils, coilFace, 110, "After 40 seconds, the magnets are cold: they hold almost twice the pressure. Injectors can spin at full speed, for twice the power");
+        scene.world().setKineticSpeed(util.select().position(liquidPump), 0);
+        scene.overlay().showText(100)
+                .colored(PonderPalette.RED)
+                .text("If they warm up, the alarm sounds, and the controller stops the reactor")
+                .attachKeyFrame()
+                .placeNearTarget()
+                .pointAt(coilFace);
         scene.idle(110);
         scene.markAsFinished();
     }

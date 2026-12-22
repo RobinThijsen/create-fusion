@@ -6,6 +6,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Where each block of a tokamak goes, relative to its center. Free of any Minecraft class so that it can be unit tested.
@@ -46,6 +47,9 @@ public final class TokamakShape {
 
     /** From the bottom to the top. */
     public final List<Cell> cells;
+    /** Number of blocks in all the magnets. */
+    public final int coils;
+    private final List<Cell> coilCells;
     private final Map<Key, Cell> byPosition = new HashMap<>();
     private final Map<Part, Integer> counts = new EnumMap<>(Part.class);
 
@@ -96,6 +100,9 @@ public final class TokamakShape {
         }
         list.sort((a, b) -> a.y != b.y ? a.y - b.y : a.x != b.x ? a.x - b.x : a.z - b.z);
         cells = Collections.unmodifiableList(list);
+        coilCells = list.stream().filter(cell -> cell.part == Part.TOROIDAL_COIL || cell.part == Part.POLOIDAL_COIL
+                || cell.part == Part.SOLENOID).toList();
+        coils = coilCells.size();
         reach = farthest;
         height = highest;
     }
@@ -103,6 +110,11 @@ public final class TokamakShape {
     /** @return null outside the reactor */
     public Cell at(int x, int y, int z) {
         return byPosition.get(new Key(x, y, z));
+    }
+
+    /** @param random picks a number below the given one */
+    Cell randomCoil(IntUnaryOperator random) {
+        return coilCells.get(random.applyAsInt(coils));
     }
 
     public int count(Part part) {

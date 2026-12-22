@@ -27,11 +27,12 @@ public class TokamakStructure {
      *
      * @param problem what is wrong, or null if the reactor is complete
      * @param missing number of blocks left to place, for each part that lacks some
+     * @param superconducting number of coils that are
      * @param casing  vessel that a player can reach to replace it
      */
-    public record Scan(@Nullable Component problem, Map<Part, Integer> missing, List<BlockPos> casing,
-                       List<BlockPos> coilSupplies, List<BlockPos> heaters, List<BlockPos> injectors,
-                       List<BlockPos> vacuumPumps, List<BlockPos> blanketPorts, List<BlockPos> divertorPorts) {
+    public record Scan(@Nullable Component problem, Map<Part, Integer> missing, int superconducting,
+                       List<BlockPos> casing, List<BlockPos> coilSupplies, List<BlockPos> heaters,
+                       List<BlockPos> injectors, List<BlockPos> vacuumPumps, List<BlockPos> blanketPorts, List<BlockPos> divertorPorts) {
         public boolean isComplete() {
             return problem == null;
         }
@@ -58,6 +59,7 @@ public class TokamakStructure {
         List<BlockPos> blanketPorts = new ArrayList<>();
         List<BlockPos> divertorPorts = new ArrayList<>();
         BlockPos obstacle = null;
+        int superconducting = 0;
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (Cell cell : shape.cells) {
@@ -71,6 +73,8 @@ public class TokamakStructure {
                     obstacle = pos.immutable();
                 continue;
             }
+            if (state.getBlock() instanceof SuperconductingCoilBlock)
+                superconducting++;
             if (cell.part() != Part.VESSEL && cell.part() != Part.BELT)
                 continue;
             if (state.is(CFTags.REACTOR_CASING)) {
@@ -106,7 +110,7 @@ public class TokamakStructure {
             problem = CFLang.translate("structure.pumps", vacuumPumps.size(), size.machines).component();
         else if (divertorPorts.isEmpty())
             problem = CFLang.translate("structure.divertor").component();
-        return new Scan(problem, missing, casing, coilSupplies, heaters, injectors, vacuumPumps,
+        return new Scan(problem, missing, superconducting, casing, coilSupplies, heaters, injectors, vacuumPumps,
                 blanketPorts, divertorPorts);
     }
 
@@ -119,9 +123,9 @@ public class TokamakStructure {
             case VESSEL -> state.is(CFTags.REACTOR_CASING);
             case BELT -> state.is(CFTags.REACTOR_CASING) || CFBlocks.BLANKET_PORT.has(state)
                     || CFBlocks.DIVERTOR_PORT.has(state) || isReactorMachine(state) && hasRoomInFront(state, cell, shape);
-            case TOROIDAL_COIL -> CFBlocks.TOROIDAL_COIL.has(state);
-            case POLOIDAL_COIL -> CFBlocks.POLOIDAL_COIL.has(state);
-            case SOLENOID -> CFBlocks.SOLENOID.has(state);
+            case TOROIDAL_COIL -> CFBlocks.TOROIDAL_COIL.has(state) || CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL.has(state);
+            case POLOIDAL_COIL -> CFBlocks.POLOIDAL_COIL.has(state) || CFBlocks.SUPERCONDUCTING_POLOIDAL_COIL.has(state);
+            case SOLENOID -> CFBlocks.SOLENOID.has(state) || CFBlocks.SUPERCONDUCTING_SOLENOID.has(state);
         };
     }
 

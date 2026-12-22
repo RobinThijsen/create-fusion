@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.7.1.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.8.0.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -76,6 +76,7 @@ Une centrale complète, déjà reliée et prête à démarrer, se pose en mode c
 | Argile | Mixeur : 1 boue et 1 sable → 1 bloc |
 | Céramique de lithium | Presse et bassin chauffé : 1 poudre de lithium et 2 boules d'argile → 2 |
 | Tungstène pur | Minerai du Nether (pioche en diamant). Presse et bassin : 1 brut et 250 mB de lave → 1 lingot |
+| Ruban supraconducteur | Presse et bassin chauffé : 1 bobinage de cuivre, 1 plaque d'acier et 1 quartz rose → 16 rubans |
 | Alliage de tungstène | Mixeur : 2 lingots de fer, 1 netherrack et 250 mB de lave → 1 lingot |
 | Tuile de divertor | Déployeur : une plaque de tungstène, pur ou allié, sur une plaque de cuivre |
 | Module de contrôle | Assemblage séquentiel à partir d'un mécanisme de précision |
@@ -114,14 +115,34 @@ Un comparateur sur le port de divertor lit les plaques en réserve. Transporter 
 
 ### Hélium
 
-La fusion laisse de l'hélium, qui étouffe le plasma. Les **pompes à vide** font d'abord le vide dans la chambre (20 secondes à 256 RPM), puis retirent cet hélium tant qu'elles tournent. Sans elles, le plasma s'éteint en 2 à 3 minutes. L'hélium sort par les ports de divertor, où des tuyaux peuvent le récupérer. Ce qui déborde part dans l'air. Il servira à refroidir les aimants en 0.8.
+La fusion laisse de l'hélium, qui étouffe le plasma. Les **pompes à vide** font d'abord le vide dans la chambre (20 secondes à 256 RPM), puis retirent cet hélium tant qu'elles tournent. Sans elles, le plasma s'éteint en 2 à 3 minutes. L'hélium sort par les ports de divertor, où des tuyaux peuvent le récupérer. Ce qui déborde part dans l'air. Il sert à refroidir les aimants : voir ci-dessous.
+
+### Aimants supraconducteurs
+
+Une amélioration facultative, pour **plus que doubler la puissance** d'un réacteur déjà construit :
+
+1. **Ruban supraconducteur** : clic droit sur une bobine. Elle devient supraconductrice, et celles qui la touchent aussi, un ruban chacune. Il faut équiper tous les aimants : 545 rubans pour un petit réacteur, 699 pour un compact, 1161 pour un standard et 2031 pour un géant.
+2. **Liquéfacteur d'hélium**, posé sur un **cryostat** : il rend liquide l'hélium pompé au port de divertor.
+3. **Boucle de froid** : une pompe amène l'hélium liquide à n'importe quelle bobine, et une autre renvoie le gaz au liquéfacteur. Rien ne se perd.
+
+Un petit réacteur utilise 2 mB d'hélium par tick, et un géant 16. Un liquéfacteur en traite 4 à 256 RPM.
+
+Une fois froids, en 40 secondes, les aimants retiennent 80 % de pression en plus : l'injecteur peut tourner à 256 RPM. Un petit réacteur nourrit alors 9 turbines, et les alimentations de bobines demandent 8 fois moins de SU. Sans hélium, ces aimants valent ceux en cuivre : on peut donc les poser avant d'avoir de quoi les refroidir, en laissant l'injecteur sous 160 RPM.
+
+**Si le froid manque** en marche, l'alarme sonne, puis le réacteur s'arrête tout seul en une demi-minute, sans rien casser.
+
+Pour l'essayer en mode créatif :
+
+```
+/place template createfusion:superconducting_power_plant
+```
 
 ### Conduite
 
 | Réglage | Effet |
 |---|---|
 | Vitesse des alimentations de bobines | Confinement. En dessous de 70 %, le plasma ne tient pas |
-| Vitesse de l'injecteur | Densité, donc puissance. Avec le nombre prévu d'injecteurs et les alimentations à fond, la plage stable va d'environ 80 à 160 RPM |
+| Vitesse de l'injecteur | Densité, donc puissance. Avec le nombre prévu d'injecteurs et les alimentations à fond, la plage stable va d'environ 80 à 160 RPM, et jusqu'à 256 avec des aimants supraconducteurs froids |
 | Vitesse des pompes à vide | Hélium retiré. Le quart de la vitesse suffit une fois le plasma allumé |
 | Redstone sur le contrôleur | Arrêt sans danger, et réarmement après une surchauffe |
 | Comparateur sur le contrôleur | Pression, 15 étant la limite |
@@ -152,7 +173,7 @@ Il faut un JDK 21.
 - [x] **0.5 Finition** : rendu du plasma, sons, Ponder, JEI
 - [x] **0.6 Grandeur nature** : vrai tore en quatre tailles, aimants, solénoïde, plan de construction, tungstène et acier
 - [x] **0.7 Vapeur** : cendres d'hélium, pompe à vide, eau dans les parois, chaudières, turbines et collecteurs de vapeur
-- [ ] **0.8 Froid** : hélium liquide, bobines supraconductrices, cryostat
+- [x] **0.8 Froid** : hélium liquide, bobines supraconductrices, cryostat
 - [ ] **1.0** : équilibrage, configuration, tests en multijoueur
 
 ## Licence

@@ -6,6 +6,7 @@ import com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem;
 import com.tterrag.registrate.util.entry.FluidEntry;
 import com.tterrag.registrate.util.entry.ItemEntry;
 
+import io.github.robinthijsen.createfusion.cold.SuperconductingTapeItem;
 import io.github.robinthijsen.createfusion.fuel.SealedBucketItem;
 import io.github.robinthijsen.createfusion.fuel.StoredFluid;
 import net.minecraft.tags.TagKey;
@@ -27,6 +28,9 @@ public class CFItems {
     public static final ItemEntry<Item> TUNGSTEN_ALLOY_SHEET = REGISTRATE.item("tungsten_alloy_sheet", Item::new).register();
     public static final ItemEntry<Item> COPPER_WIRE = tagged("copper_wire", CFTags.COPPER_WIRES);
     public static final ItemEntry<Item> COPPER_WINDING = REGISTRATE.item("copper_winding", Item::new).register();
+    /** Turns the coils that are already in place into superconducting ones. */
+    public static final ItemEntry<SuperconductingTapeItem> SUPERCONDUCTING_TAPE =
+            REGISTRATE.item("superconducting_tape", SuperconductingTapeItem::new).register();
     public static final ItemEntry<Item> LITHIUM_CERAMIC = REGISTRATE.item("lithium_ceramic", Item::new).register();
     public static final ItemEntry<Item> DIVERTOR_TILE = REGISTRATE.item("divertor_tile", Item::new).register();
     public static final ItemEntry<Item> PORT_FLANGE = REGISTRATE.item("port_flange", Item::new).register();

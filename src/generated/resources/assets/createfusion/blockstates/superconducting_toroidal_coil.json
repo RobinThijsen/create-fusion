@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "createfusion:block/superconducting_toroidal_coil_x"
+    },
+    "axis=y": {
+      "model": "createfusion:block/superconducting_toroidal_coil"
+    },
+    "axis=z": {
+      "model": "createfusion:block/superconducting_toroidal_coil_z"
+    }
+  }
+}

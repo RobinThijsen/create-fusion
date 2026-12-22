@@ -56,6 +56,11 @@ public class CFJeiPlugin implements IModPlugin {
                         CFBlocks.FUSION_TURBINE.asStack(), FluidStack.EMPTY, note("boiling")),
                 new ReactorProcess(CFBlocks.STEAM_COLLECTOR.asStack(), List.of(CFBlocks.FUSION_TURBINE.asStack()), List.of(),
                         ItemStack.EMPTY, new FluidStack(Fluids.WATER, 1000), note("collecting")),
+                new ReactorProcess(CFBlocks.HELIUM_LIQUEFIER.asStack(), List.of(), List.of(CFFluids.stack(CFFluids.HELIUM, 1000)),
+                        CFBlocks.CRYOSTAT.asStack(), CFFluids.stack(CFFluids.LIQUID_HELIUM, 1000), note("liquefying")),
+                new ReactorProcess(CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL.asStack(), List.of(),
+                        List.of(CFFluids.stack(CFFluids.LIQUID_HELIUM, 1000)), ItemStack.EMPTY,
+                        CFFluids.stack(CFFluids.HELIUM, 1000), note("magnets")),
                 new ReactorProcess(CFBlocks.DIVERTOR_PORT.asStack(), List.of(CFItems.REACTOR_LINING.asStack()), List.of(),
                         CFItems.ACTIVATED_LINING.asStack(), FluidStack.EMPTY, lifetime),
                 new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFItems.ACTIVATED_LINING.asStack()), List.of(),
@@ -64,6 +69,7 @@ public class CFJeiPlugin implements IModPlugin {
                         List.of(), CFItems.SPENT_LINING.asStack(2), FluidStack.EMPTY, cooling)));
         registration.addIngredientInfo(CFBlocks.REACTOR_CONTROLLER, CFLang.translate("jei.controller").component());
         registration.addIngredientInfo(CFBlocks.TUNGSTEN_ORE, CFLang.translate("jei.tungsten_ore").component());
+        registration.addIngredientInfo(CFItems.SUPERCONDUCTING_TAPE, CFLang.translate("jei.superconducting_tape").component());
         registration.addIngredientInfo(CFItems.PURE_LINING, CFLang.translate("jei.pure_lining").component());
         registration.addIngredientInfo(CFBlocks.ACTIVATED_REACTOR_WALL, CFLang.translate("jei.activated_wall").component());
     }
@@ -72,7 +78,7 @@ public class CFJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalysts(ReactorProcessCategory.TYPE, CFBlocks.WIRE_DRAWER, CFBlocks.ELECTROLYZER, CFBlocks.BLANKET_PORT,
                 CFBlocks.FUEL_INJECTOR, CFBlocks.REACTOR_WALL,
-                CFBlocks.STEAM_BOILER, CFBlocks.STEAM_COLLECTOR, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
+                CFBlocks.STEAM_BOILER, CFBlocks.STEAM_COLLECTOR, CFBlocks.HELIUM_LIQUEFIER, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
     }
 
     private static Component note(String key, Object... args) {

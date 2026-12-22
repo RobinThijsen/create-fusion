@@ -21,6 +21,8 @@ public class CFFluids {
 
     /** Ash of the plasma. */
     public static final FluidEntry<StoredFluid> HELIUM = fluid("helium", () -> Items.AIR);
+    /** Only just above absolute zero. */
+    public static final FluidEntry<StoredFluid> LIQUID_HELIUM = fluid("liquid_helium", () -> Items.AIR);
     /** Under pressure, or it would be steam: it never leaves the pipes. */
     public static final FluidEntry<StoredFluid> HOT_WATER = fluid("hot_water", () -> Items.AIR);
 

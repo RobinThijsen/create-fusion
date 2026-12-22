@@ -13,6 +13,7 @@ import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import io.github.robinthijsen.createfusion.CreateFusion;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -91,6 +92,17 @@ public class CFRecipes {
                 .pattern("SPS").pattern("CTC").pattern("SPS")
                 .define('S', CFTags.STEEL_SHEETS).define('P', AllBlocks.FLUID_PIPE).define('C', COPPER_SHEET)
                 .define('T', AllBlocks.FLUID_TANK));
+        shaped(provider, CFBlocks.HELIUM_LIQUEFIER, 1, r -> r
+                .pattern("CPC").pattern("SRS").pattern("TUT")
+                .define('C', COPPER_SHEET).define('P', AllBlocks.FLUID_PIPE).define('S', AllBlocks.SHAFT)
+                .define('R', AllItems.PRECISION_MECHANISM).define('T', CFTags.STEEL_SHEETS).define('U', AllBlocks.MECHANICAL_PISTON));
+        // Two shells, with nothing but wool in between
+        shaped(provider, CFBlocks.CRYOSTAT, 2, r -> r
+                .pattern("SWS").pattern("WTW").pattern("SWS")
+                .define('S', CFTags.STEEL_SHEETS).define('W', ItemTags.WOOL).define('T', AllBlocks.FLUID_TANK));
+        superconducting(provider, CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL, CFBlocks.TOROIDAL_COIL);
+        superconducting(provider, CFBlocks.SUPERCONDUCTING_POLOIDAL_COIL, CFBlocks.POLOIDAL_COIL);
+        superconducting(provider, CFBlocks.SUPERCONDUCTING_SOLENOID, CFBlocks.SOLENOID);
         shaped(provider, CFBlocks.VACUUM_PUMP, 1, r -> r
                 .pattern("CPC").pattern("UFU").pattern("CSC")
                 .define('C', COPPER_SHEET).define('P', AllItems.PROPELLER).define('U', AllBlocks.MECHANICAL_PUMP)
@@ -119,6 +131,14 @@ public class CFRecipes {
                 .pattern("CEC").pattern("PKP").pattern("CSC")
                 .define('C', COPPER_SHEET).define('E', AllItems.ELECTRON_TUBE).define('P', AllBlocks.FLUID_PIPE)
                 .define('K', AllBlocks.COPPER_CASING).define('S', AllBlocks.SHAFT));
+    }
+
+    /** The same as using the tape on a coil. */
+    private static void superconducting(RegistrateRecipeProvider provider, ItemLike result, ItemLike coil) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result)
+                .requires(coil).requires(CFItems.SUPERCONDUCTING_TAPE)
+                .unlockedBy("has_tape", RegistrateRecipeProvider.has(CFItems.SUPERCONDUCTING_TAPE))
+                .save(provider);
     }
 
     private static void shaped(RegistrateRecipeProvider provider, ItemLike result, int count,

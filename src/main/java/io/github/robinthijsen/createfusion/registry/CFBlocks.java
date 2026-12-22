@@ -12,6 +12,8 @@ import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.client.CFConnectedTextures;
+import io.github.robinthijsen.createfusion.cold.CryostatBlock;
+import io.github.robinthijsen.createfusion.cold.HeliumLiquefierBlock;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlock;
 import io.github.robinthijsen.createfusion.material.WireDrawerBlock;
 import io.github.robinthijsen.createfusion.reactor.BlanketPortBlock;
@@ -24,6 +26,7 @@ import io.github.robinthijsen.createfusion.steam.SteamCollectorBlock;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorWallBlock;
+import io.github.robinthijsen.createfusion.reactor.SuperconductingCoilBlock;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -104,9 +107,30 @@ public class CFBlocks {
                     .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("divertor")))
                     .register();
 
-    public static final BlockEntry<RotatedPillarBlock> TOROIDAL_COIL = magnet("toroidal_coil", MapColor.COLOR_ORANGE);
-    public static final BlockEntry<RotatedPillarBlock> POLOIDAL_COIL = magnet("poloidal_coil", MapColor.COLOR_BLUE);
-    public static final BlockEntry<RotatedPillarBlock> SOLENOID = magnet("solenoid", MapColor.COLOR_YELLOW);
+    public static final BlockEntry<RotatedPillarBlock> TOROIDAL_COIL =
+            magnet("toroidal_coil", MapColor.COLOR_ORANGE, RotatedPillarBlock::new);
+    public static final BlockEntry<RotatedPillarBlock> POLOIDAL_COIL = 
+            magnet("poloidal_coil", MapColor.COLOR_BLUE, RotatedPillarBlock::new);
+    public static final BlockEntry<RotatedPillarBlock> SOLENOID = 
+            magnet("solenoid", MapColor.COLOR_YELLOW, RotatedPillarBlock::new);
+    public static final BlockEntry<SuperconductingCoilBlock> SUPERCONDUCTING_TOROIDAL_COIL =
+            magnet("superconducting_toroidal_coil", MapColor.ICE, SuperconductingCoilBlock::new);
+    public static final BlockEntry<SuperconductingCoilBlock> SUPERCONDUCTING_POLOIDAL_COIL =
+            magnet("superconducting_poloidal_coil", MapColor.COLOR_PURPLE, SuperconductingCoilBlock::new);
+    public static final BlockEntry<SuperconductingCoilBlock> SUPERCONDUCTING_SOLENOID =
+            magnet("superconducting_solenoid", MapColor.COLOR_CYAN, SuperconductingCoilBlock::new);
+
+    /** Liquid helium for the superconducting coils: made by the liquefier, kept by the cryostat below it. */
+    public static final BlockEntry<HeliumLiquefierBlock> HELIUM_LIQUEFIER =
+            modeledPart("helium_liquefier", MapColor.ICE, HeliumLiquefierBlock::new, "item")
+                    .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> ConfiguredModel.builder()
+                            .modelFile(model(p, "helium_liquefier"))
+                            .rotationY(state.getValue(HeliumLiquefierBlock.HORIZONTAL_AXIS) == Direction.Axis.X ? 90 : 0)
+                            .build()))
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
+                    .register();
+    public static final BlockEntry<CryostatBlock> CRYOSTAT =
+            tank("cryostat", MapColor.METAL, CryostatBlock::new).register();
 
     /** What is left of a wall that took the neutrons itself. Not a casing any more: it has to be replaced. */
     public static final BlockEntry<Block> ACTIVATED_REACTOR_WALL =
@@ -191,8 +215,9 @@ public class CFBlocks {
     }
 
     /** Piece of a magnet, turned the way its windings go. */
-    private static BlockEntry<RotatedPillarBlock> magnet(String name, MapColor color) {
-        return reactorPart(name, color, RotatedPillarBlock::new)
+    private static <T extends RotatedPillarBlock> BlockEntry<T> magnet(String name, MapColor color,
+                                                                       NonNullFunction<BlockBehaviour.Properties, T> factory) {
+        return reactorPart(name, color, factory)
                 .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state ->
                         variant(magnetModel(p, name, state.getValue(RotatedPillarBlock.AXIS)))))
                 .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.coil(name)))

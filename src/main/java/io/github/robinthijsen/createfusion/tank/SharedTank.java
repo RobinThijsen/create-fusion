@@ -1,4 +1,4 @@
-package io.github.robinthijsen.createfusion.steam;
+package io.github.robinthijsen.createfusion.tank;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -13,14 +13,14 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * Tank made of blocks of the same kind, side by side. The fluid is stored in the blocks themselves: a shared tank
  * only lasts until one of them is added, removed or unloaded.
  */
-class SharedTank implements IFluidHandler {
+public class SharedTank implements IFluidHandler {
     private static final int MAX_SIZE = 64;
 
-    final List<SharedTankBlockEntity> members = new ArrayList<>();
+    public final List<SharedTankBlockEntity> members = new ArrayList<>();
     private final SharedTankBlockEntity first;
     private long lastTick;
     /** mB going through per tick, smoothed out: pipes do not deliver evenly. Negative at first. */
-    double flow = -1;
+    public double flow = -1;
 
     private SharedTank(SharedTankBlockEntity first) {
         this.first = first;
@@ -65,17 +65,17 @@ class SharedTank implements IFluidHandler {
     }
 
     /** Takes this tick into account in the flow. */
-    void smooth(int amount) {
+    public void smooth(int amount) {
         flow = flow < 0 ? amount : flow + (amount - flow) * 0.05;
         if (flow < 0.01)
             flow = 0;
     }
 
-    int capacity() {
+    public int capacity() {
         return members.size() * SharedTankBlockEntity.CAPACITY;
     }
 
-    int stored() {
+    public int stored() {
         int sum = 0;
         for (SharedTankBlockEntity member : members)
             sum += member.amount;
@@ -83,7 +83,7 @@ class SharedTank implements IFluidHandler {
     }
 
     /** @return mB that fit, or that were there to be taken if negative */
-    int add(int amount) {
+    public int add(int amount) {
         int left = amount;
         for (SharedTankBlockEntity member : members) {
             if (left == 0)

@@ -17,6 +17,8 @@ public class PlasmaModel {
     /** Temperature at which fusion is most efficient, in millions of degrees. */
     public static final double PEAK_TEMPERATURE = 150;
     public static final double MAX_DENSITY = 2;
+    /** Drive of superconducting coils at full speed, compared to copper ones. */
+    public static final double SUPERCONDUCTING_FIELD = 1.8;
 
     private static final double HEATER_RATE = 4;
     private static final double SELF_HEATING_RATE = 13;
@@ -49,7 +51,7 @@ public class PlasmaModel {
     /**
      * @param dt       seconds
      * @param heating  running heaters, 1 being one heater at full speed
-     * @param coils    drive of the magnetic coils, 0 to 1
+     * @param coils    drive of the magnetic coils, 0 to 1, or to {@link #SUPERCONDUCTING_FIELD}
      * @param injected density added during this step
      * @param pumping  drive of the vacuum pumps, 0 to 1
      * @param shutdown vent the fuel to put the plasma out safely
@@ -57,7 +59,7 @@ public class PlasmaModel {
      */
     public boolean step(double dt, double heating, double coils, double injected, double pumping, boolean shutdown) {
         double maxChange = dt / COIL_INERTIA;
-        confinement += clamp(clamp(coils, 0, 1) - confinement, -maxChange, maxChange);
+        confinement += clamp(clamp(coils, 0, SUPERCONDUCTING_FIELD) - confinement, -maxChange, maxChange);
 
         double power = fusionPower();
         double leak = shutdown ? VENT_RATE : LEAK_RATE;
@@ -69,7 +71,8 @@ public class PlasmaModel {
         double heat = heating * HEATER_RATE / Math.max(density, 1);
         if (density > 0)
             heat += SELF_HEATING_RATE * power / Math.max(density, 0.05);
-        double loss = temperature / (CONFINEMENT_TIME * Math.max(confinement, 0.1));
+        // A stronger field than copper can make holds more pressure, not more heat
+        double loss = temperature / (CONFINEMENT_TIME * Math.clamp(confinement, 0.1, 1));
         temperature = Math.max(0, temperature + (heat - loss) * dt);
 
         // Nothing left to be hot

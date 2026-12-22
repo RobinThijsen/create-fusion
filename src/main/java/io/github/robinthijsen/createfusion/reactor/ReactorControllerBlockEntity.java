@@ -28,6 +28,7 @@ import io.github.robinthijsen.createfusion.client.PlasmaHum;
 import io.github.robinthijsen.createfusion.client.ReactorPlan;
 import io.github.robinthijsen.createfusion.reactor.TokamakShape.Part;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
+import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import io.github.robinthijsen.createfusion.registry.CFSounds;
 import io.github.robinthijsen.createfusion.steam.SteamBoilerBlockEntity;
@@ -48,6 +49,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 
 /** Checks the structure and runs the plasma. The other parts only do what it tells them. */
 public class ReactorControllerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
@@ -69,6 +71,14 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private static final double OVERHEATING_TIME = 30;
     private static final double COOLDOWN_TIME = 20;
     private static final double OVERHEATING_ALARM = 0.1;
+    /** mB of liquid helium that the coils of the smallest reactor turn into gas per tick. */
+    private static final int HELIUM_RATE = 2;
+    /** Seconds for the coils to get cold, and to be warm again without helium. */
+    private static final double MAGNET_COOLING_TIME = 40;
+    private static final double MAGNET_WARMING_TIME = 60;
+    /** How cold the coils have to stay. Below, the reactor stops. */
+    private static final double QUENCH = 0.5;
+    private static final double WARMING_ALARM = 0.9;
     /** mB of helium for a chamber full of ash. A machine at nominal power gives about 2 mB per second. */
     private static final int HELIUM = 500;
 
@@ -76,13 +86,16 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         INCOMPLETE(ChatFormatting.RED),
         PUMPING(ChatFormatting.AQUA),
         CHARGING(ChatFormatting.AQUA),
+        COOLING(ChatFormatting.AQUA),
         UNLOADED(ChatFormatting.GRAY),
         IDLE(ChatFormatting.GRAY),
         HEATING(ChatFormatting.GOLD),
         BURNING(ChatFormatting.GREEN),
         UNSTABLE(ChatFormatting.RED),
         OVERHEATING(ChatFormatting.RED),
+        WARMING(ChatFormatting.RED),
         TRIPPED(ChatFormatting.RED),
+        QUENCHED(ChatFormatting.RED),
         SHUTDOWN(ChatFormatting.YELLOW);
 
         private final ChatFormatting color;
@@ -113,7 +126,24 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     /** Stopped by overheating, until someone starts it again. */
     private boolean tripped;
     /** Shared by all the walls. */
-    final ReactorFluids fluids = new ReactorFluids(this);
+    final ReactorLoop water = new ReactorLoop(this, () -> Fluids.WATER, CFFluids.HOT_WATER::getSource, 8000) {
+        /** Fuel goes through the walls as well, to the injectors. */
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            int filled = super.fill(resource, action);
+            return filled > 0 || resource.isEmpty() || isFluidValid(0, resource) ? filled : fillInjectors(resource, action);
+        }
+    };
+    /** Shared by all the superconducting coils. */
+    final ReactorLoop helium = new ReactorLoop(this, CFFluids.LIQUID_HELIUM::getSource, CFFluids.HELIUM::getSource, 1000);
+    /** How cold the superconducting coils are, 0 to 1. */
+    private double cold;
+    /** Whether the coils are cold enough to do better than copper. */
+    private boolean boosted;
+    /** Superconducting coils in place. */
+    private int superconducting;
+    /** Whether the reactor stopped because its coils got warm, rather than its walls. */
+    private boolean quenched;
     /** mB of water heated per second. */
     private int hotWater;
     private double hotWaterLeft;
@@ -200,6 +230,9 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             vacuum = 0;
             overheat = 0;
             tripped = false;
+            quenched = false;
+            boosted = false;
+            cold = Math.max(0, cold - TICK / MAGNET_WARMING_TIME);
             hotWater = 0;
             lit = false;
             return Status.INCOMPLETE;
@@ -208,11 +241,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         boolean signal = level.hasNeighborSignal(worldPosition);
         if (signal)
             restart();
+        coolMagnets();
         boolean shutdown = signal || tripped;
         TokamakSize size = getSize();
         double coils = Math.min(1, drive(structure.coilSupplies()) / size.coilSupplies);
         double pumping = Math.min(1, drive(structure.vacuumPumps()) / size.machines);
-        boolean ready = chargeSolenoid(shutdown ? 0 : coils) & makeVacuum(pumping);
+        boolean ready = chargeSolenoid(shutdown ? 0 : coils) & makeVacuum(pumping) & !isCoolingDown();
         double heating = shutdown || !ready ? 0 : drive(structure.heaters()) / size.machines;
         double injected = 0;
         if (!shutdown && ready && plasma.density() < PlasmaModel.MAX_DENSITY) {
@@ -222,7 +256,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             }
         }
 
-        boolean collapsed = plasma.step(TICK, heating, coils, injected, pumping, shutdown);
+        boolean collapsed = plasma.step(TICK, heating,
+                boosted ? coils * PlasmaModel.SUPERCONDUCTING_FIELD : coils, injected, pumping, shutdown);
         setChanged();
 
         cool();
@@ -241,9 +276,11 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         if (plasma.pressure() > 1)
             return Status.UNSTABLE;
         if (tripped)
-            return Status.TRIPPED;
+            return quenched ? Status.QUENCHED : Status.TRIPPED;
         if (overheat > OVERHEATING_ALARM)
             return Status.OVERHEATING;
+        if (boosted && cold < WARMING_ALARM)
+            return Status.WARMING;
         if (shutdown)
             return Status.SHUTDOWN;
         if (plasma.fusionPower() > 0.05)
@@ -252,6 +289,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             return Status.HEATING;
         if (vacuum < 1 && pumping > 0)
             return Status.PUMPING;
+        if (isCoolingDown() && charge >= 1)
+            return Status.COOLING;
         return charge < 1 && coils > 0 ? Status.CHARGING : Status.IDLE;
     }
 
@@ -281,12 +320,56 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         return vacuum >= 1;
     }
 
+    public boolean isSuperconducting() {
+        return superconducting == getSize().shape.coils;
+    }
+
+    /** A reactor that has helium waits for its coils to be cold. Without any, they are as good as copper. */
+    private boolean isCoolingDown() {
+        return isSuperconducting() && !boosted && helium.cold > 0 && plasma.temperature() < 1;
+    }
+
+    /** Superconducting coils always turn some helium into gas. Without it they get warm, and the reactor has to stop. */
+    private void coolMagnets() {
+        if (isSuperconducting()) {
+            int wanted = HELIUM_RATE * getSize().power;
+            double share = (double) helium.heat(wanted) / wanted;
+            cold = Mth.clamp(cold + TICK * (share > 0.98 ? 1 / MAGNET_COOLING_TIME : (share - 1) / MAGNET_WARMING_TIME), 0, 1);
+        } else {
+            cold = 0;
+        }
+
+        if (cold >= 1) {
+            boosted = true;
+        } else if (boosted && cold < QUENCH) {
+            boosted = false;
+            if (plasma.temperature() > 1) {
+                tripped = true;
+                quenched = true;
+            }
+        }
+        for (BlockPos pos : structure.coilSupplies()) {
+            if (level.getBlockEntity(pos) instanceof KineticPortBlockEntity supply)
+                supply.setSuperconducting(boosted);
+        }
+        if (boosted && level.random.nextInt(4) == 0)
+            frost();
+    }
+
+    /** A bit of cold air around one of the coils. */
+    private void frost() {
+        TokamakShape.Cell cell = getSize().shape.randomCoil(level.random::nextInt);
+        BlockPos pos = center().offset(cell.x(), cell.y(), cell.z());
+        ((ServerLevel) level).sendParticles(ParticleTypes.SNOWFLAKE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                3, 0.5, 0.5, 0.5, 0.01);
+    }
+
     /** Gives the heat to the water in the walls. Without enough of it, the reactor ends up stopping. */
     private void cool() {
         double wanted = plasma.output() * getSize().power * HOT_WATER_RATE + hotWaterLeft;
         int amount = (int) wanted;
         hotWaterLeft = wanted - amount;
-        int left = amount - fluids.heat(amount);
+        int left = amount - water.heat(amount);
         hotWater = (amount - left) * 20;
 
         double uncooled = amount == 0 || tripped ? 0 : (double) left / amount;
@@ -307,13 +390,13 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         }
     }
 
-    /** Whether this block is one of the walls of this reactor, and the reactor is complete. */
-    boolean hasWall(BlockPos pos) {
+    /** Whether this block is one of these parts of this reactor, and the reactor is complete. */
+    boolean has(BlockPos pos, Part... parts) {
         if (structure == null || !structure.isComplete())
             return false;
         BlockPos center = center();
         TokamakShape.Cell cell = getSize().shape.at(pos.getX() - center.getX(), pos.getY() - center.getY(), pos.getZ() - center.getZ());
-        return cell != null && (cell.part() == Part.VESSEL || cell.part() == Part.BELT);
+        return cell != null && List.of(parts).contains(cell.part());
     }
 
     /** Shares fuel between the injectors, starting with the emptiest one. */
@@ -356,19 +439,20 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     /** Lets a reactor that stopped by itself start again. It has to cool down first. */
     void restart() {
         if (tripped && overheat == 0 && plasma.temperature() < 1)
-            tripped = false;
+            tripped = quenched = false;
     }
 
     private void scan(BlockPos center) {
         ticksToScan = SCAN_INTERVAL;
         structure = TokamakStructure.scan(level, center, worldPosition, getSize());
         missing = structure.missing();
+        superconducting = structure.superconducting();
         if (structure.isComplete()) {
             levelBlanketPorts();
             for (TokamakShape.Cell cell : getSize().shape.cells) {
-                if ((cell.part() == Part.VESSEL || cell.part() == Part.BELT) && level.getBlockEntity(
-                        center.offset(cell.x(), cell.y(), cell.z())) instanceof ReactorWallBlockEntity wall)
-                    wall.setController(worldPosition);
+                if (cell.part() != Part.CHAMBER && level.getBlockEntity(
+                        center.offset(cell.x(), cell.y(), cell.z())) instanceof ReactorAccessBlockEntity access)
+                    access.setController(worldPosition);
             }
         }
         if (!Objects.equals(problem, structure.problem())) {
@@ -435,7 +519,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private void playSounds(Status previous) {
         if (previous == Status.HEATING && status == Status.BURNING)
             level.playSound(null, center(), CFSounds.IGNITION.get(), SoundSource.BLOCKS, 2, 1);
-        if (status != Status.UNSTABLE && status != Status.OVERHEATING) {
+        if (status != Status.UNSTABLE && status != Status.OVERHEATING && status != Status.WARMING) {
             ticksToAlarm = 0;
         } else if (--ticksToAlarm <= 0) {
             ticksToAlarm = ALARM_INTERVAL;
@@ -471,7 +555,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
 
     /** One-line summary for players without goggles. */
     Component describe() {
-        if (status == Status.TRIPPED)
+        if (status == Status.TRIPPED || status == Status.QUENCHED)
             return CFLang.translate(tripped ? "reactor.cooling_down" : "reactor.restarted").component();
         return status == Status.INCOMPLETE && problem != null ? problem : status.text().component();
     }
@@ -499,7 +583,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         }
 
         double pressure = plasma.pressure();
-        if (status == Status.TRIPPED)
+        if (status == Status.TRIPPED || status == Status.QUENCHED)
             CFLang.translate("reactor.restart").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
         if (!lit) {
             gauge(tooltip, "vacuum", percent(vacuum), ChatFormatting.AQUA);
@@ -515,9 +599,16 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             gauge(tooltip, "instability", percent(plasma.instability()), ChatFormatting.RED);
         if (exposed)
             gauge(tooltip, "exposed", percent(erosion), ChatFormatting.GOLD);
-        gauge(tooltip, "water", String.format("%,d", fluids.water), fluids.water == 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
+        gauge(tooltip, "water", String.format("%,d", water.cold), water.cold == 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
         if (overheat > 0)
-            gauge(tooltip, fluids.hotWater >= fluids.capacity() ? "clogged" : "overheat", percent(overheat), ChatFormatting.RED);
+            gauge(tooltip, water.isClogged() ? "clogged" : "overheat", percent(overheat), ChatFormatting.RED);
+        if (isSuperconducting()) {
+            gauge(tooltip, "cold", percent(cold), boosted && cold < WARMING_ALARM ? ChatFormatting.RED : ChatFormatting.AQUA);
+            gauge(tooltip, helium.isClogged() ? "helium_clogged" : "helium", String.format("%,d", helium.cold),
+                    helium.cold == 0 || helium.isClogged() ? ChatFormatting.RED : ChatFormatting.GRAY);
+        } else if (superconducting > 0) {
+            CFLang.translate("reactor.superconducting", superconducting, shape.coils).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        }
         double turbines = plasma.output() * getSize().power * HOT_WATER_RATE / SteamBoilerBlockEntity.NOMINAL_RATE;
         gauge(tooltip, "hot_water", String.format("%,d", hotWater), ChatFormatting.AQUA);
         gauge(tooltip, "turbines", String.format("%.1f", turbines), ChatFormatting.AQUA);
@@ -561,8 +652,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         tag.putDouble("Overheat", overheat);
         tag.putBoolean("Tripped", tripped);
         tag.putInt("HotWater", hotWater);
-        tag.putInt("WaterInWalls", fluids.water);
-        tag.putInt("HotWaterInWalls", fluids.hotWater);
+        water.write(tag, "WaterInWalls", "HotWaterInWalls");
+        helium.write(tag, "HeliumInCoils", "GasInCoils");
+        tag.putDouble("Cold", cold);
+        tag.putBoolean("Boosted", boosted);
+        tag.putBoolean("Quenched", quenched);
+        tag.putInt("SuperconductingCoils", superconducting);
         tag.putDouble("Ash", plasma.ash);
         tag.putBoolean("PlanShown", planShown);
         tag.putDouble("Charge", charge);
@@ -595,8 +690,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         overheat = tag.getDouble("Overheat");
         tripped = tag.getBoolean("Tripped");
         hotWater = tag.getInt("HotWater");
-        fluids.water = tag.getInt("WaterInWalls");
-        fluids.hotWater = tag.getInt("HotWaterInWalls");
+        water.read(tag, "WaterInWalls", "HotWaterInWalls");
+        helium.read(tag, "HeliumInCoils", "GasInCoils");
+        cold = tag.getDouble("Cold");
+        boosted = tag.getBoolean("Boosted");
+        quenched = tag.getBoolean("Quenched");
+        superconducting = tag.getInt("SuperconductingCoils");
         plasma.ash = tag.getDouble("Ash");
         planShown = tag.getBoolean("PlanShown");
         charge = tag.getDouble("Charge");

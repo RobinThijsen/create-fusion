@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "createfusion:block/helium_liquefier/block",
+      "y": 90
+    },
+    "axis=z": {
+      "model": "createfusion:block/helium_liquefier/block"
+    }
+  }
+}

@@ -20,6 +20,7 @@ import io.github.robinthijsen.createfusion.reactor.TokamakLayout;
 import io.github.robinthijsen.createfusion.reactor.TokamakSize;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
+import io.github.robinthijsen.createfusion.registry.CFItems;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -43,8 +44,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
- * Writes complete reactors as structures: one of each size to place with a command, one with its
- * whole power plant, and one for the Ponder scenes.
+ * Writes complete reactors as structures: one of each size to place with a command, two with
+ * their whole power plant, and one for the Ponder scenes.
  */
 public class TemplateProvider implements DataProvider {
     /** Position of the center of the reactor in the Ponder structure. */
@@ -68,7 +69,8 @@ public class TemplateProvider implements DataProvider {
                     new Vec3i(2 * center.getX() + 1, 2 * center.getY() + 1, 2 * center.getZ() + 1), size, Map.of()));
         }
 
-        files.add(powerPlant(cache));
+        files.add(powerPlant(cache, false));
+        files.add(powerPlant(cache, true));
 
         Map<BlockPos, BlockState> scene = new HashMap<>();
         for (int x = 0; x < PONDER_SIZE; x++) {
@@ -93,28 +95,31 @@ public class TemplateProvider implements DataProvider {
 
     /**
      * A small reactor with all that it takes to make rotation: water goes from its walls to boilers, and comes back from
-     * the collectors above the turbines. Creative motors and tanks only stand for the rest of a factory.
+     * the collectors above the turbines. With superconducting magnets, there is a loop of helium as well, and twice the
+     * power. Creative motors and tanks only stand for the rest of a factory.
      */
-    private CompletableFuture<?> powerPlant(CachedOutput cache) {
+    private CompletableFuture<?> powerPlant(CachedOutput cache, boolean superconducting) {
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         Map<BlockPos, CompoundTag> settings = new HashMap<>();
         TokamakLayout layout = new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH);
-        blocks.putAll(layout.blocks);
+        layout.blocks.forEach((pos, state) -> blocks.put(pos, superconducting ? superconducting(state) : state));
         layout.blocks.forEach((pos, state) -> {
             if (!(state.getBlock() instanceof FrontShaftBlock))
                 return;
             Direction front = state.getValue(FrontShaftBlock.FACING);
-            motor(blocks, settings, pos.relative(front), front.getOpposite(), CFBlocks.FUEL_INJECTOR.has(state) ? 144 : 256);
+            motor(blocks, settings, pos.relative(front), front.getOpposite(), CFBlocks.FUEL_INJECTOR.has(state) && !superconducting ? 144 : 256);
         });
         CompoundTag water = new CompoundTag();
         water.putInt("WaterInWalls", 8000);
         settings.put(layout.controller, water);
+        for (BlockPos port : layout.find(CFBlocks.DIVERTOR_PORT))
+            settings.put(port, lining());
 
         // Two pairs of pumps against the walls, each with a cogwheel in the middle: water below, fuel above
         for (int y : new int[] {-1, 1}) {
             blocks.put(new BlockPos(0, y, -8), AllBlocks.COGWHEEL.getDefaultState()
                     .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
-            motor(blocks, settings, new BlockPos(0, y, -9), Direction.SOUTH, 128);
+            motor(blocks, settings, new BlockPos(0, y, -9), Direction.SOUTH, superconducting ? 256 : 128);
             for (int x : new int[] {-1, 1}) {
                 boolean out = y == -1 && x == -1;
                 blocks.put(new BlockPos(x, y, -8), AllBlocks.MECHANICAL_PUMP.getDefaultState()
@@ -124,24 +129,83 @@ public class TemplateProvider implements DataProvider {
         fuel(blocks, settings, new BlockPos(-1, 1, -9), CFFluids.DEUTERIUM.getSource());
         fuel(blocks, settings, new BlockPos(1, 1, -9), CFFluids.TRITIUM.getSource());
 
-        for (int x = -2; x <= 1; x++) {
-            blocks.put(new BlockPos(x, -5, -12), CFBlocks.STEAM_BOILER.getDefaultState());
-            blocks.put(new BlockPos(x, -4, -12), CFBlocks.FUSION_TURBINE.getDefaultState()
-                    .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
-            blocks.put(new BlockPos(x, -3, -12), CFBlocks.STEAM_COLLECTOR.getDefaultState());
+        for (int z = superconducting ? -13 : -12; z <= -12; z++) {
+            for (int x = -2; x <= 1; x++) {
+                blocks.put(new BlockPos(x, -5, z), CFBlocks.STEAM_BOILER.getDefaultState());
+                blocks.put(new BlockPos(x, -4, z), CFBlocks.FUSION_TURBINE.getDefaultState()
+                        .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
+                blocks.put(new BlockPos(x, -3, z), CFBlocks.STEAM_COLLECTOR.getDefaultState());
+            }
+            for (int x : new int[] {-3, 2})
+                blocks.put(new BlockPos(x, -4, z), AllBlocks.SHAFT.getDefaultState()
+                        .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
         }
-        for (int x : new int[] {-3, 2})
-            blocks.put(new BlockPos(x, -4, -12), AllBlocks.SHAFT.getDefaultState()
-                    .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
         pipe(blocks, new BlockPos(-1, -1, -8), new BlockPos(-1, -1, -10), new BlockPos(-1, -5, -10), new BlockPos(-1, -5, -12));
         pipe(blocks, new BlockPos(1, -1, -8), new BlockPos(1, -1, -10), new BlockPos(1, -3, -10), new BlockPos(1, -3, -12));
 
-        BlockPos center = new BlockPos(9, 5, 13);
+        if (superconducting)
+            coldLoop(blocks, settings);
+
+        BlockPos center = new BlockPos(9, 5, 14);
         Map<BlockPos, BlockState> placed = new HashMap<>();
         Map<BlockPos, CompoundTag> placedSettings = new HashMap<>();
         blocks.forEach((pos, state) -> placed.put(pos.offset(center), state));
         settings.forEach((pos, tag) -> placedSettings.put(pos.offset(center), tag));
-        return save(cache, Target.DATA_PACK, "structure", "power_plant", placed, new Vec3i(19, 11, 23), TokamakSize.SMALL, placedSettings);
+        return save(cache, Target.DATA_PACK, "structure",
+                superconducting ? "superconducting_power_plant" : "power_plant", placed, new Vec3i(19, 11, 24), TokamakSize.SMALL, placedSettings);
+    }
+
+    /** Plate that never wears out, for the walls to last as long. */
+    private static CompoundTag lining() {
+        CompoundTag stack = new CompoundTag();
+        stack.putInt("Slot", 0);
+        stack.putString("id", CFItems.PURE_LINING.getId().toString());
+        stack.putInt("count", 1);
+        ListTag list = new ListTag();
+        list.add(stack);
+        CompoundTag items = new CompoundTag();
+        items.putInt("Size", 2);
+        items.put("Items", list);
+        CompoundTag tag = new CompoundTag();
+        tag.put("Items", items);
+        return tag;
+    }
+
+    /** Liquid helium goes from the cryostat to one of the coils, and comes back as gas from another one. */
+    private static void coldLoop(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings) {
+        BlockPos cryostat = new BlockPos(4, -5, -12);
+        BlockPos liquefier = new BlockPos(5, -4, -12);
+        blocks.put(cryostat, CFBlocks.CRYOSTAT.getDefaultState());
+        blocks.put(cryostat.east(), CFBlocks.CRYOSTAT.getDefaultState());
+        blocks.put(liquefier, CFBlocks.HELIUM_LIQUEFIER.getDefaultState()
+                .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
+        motor(blocks, settings, liquefier.east(), Direction.WEST, 256);
+        CompoundTag helium = new CompoundTag();
+        helium.putInt("Amount", 1000);
+        settings.put(cryostat, helium);
+
+        BlockPos in = new BlockPos(3, -2, -10);
+        BlockPos out = new BlockPos(5, -2, -9);
+        pump(blocks, settings, in, Direction.SOUTH, in.west());
+        pump(blocks, settings, out, Direction.NORTH, out.east());
+        pipe(blocks, cryostat, new BlockPos(4, -5, -11), new BlockPos(4, -2, -11), new BlockPos(3, -2, -11), in);
+        pipe(blocks, out, new BlockPos(5, -2, -12), liquefier);
+    }
+
+    /** Pump along the Z axis, with the cogwheel and the motor that drive it. */
+    private static void pump(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos,
+                             Direction facing, BlockPos cogwheel) {
+        blocks.put(pos, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(BlockStateProperties.FACING, facing));
+        blocks.put(cogwheel, AllBlocks.COGWHEEL.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        motor(blocks, settings, cogwheel.north(), Direction.SOUTH, 32);
+    }
+
+    private static BlockState superconducting(BlockState state) {
+        if (CFBlocks.TOROIDAL_COIL.has(state))
+            return CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL.get().withPropertiesOf(state);
+        if (CFBlocks.POLOIDAL_COIL.has(state))
+            return CFBlocks.SUPERCONDUCTING_POLOIDAL_COIL.get().withPropertiesOf(state);
+        return CFBlocks.SOLENOID.has(state) ? CFBlocks.SUPERCONDUCTING_SOLENOID.get().withPropertiesOf(state) : state;
     }
 
     private static void motor(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos,
@@ -166,7 +230,10 @@ public class TemplateProvider implements DataProvider {
         settings.put(pos, tag);
     }
 
-    /** Pipes in straight lines from one corner to the next. The first and last positions are what they connect. */
+    /**
+     * Pipes in straight lines from one corner to the next. The first and last positions are what they connect.
+     * Straight parts are made of glass, which never connects to what it goes past.
+     */
     private static void pipe(Map<BlockPos, BlockState> blocks, BlockPos... corners) {
         List<BlockPos> path = new ArrayList<>(List.of(corners[0]));
         for (int i = 1; i < corners.length; i++) {
@@ -176,6 +243,12 @@ public class TemplateProvider implements DataProvider {
                 path.add(path.getLast().relative(side));
         }
         for (int i = 1; i < path.size() - 1; i++) {
+            Vec3i way = path.get(i + 1).subtract(path.get(i - 1));
+            Direction.Axis axis = Direction.getNearest(way.getX(), way.getY(), way.getZ()).getAxis();
+            if (way.distManhattan(Vec3i.ZERO) == 2 && Math.abs(way.get(axis)) == 2) {
+                blocks.put(path.get(i), AllBlocks.GLASS_FLUID_PIPE.getDefaultState().setValue(BlockStateProperties.AXIS, axis));
+                continue;
+            }
             BlockState state = AllBlocks.FLUID_PIPE.getDefaultState();
             for (Direction side : Direction.values()) {
                 BlockPos next = path.get(i).relative(side);

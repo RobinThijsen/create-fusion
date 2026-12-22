@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "createfusion:toroidal_coil"
+    },
+    {
+      "item": "createfusion:superconducting_tape"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:superconducting_toroidal_coil"
+  }
+}

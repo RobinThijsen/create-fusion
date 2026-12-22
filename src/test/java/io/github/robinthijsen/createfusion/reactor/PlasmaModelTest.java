@@ -108,4 +108,12 @@ class PlasmaModelTest {
         assertFalse(run(600, 0, 1, NORMAL_FEED, false));
         assertTrue(plasma.fusionPower() > 0.8);
     }
+
+    @Test
+    void coldMagnetsHoldTwiceThePower() {
+        assertFalse(run(90, 1, PlasmaModel.SUPERCONDUCTING_FIELD, NORMAL_FEED * 2, false));
+        assertFalse(run(3600, 0, PlasmaModel.SUPERCONDUCTING_FIELD, NORMAL_FEED * 2, false));
+        assertTrue(plasma.output() > 2, "output " + plasma.output());
+        assertTrue(plasma.pressure() < 0.95, "pressure " + plasma.pressure());
+    }
 }

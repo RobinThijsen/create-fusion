@@ -1,0 +1,21 @@
+{
+  "type": "create:compacting",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "createfusion:copper_winding"
+    },
+    {
+      "tag": "c:plates/steel"
+    },
+    {
+      "item": "create:rose_quartz"
+    }
+  ],
+  "results": [
+    {
+      "count": 16,
+      "id": "createfusion:superconducting_tape"
+    }
+  ]
+}

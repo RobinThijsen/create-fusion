@@ -7,6 +7,8 @@ import io.github.robinthijsen.createfusion.CFConfig;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFLang;
+import io.github.robinthijsen.createfusion.tank.SharedTank;
+import io.github.robinthijsen.createfusion.tank.SharedTankBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -26,12 +28,12 @@ public class SteamBoilerBlockEntity extends SharedTankBlockEntity {
     }
 
     @Override
-    FluidStack fluid(int amount) {
+    protected FluidStack fluid(int amount) {
         return CFFluids.stack(CFFluids.HOT_WATER, amount);
     }
 
     @Override
-    boolean takesFluid() {
+    protected boolean takesFluid() {
         return true;
     }
 
@@ -46,7 +48,7 @@ public class SteamBoilerBlockEntity extends SharedTankBlockEntity {
     }
 
     @Override
-    void tickShared(SharedTank tank) {
+    protected void tickShared(SharedTank tank) {
         int boiled = -tank.add(-tank.members.size() * MAX_RATE);
         tank.smooth(boiled);
         List<FusionTurbineBlockEntity> turbines = turbines(tank);
@@ -64,7 +66,7 @@ public class SteamBoilerBlockEntity extends SharedTankBlockEntity {
     }
 
     @Override
-    Status status(SharedTank tank) {
+    protected Status status(SharedTank tank) {
         int turbines = turbines(tank).size();
         return new Status(tank.members.size(), turbines, tank.stored(), (int) Math.round(tank.flow * 20),
                 tank.flow > turbines * MAX_RATE + 0.5);
@@ -77,7 +79,7 @@ public class SteamBoilerBlockEntity extends SharedTankBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         CFLang.translate("boiler.title").forGoggles(tooltip);
-        CFLang.translate("boiler.size", status.blocks(), status.turbines()).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CFLang.translate("boiler.size", status.blocks(), status.machines()).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CFLang.translate("boiler.hot", status.amount(), status.blocks() * CAPACITY)
                 .style(status.amount() == 0 && status.flow() == 0 ? ChatFormatting.RED : ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CFLang.translate("boiler.flow", status.flow(), status.blocks() * MAX_RATE * 20)

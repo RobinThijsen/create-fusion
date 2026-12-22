@@ -6,6 +6,7 @@ import com.tterrag.registrate.util.entry.RegistryEntry;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
+import io.github.robinthijsen.createfusion.registry.CFItems;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.scene.PonderStoryBoard;
@@ -56,6 +57,9 @@ public class CFPonderPlugin implements PonderPlugin {
         scenes.forComponents(CFBlocks.STEAM_BOILER, CFBlocks.FUSION_TURBINE, CFBlocks.STEAM_COLLECTOR)
                 .addStoryBoard("steam", CFPonderScenes::steam, FUSION)
                 .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION);
+        scenes.forComponents(CFBlocks.HELIUM_LIQUEFIER, CFBlocks.CRYOSTAT, CFItems.SUPERCONDUCTING_TAPE,
+                        CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL, CFBlocks.SUPERCONDUCTING_POLOIDAL_COIL, CFBlocks.SUPERCONDUCTING_SOLENOID)
+                .addStoryBoard("cold", CFPonderScenes::cold, FUSION);
         scenes.forComponents(CFBlocks.WIRE_DRAWER).addStoryBoard("wire", CFPonderScenes::wire, FUSION);
     }
 
@@ -81,6 +85,7 @@ public class CFPonderPlugin implements PonderPlugin {
                 .add(CFBlocks.REACTOR_CONTROLLER).add(CFBlocks.REACTOR_WALL).add(CFBlocks.MAGNETIC_COIL)
                 .add(CFBlocks.PLASMA_HEATER).add(CFBlocks.FUEL_INJECTOR).add(CFBlocks.VACUUM_PUMP)
                 .add(CFBlocks.STEAM_BOILER).add(CFBlocks.FUSION_TURBINE).add(CFBlocks.STEAM_COLLECTOR)
+                .add(CFBlocks.HELIUM_LIQUEFIER).add(CFBlocks.CRYOSTAT).add(CFItems.SUPERCONDUCTING_TAPE)
                 .add(CFBlocks.TOROIDAL_COIL).add(CFBlocks.POLOIDAL_COIL).add(CFBlocks.SOLENOID)
                 .add(CFBlocks.BLANKET_PORT).add(CFBlocks.DIVERTOR_PORT).add(CFBlocks.WIRE_DRAWER)
                 .add(CFBlocks.ELECTROLYZER).add(CFBlocks.BREEDING_BLANKET)
