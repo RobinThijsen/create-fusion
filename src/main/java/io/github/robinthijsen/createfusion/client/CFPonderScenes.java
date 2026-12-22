@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
@@ -32,14 +33,12 @@ import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** The texts are exported to en_us.json by the data generator. Keep fr_fr.json in step. */
 public class CFPonderScenes {
@@ -440,8 +439,8 @@ public class CFPonderScenes {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("steam", "Turning heat into rotation");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.75F);
-        scene.setSceneOffsetY(-1.5F);
+        scene.scaleSceneView(0.6F);
+        scene.setSceneOffsetY(-3);
         scene.showBasePlate();
         scene.idle(10);
 
@@ -449,11 +448,12 @@ public class CFPonderScenes {
         BlockPos hotPump = new BlockPos(5, 1, 3);
         BlockPos returnPump = new BlockPos(5, 1, 2);
         BlockPos tank = new BlockPos(2, 2, 2);
-        BlockPos turbine = new BlockPos(2, 6, 2);
+        BlockPos turbine = new BlockPos(2, 10, 2);
+        BlockPos waterPump = new BlockPos(1, 3, 3);
         BlockPos shaft = turbine.above();
         Selection exchangers = util.select().fromTo(2, 1, 2, 3, 1, 3);
-        Selection tanks = util.select().fromTo(2, 2, 2, 3, 5, 3);
-        Selection turbines = util.select().fromTo(2, 6, 2, 3, 6, 3);
+        Selection tanks = util.select().fromTo(2, 2, 2, 3, 9, 3);
+        Selection turbines = util.select().fromTo(2, 10, 2, 3, 10, 3);
 
         scene.world().showSection(util.select().fromTo(6, 1, 1, 6, 3, 4), Direction.WEST);
         scene.idle(15);
@@ -474,17 +474,24 @@ public class CFPonderScenes {
 
         scene.world().showSection(tanks, Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showControls(util.vector().blockSurface(tank.above(), Direction.WEST), Pointing.LEFT, 60)
-                .withItem(new ItemStack(Items.WATER_BUCKET));
-        scene.world().modifyBlockEntity(tank, FluidTankBlockEntity.class, boiler -> boiler.getTankInventory()
-                .fill(new FluidStack(Fluids.WATER, boiler.getTankInventory().getCapacity()), FluidAction.EXECUTE));
-        show(scene, tanks, util.vector().blockSurface(tank.above(2), Direction.NORTH), 100,
-                "The boiler is a fluid tank on top of them, 4 blocks high to use them fully. Fill it with water, which is not used up");
+        show(scene, tanks, util.vector().blockSurface(tank.above(3), Direction.NORTH), 80,
+                "Put a fluid tank on top of them, 8 blocks high to use them fully");
 
         scene.world().showSection(turbines, Direction.DOWN);
         scene.idle(15);
-        show(scene, turbines, util.vector().blockSurface(turbine, Direction.NORTH), 90,
-                "Fusion turbines go on top. Like tanks, up to 3x3 of them make a single one, which adds up the power of its blocks");
+        boil(scene, tanks, tank, 0);
+        show(scene, turbines, util.vector().blockSurface(turbine, Direction.NORTH), 100,
+                "Fusion turbines go on top, and turn the tank into a boiler. Like tanks, up to 3x3 of them make a single one");
+
+        scene.world().showSection(util.select().fromTo(0, 1, 3, 1, 3, 3), Direction.EAST);
+        scene.world().setKineticSpeed(util.select().position(waterPump), 160);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(waterPump), Pointing.DOWN, 80).withItem(new ItemStack(Items.WATER_BUCKET));
+        say(scene, util.vector().topOf(waterPump), 100, "All of the water of the boiler turns into steam: a pump has to bring some all the time, 20 mB per tick for each exchanger");
+        boil(scene, tanks, tank, 8);
+        scene.overlay().showControls(util.vector().blockSurface(tank, Direction.NORTH), Pointing.RIGHT, 100).withItem(AllItems.GOGGLES.asStack());
+        say(scene, util.vector().blockSurface(tank, Direction.NORTH), 110, "Goggles compare its size, water and heat, as with steam engines. The lowest of them sets the power, shown by the gauge");
+
         scene.world().showSection(util.select().position(shaft), Direction.DOWN);
         scene.idle(10);
         scene.world().modifyBlocks(turbines, state -> state.setValue(FusionTurbineBlock.OPEN, true), false);
@@ -498,12 +505,25 @@ public class CFPonderScenes {
         scene.world().setKineticSpeed(util.select().position(returnPump), 0);
         scene.overlay().showText(100)
                 .colored(PonderPalette.RED)
-                .text("If the water does not come back, the walls burn, and the controller stops the reactor")
+                .text("If the water does not come back to the reactor, the walls burn, and the controller stops it")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().blockSurface(wall, Direction.WEST));
         scene.idle(110);
         scene.markAsFinished();
+    }
+
+    /** The tank as a boiler, with all of its levels at this one. */
+    private static void boil(CreateSceneBuilder scene, Selection tanks, BlockPos controller, int level) {
+        scene.world().modifyBlocks(tanks, state -> state.setValue(FluidTankBlock.SHAPE, FluidTankBlock.Shape.PLAIN), false);
+        scene.world().modifyBlockEntity(controller, FluidTankBlockEntity.class, tank -> {
+            CompoundTag boiler = new CompoundTag();
+            boiler.putInt("Engines", 8);
+            boiler.putInt("ActiveHeat", level);
+            boiler.putFloat("Supply", level * 10);
+            tank.boiler.read(boiler, tank.getTotalTankSize());
+            tank.setWindows(false);
+        });
     }
 
     public static void cold(SceneBuilder builder, SceneBuildingUtil util) {

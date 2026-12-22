@@ -7,6 +7,9 @@ import java.util.Set;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.fluids.tank.BoilerData;
+import com.simibubi.create.content.fluids.tank.FluidTankBlock;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.deployer.ManualApplicationRecipe;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
@@ -382,24 +385,30 @@ public class CFGameTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void steamDrivesTheTurbine(GameTestHelper helper) {
         // As much as the exchangers can take
-        steam(helper, 2, 60, 40, 4 * 10 * 131_072);
+        steam(helper, 2, 60, 80, 40, 4 * 10 * 131_072);
+    }
+
+    /** Half of the water, half of the power, however hot it is. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void boilersNeedWater(GameTestHelper helper) {
+        steam(helper, 2, 60, 40, 20, 4 * 5 * 131_072);
     }
 
     /** With less hot water, there is less power. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void lessHeatGivesLessPower(GameTestHelper helper) {
-        steam(helper, 3, 36, 36, 36 * 131_072);
+        steam(helper, 3, 36, 180, 36, 36 * 131_072);
     }
 
-    /** Exchangers, a tank full of water, turbines and a shaft in the middle. */
+    /** Exchangers, a boiler as large as they need, turbines and a shaft in the middle. */
     private static BlockPos tower(GameTestHelper helper, int width) {
-        BlockPos shaft = new BlockPos(width / 2, 7, width / 2);
+        BlockPos shaft = new BlockPos(width / 2, 11, width / 2);
         for (int x = 0; x < width; x++) {
             for (int z = 0; z < width; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), CFBlocks.HEAT_EXCHANGER.get());
-                for (int y = 2; y <= 5; y++)
+                for (int y = 2; y <= 9; y++)
                     helper.setBlock(new BlockPos(x, y, z), AllBlocks.FLUID_TANK.get());
-                helper.setBlock(new BlockPos(x, 6, z), CFBlocks.FUSION_TURBINE.get());
+                helper.setBlock(new BlockPos(x, 10, z), CFBlocks.FUSION_TURBINE.get());
             }
         }
         helper.setBlock(shaft, AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
@@ -407,10 +416,14 @@ public class CFGameTests {
     }
 
     /** The turbine gets its power, and all the water comes back. */
-    private static void steam(GameTestHelper helper, int width, int hotWater, int used, int expected) {
+    private static void steam(GameTestHelper helper, int width, int hotWater, int boilerWater, int used, int expected) {
         BlockPos shaft = tower(helper, width);
+        BlockPos tank = new BlockPos(0, 2, 0);
         int[] water = {0};
+        boolean[] boiling = {false};
         helper.onEachTick(() -> {
+            if (boiling[0])
+                fluids(helper, tank, Direction.WEST).fill(new FluidStack(Fluids.WATER, boilerWater), FluidAction.EXECUTE);
             fluids(helper, new BlockPos(0, 1, 0), Direction.WEST)
                     .fill(CFFluids.stack(CFFluids.HOT_WATER, hotWater), FluidAction.EXECUTE);
             water[0] += fluids(helper, new BlockPos(1, 1, 1), Direction.EAST).drain(1000, FluidAction.EXECUTE).getAmount();
@@ -418,30 +431,34 @@ public class CFGameTests {
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> {
-                    helper.assertTrue(water[0] == 0, "An empty tank should not cool the water");
-                    fluids(helper, new BlockPos(0, 2, 0), Direction.WEST)
-                            .fill(new FluidStack(Fluids.WATER, 4000 * width * width), FluidAction.EXECUTE);
+                    helper.assertTrue(water[0] == 0, "A boiler without water should not cool anything");
+                    BoilerData boiler = helper.<FluidTankBlockEntity>getBlockEntity(tank).boiler;
+                    helper.assertTrue(boiler.attachedEngines == 2 * width * width, "The tank should be a boiler");
+                    helper.assertBlockProperty(tank, FluidTankBlock.SHAPE, FluidTankBlock.Shape.PLAIN);
+                    boiling[0] = true;
                 })
                 .thenIdle(200)
                 .thenExecute(() -> {
-                    int power = helper.<FusionTurbineBlockEntity>getBlockEntity(new BlockPos(0, 6, 0)).getPower();
+                    int power = helper.<FusionTurbineBlockEntity>getBlockEntity(new BlockPos(0, 10, 0)).getPower();
                     helper.assertTrue(Math.abs(power - expected) <= expected / 25, "The turbine gives " + power + ", not " + expected);
                     float capacity = helper.<KineticBlockEntity>getBlockEntity(shaft).getOrCreateNetwork().calculateCapacity();
                     helper.assertTrue(Math.abs(capacity - expected) <= expected / 12, "Shaft has " + capacity + " SU");
                     assertSpeed(helper, shaft, 64);
                     // Plus, if they can, what came in before there was water in the tank
                     helper.assertTrue(water[0] >= 194 * used && water[0] <= 222 * used, "Cooled " + water[0] + " mB");
-                    helper.assertTrue(amount(fluids(helper, new BlockPos(0, 2, 0), Direction.WEST), Fluids.WATER)
-                            == 4000 * width * width, "The water of the tank should stay");
+                    int heat = helper.<FluidTankBlockEntity>getBlockEntity(tank).boiler.activeHeat;
+                    helper.assertTrue(heat == Math.min(2 * width * width, Math.round(hotWater / 4F)), "Heat is at " + heat);
                     for (int x = 0; x < width; x++) {
                         for (int z = 0; z < width; z++)
-                            helper.setBlock(new BlockPos(x, 5, z), Blocks.AIR);
+                            helper.setBlock(new BlockPos(x, 9, z), Blocks.AIR);
                     }
                 })
                 .thenIdle(80)
                 .thenExecute(() -> helper.assertTrue(
-                        helper.<FusionTurbineBlockEntity>getBlockEntity(new BlockPos(0, 6, 0)).getPower() == 0,
+                        helper.<FusionTurbineBlockEntity>getBlockEntity(new BlockPos(0, 10, 0)).getPower() == 0,
                         "A turbine without boiler should stop"))
+                .thenExecute(() -> helper.assertFalse(
+                        helper.<FluidTankBlockEntity>getBlockEntity(tank).boiler.isActive(), "The boiler should be a tank again"))
                 .thenSucceed();
     }
 
@@ -517,7 +534,6 @@ public class CFGameTests {
         BlockPos clutch = shaft.above();
         helper.setBlock(clutch, AllBlocks.CLUTCH.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
         motor(helper, clutch.above(), Direction.DOWN, 64);
-        fluids(helper, new BlockPos(0, 2, 0), Direction.WEST).fill(new FluidStack(Fluids.WATER, 4000), FluidAction.EXECUTE);
         boolean[] steam = {false};
         float[] speed = {0};
         helper.onEachTick(() -> {
@@ -525,6 +541,7 @@ public class CFGameTests {
             if (steam[0])
                 exchanger.fill(CFFluids.stack(CFFluids.HOT_WATER, 10), FluidAction.EXECUTE);
             exchanger.drain(1000, FluidAction.EXECUTE);
+            fluids(helper, new BlockPos(0, 2, 0), Direction.WEST).fill(new FluidStack(Fluids.WATER, 20), FluidAction.EXECUTE);
             if (speed[0] != 0)
                 assertSpeed(helper, shaft, speed[0]);
         });
@@ -559,7 +576,7 @@ public class CFGameTests {
                 .thenIdle(2000)
                 .thenExecute(() -> {
                     assertStatus(helper, Status.BURNING);
-                    int power = helper.<FusionTurbineBlockEntity>getBlockEntity(exchanger.above(5)).getPower();
+                    int power = helper.<FusionTurbineBlockEntity>getBlockEntity(exchanger.above(9)).getPower();
                     helper.assertTrue(power > 4 * 7 * 131_072, "The turbine only gives " + power + " SU");
                     IFluidHandler walls = fluids(helper, center.offset(6, 3, 0), Direction.UP);
                     int water = amount(walls, Fluids.WATER) + amount(walls, CFFluids.HOT_WATER.getSource())
@@ -589,7 +606,7 @@ public class CFGameTests {
                 .thenIdle(3000)
                 .thenExecute(() -> {
                     assertStatus(helper, Status.BURNING);
-                    int power = helper.<FusionTurbineBlockEntity>getBlockEntity(exchanger.above(5)).getPower();
+                    int power = helper.<FusionTurbineBlockEntity>getBlockEntity(exchanger.above(9)).getPower();
                     helper.assertTrue(power > 8 * 1_048_576, "The turbine only gives " + power + " SU");
                     assertStress(helper, supply, 16);
                     IFluidHandler magnets = fluids(helper, coil, Direction.UP);

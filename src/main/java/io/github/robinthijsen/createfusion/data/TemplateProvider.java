@@ -125,8 +125,8 @@ public class TemplateProvider implements DataProvider {
                         .setValue(BlockStateProperties.FACING, out ? Direction.NORTH : Direction.SOUTH));
             }
         }
-        fuel(blocks, settings, new BlockPos(-1, 1, -9), CFFluids.DEUTERIUM.getSource());
-        fuel(blocks, settings, new BlockPos(1, 1, -9), CFFluids.TRITIUM.getSource());
+        source(blocks, settings, new BlockPos(-1, 1, -9), CFFluids.DEUTERIUM.getSource());
+        source(blocks, settings, new BlockPos(1, 1, -9), CFFluids.TRITIUM.getSource());
 
         tower(blocks, settings, superconducting ? 3 : 2);
         pipe(blocks, new BlockPos(-1, -1, -8), new BlockPos(-1, -1, -10), new BlockPos(-1, -5, -10), new BlockPos(-1, -5, -12));
@@ -145,7 +145,7 @@ public class TemplateProvider implements DataProvider {
     }
 
     /**
-     * Heat exchangers, a boiler full of water, a turbine as wide as it, and its shaft. The front right corner of the
+     * Heat exchangers, a boiler and its pumps, a turbine as wide as it, and its shaft. The front right corner of the
      * exchangers is always at the same place, for the pipes.
      */
     private static void tower(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, int width) {
@@ -154,15 +154,20 @@ public class TemplateProvider implements DataProvider {
             for (int z = 0; z < width; z++) {
                 BlockPos exchanger = corner.offset(x, 0, z);
                 blocks.put(exchanger, CFBlocks.HEAT_EXCHANGER.getDefaultState());
-                for (int y = 1; y <= HeatExchangerBlockEntity.TANK_BLOCKS; y++) {
-                    fluid(blocks, settings, exchanger.above(y), AllBlocks.FLUID_TANK.getDefaultState(), Fluids.WATER, 4000);
-                    settings.get(exchanger.above(y)).putBoolean("Uninitialized", true);
-                    settings.get(exchanger.above(y)).putBoolean("Window", true);
-                }
+                for (int y = 1; y <= HeatExchangerBlockEntity.TANK_BLOCKS; y++)
+                    blocks.put(exchanger.above(y), AllBlocks.FLUID_TANK.getDefaultState());
                 blocks.put(exchanger.above(HeatExchangerBlockEntity.TANK_BLOCKS + 1), CFBlocks.FUSION_TURBINE.getDefaultState());
             }
         }
         BlockPos middle = corner.offset(width / 2, HeatExchangerBlockEntity.TANK_BLOCKS + 2, width / 2);
+        // The boiler uses up its own water
+        BlockPos cogwheel = new BlockPos(1, -2, -12);
+        blocks.put(cogwheel, AllBlocks.COGWHEEL.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        motor(blocks, settings, cogwheel.east(), Direction.WEST, 256);
+        for (BlockPos pump : new BlockPos[] {cogwheel.above(), cogwheel.below()}) {
+            blocks.put(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(BlockStateProperties.FACING, Direction.WEST));
+            source(blocks, settings, pump.east(), Fluids.WATER);
+        }
         blocks.put(middle, AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
     }
 
@@ -211,16 +216,11 @@ public class TemplateProvider implements DataProvider {
         settings.put(pos, tag);
     }
 
-    private static void fuel(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos, Fluid fluid) {
-        fluid(blocks, settings, pos, AllBlocks.CREATIVE_FLUID_TANK.getDefaultState(), fluid, 8000);
-    }
-
-    private static void fluid(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos,
-                              BlockState tank, Fluid fluid, int amount) {
-        blocks.put(pos, tank);
+    private static void source(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos, Fluid fluid) {
+        blocks.put(pos, AllBlocks.CREATIVE_FLUID_TANK.getDefaultState());
         CompoundTag stack = new CompoundTag();
         stack.putString("id", BuiltInRegistries.FLUID.getKey(fluid).toString());
-        stack.putInt("amount", amount);
+        stack.putInt("amount", 8000);
         CompoundTag content = new CompoundTag();
         content.put("Fluid", stack);
         CompoundTag tag = new CompoundTag();

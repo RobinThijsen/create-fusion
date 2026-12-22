@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.0.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.1.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -51,16 +51,24 @@ La chaleur du plasma part avec l'eau des parois. C'est une seule et même eau qu
 
 1. **Parois** du réacteur : une pompe collée à n'importe laquelle en extrait l'eau brûlante.
 2. **Échangeurs de chaleur** : ils prennent la chaleur de l'eau, qu'une pompe renvoie dans n'importe quelle paroi.
-3. **Chaudière** : un réservoir à fluide de Create posé sur les échangeurs, rempli d'eau. Cette eau n'est pas consommée.
-4. **Turbine**, posée sur le réservoir : la vapeur fait tourner son rotor.
+3. **Chaudière** : un réservoir à fluide de Create posé sur les échangeurs. Une turbine posée dessus le change en chaudière, comme un moteur à vapeur : il se ferme et montre une jauge. Toute son eau part en vapeur : une pompe doit en amener en continu.
+4. **Turbine** : la vapeur fait tourner son rotor.
+
+Le niveau de la chaudière est le plus bas des trois que montrent les lunettes, comme avec des moteurs à vapeur, jusqu'à 18 :
+
+| | Pour un niveau | Par échangeur et bloc de turbine (2 niveaux) |
+|---|---|---|
+| Taille | 4 blocs de réservoir | 8 blocs, soit une colonne de 8 de haut |
+| Eau | 10 mB par tick | 20 mB par tick |
+| Chaleur | un demi-échangeur | 1 échangeur bien alimenté en eau brûlante |
 
 Comme les réservoirs, les turbines s'assemblent en 2×2 ou en 3×3 pour n'en faire qu'une, qui additionne la puissance de ses blocs. Un arbre posé dessus ouvre le toit et récupère la rotation : au milieu sur une turbine de 3×3, au-dessus de n'importe quel bloc sur une de 2×2, où un engrenage le relie au rotor. La turbine tourne d'elle-même dans le sens de ce qui entraîne déjà l'arbre.
 
-Il faut un échangeur et une colonne de réservoir haute de 4 blocs par bloc de turbine. À puissance nominale, un bloc de turbine utilise 8 mB d'eau brûlante par tick (160 mB/s) et donne 1 million de SU. Il monte à 10 mB par tick, soit 1,3 million de SU.
+À puissance nominale, un bloc de turbine utilise 8 mB d'eau brûlante par tick (160 mB/s) et donne 1 million de SU. Il monte à 10 mB par tick, soit 1,3 million de SU.
 
-Les échangeurs chauffent aussi les **moteurs à vapeur** de Create, comme des brûleurs à Blaze : à partir de 4 mB par tick, chacun vaut un brûleur surchauffé. Le réservoir consomme alors de l'eau, comme d'habitude.
+Les échangeurs chauffent aussi les **moteurs à vapeur** de Create, seuls ou avec une turbine sur la même chaudière : chacun vaut jusqu'à un brûleur surchauffé.
 
-Les parois d'un petit réacteur contiennent 8 000 mB d'eau, et celles d'un géant 64 000. Il suffit de les remplir une fois : ensuite, rien ne se perd. Des échangeurs côte à côte n'en font qu'un, jusqu'à 64 : un seul tuyau suffit à l'aller et un au retour. Des blocs de turbine en trop se partagent la même vapeur, et celle qui ne sert pas est perdue. Une pompe mécanique débite 1 mB par tick pour 2 RPM : le géant demande donc plusieurs pompes.
+Les parois d'un petit réacteur contiennent 8 000 mB d'eau, et celles d'un géant 64 000. Il suffit de les remplir une fois : ensuite, rien ne se perd. C'est un circuit séparé de l'eau de la chaudière. Des échangeurs côte à côte n'en font qu'un, jusqu'à 64 : un seul tuyau suffit à l'aller et un au retour. Des blocs de turbine en trop se partagent la même vapeur, et celle qui ne sert pas est perdue. Une pompe mécanique débite 1 mB par tick pour 2 RPM : le géant demande donc plusieurs pompes.
 
 Une centrale complète, déjà reliée et prête à démarrer, se pose en mode créatif avec cette commande :
 
@@ -184,7 +192,7 @@ Il faut un JDK 21.
 - [x] **0.6 Grandeur nature** : vrai tore en quatre tailles, aimants, solénoïde, plan de construction, tungstène et acier
 - [x] **0.7 Vapeur** : cendres d'hélium, pompe à vide, eau dans les parois, chaudières, turbines et collecteurs de vapeur
 - [x] **0.8 Froid** : hélium liquide, bobines supraconductrices, cryostat
-- [x] **0.9 Refonte** : chaudière de Create et échangeurs, grandes turbines, divertors purs ou en alliage, textures dans le style de Create
+- [x] **0.9 Refonte** : chaudière de Create chauffée par des échangeurs, grandes turbines, divertors purs ou en alliage, textures dans le style de Create
 - [ ] **1.0** : équilibrage, configuration, tests en multijoueur
 
 ## Licence

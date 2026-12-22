@@ -4,11 +4,14 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
+import com.simibubi.create.content.fluids.tank.FluidTankBlock;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 
 import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
+import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +30,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Stands on a fluid tank heated by heat exchangers. Up to 3x3 of them make a single turbine. A shaft on top opens the
+ * Stands on a fluid tank heated by heat exchangers, and turns it into a boiler. Up to 3x3 of them make a single turbine. A shaft on top opens the
  * roof, and takes the rotation.
  */
 public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbineBlockEntity> {
@@ -35,6 +38,9 @@ public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbin
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
     /** Whether the shaft comes out of this block. */
     public static final BooleanProperty OUTPUT = BooleanProperty.create("output");
+    /** Levels of a boiler that a block can use: it counts as this many steam engines. */
+    public static final int LEVELS = 2;
+
     /** Outer sides of the turbine. */
     public static final Map<Direction, BooleanProperty> WALLS = Util.make(new EnumMap<>(Direction.class), walls ->
             Direction.Plane.HORIZONTAL.forEach(side -> walls.put(side, PipeBlock.PROPERTY_BY_DIRECTION.get(side))));
@@ -69,6 +75,18 @@ public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbin
         return super.areStatesKineticallyEquivalent(oldState, newState) && oldState.getValue(OUTPUT) == newState.getValue(OUTPUT);
     }
 
+    /** Blocks of turbine right on top of this tank. */
+    public static int countOn(FluidTankBlockEntity tank) {
+        int count = 0;
+        for (int x = 0; x < tank.getWidth(); x++) {
+            for (int z = 0; z < tank.getWidth(); z++) {
+                if (CFBlocks.FUSION_TURBINE.has(tank.getLevel().getBlockState(tank.getBlockPos().offset(x, tank.getHeight(), z))))
+                    count++;
+            }
+        }
+        return count;
+    }
+
     /** Whether there is something above for the rotor to drive. */
     static boolean hasShaftAbove(Level level, BlockPos pos) {
         BlockState above = level.getBlockState(pos.above());
@@ -79,7 +97,10 @@ public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbin
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
-        if (!state.is(oldState.getBlock()) && !moved)
+        if (state.is(oldState.getBlock()))
+            return;
+        FluidTankBlock.updateBoilerState(state, level, pos.below());
+        if (!moved)
             withBlockEntityDo(level, pos, FusionTurbineBlockEntity::updateConnectivity);
     }
 
@@ -92,6 +113,7 @@ public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbin
         super.onRemove(state, level, pos, newState, moved);
         level.removeBlockEntity(pos);
         ConnectivityHandler.splitMulti(turbine);
+        FluidTankBlock.updateBoilerState(state, level, pos.below());
     }
 
     @Override

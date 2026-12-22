@@ -1,12 +1,16 @@
 package io.github.robinthijsen.createfusion.steam;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.motor.KineticScrollValueBehaviour;
+import com.simibubi.create.content.kinetics.steamEngine.SteamJetParticleData;
 import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
@@ -15,6 +19,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.nbt.NBTHelper;
+import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -85,8 +90,11 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
     @Override
     public void tick() {
         super.tick();
-        if (level.isClientSide)
+        if (level.isClientSide) {
+            if (isController() && power > 0)
+                CatnipServices.PLATFORM.executeOnClientOnly(() -> this::blowSteam);
             return;
+        }
         if (lastKnownPos == null) {
             lastKnownPos = worldPosition;
         } else if (!lastKnownPos.equals(worldPosition)) {
@@ -108,6 +116,30 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
     public void lazyTick() {
         super.lazyTick();
         updateShape = true;
+    }
+
+    /** Some of the steam gets out through the open roof. */
+    private void blowSteam() {
+        if (!getBlockState().getValue(FusionTurbineBlock.OPEN) || level.random.nextInt(16) >= width * width)
+            return;
+        double x = worldPosition.getX() + 0.2 + level.random.nextDouble() * (width - 0.4);
+        double z = worldPosition.getZ() + 0.2 + level.random.nextDouble() * (width - 0.4);
+        level.addParticle(new SteamJetParticleData(1), x, worldPosition.getY() + 0.8, z, 0, 0.3, 0);
+        if (level.getBlockEntity(worldPosition.below()) instanceof FluidTankBlockEntity tank && tank.getControllerBE() != null)
+            tank.getControllerBE().boiler.queueSoundOnSide(worldPosition, Direction.UP);
+    }
+
+    /** Turbines right on top of this tank, with the number of their blocks that are. */
+    static Map<FusionTurbineBlockEntity, Integer> turbinesOn(FluidTankBlockEntity tank) {
+        Map<FusionTurbineBlockEntity, Integer> turbines = new LinkedHashMap<>();
+        for (int x = 0; x < tank.getWidth(); x++) {
+            for (int z = 0; z < tank.getWidth(); z++) {
+                if (tank.getLevel().getBlockEntity(tank.getBlockPos().offset(x, tank.getHeight(), z)) instanceof FusionTurbineBlockEntity turbine
+                        && turbine.getControllerBE() != null)
+                    turbines.merge(turbine.getControllerBE(), 1, Integer::sum);
+            }
+        }
+        return turbines;
     }
 
     /** Called every tick by the heat exchangers, with the SU that their steam can provide. */
