@@ -1,16 +1,13 @@
 {
   "variants": {
     "axis=x": {
-      "model": "createfusion:block/solenoid_horizontal",
-      "x": 90,
-      "y": 90
+      "model": "createfusion:block/solenoid_x"
     },
     "axis=y": {
       "model": "createfusion:block/solenoid"
     },
     "axis=z": {
-      "model": "createfusion:block/solenoid_horizontal",
-      "x": 90
+      "model": "createfusion:block/solenoid_z"
     }
   }
 }

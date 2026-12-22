@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.Tags;
 
 public class ReactorControllerBlock extends Block implements IBE<ReactorControllerBlockEntity>, IWrenchable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -40,6 +41,9 @@ public class ReactorControllerBlock extends Block implements IBE<ReactorControll
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
+        // Goes first: items only get their turn when the block has nothing to do
+        if (player.getMainHandItem().is(Tags.Items.TOOLS_WRENCH))
+            return InteractionResult.PASS;
         if (!level.isClientSide)
             withBlockEntityDo(level, pos, controller -> player.displayClientMessage(controller.describe(), true));
         return InteractionResult.sidedSuccess(level.isClientSide);

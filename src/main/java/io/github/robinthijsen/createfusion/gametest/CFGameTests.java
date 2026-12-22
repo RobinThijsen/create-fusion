@@ -191,6 +191,20 @@ public class CFGameTests {
         helper.succeed();
     }
 
+    /** A whole right click: the controller also has something to say to an empty hand. */
+    @GameTest(template = "empty")
+    public static void wrenchShowsThePlan(GameTestHelper helper) {
+        helper.setBlock(CENTER, CFBlocks.REACTOR_CONTROLLER.get());
+        ReactorControllerBlockEntity controller = helper.getBlockEntity(CENTER);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+        for (boolean shown : new boolean[] {true, false}) {
+            helper.useBlock(CENTER, player);
+            helper.assertTrue(controller.isPlanShown() == shown, "The wrench should switch the plan");
+        }
+        helper.succeed();
+    }
+
     /** The wrench opens the vessel, and the blanket behind it. */
     @GameTest(template = "empty")
     public static void wrenchOpensWindows(GameTestHelper helper) {

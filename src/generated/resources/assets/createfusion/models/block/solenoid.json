@@ -1,7 +1,12 @@
 {
-  "parent": "minecraft:block/cube_column",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "end": "createfusion:block/solenoid_end",
-    "side": "createfusion:block/solenoid"
+    "down": "createfusion:block/solenoid_end",
+    "east": "createfusion:block/solenoid",
+    "north": "createfusion:block/solenoid",
+    "particle": "createfusion:block/solenoid",
+    "south": "createfusion:block/solenoid",
+    "up": "createfusion:block/solenoid_end",
+    "west": "createfusion:block/solenoid"
   }
 }

@@ -4,12 +4,14 @@ import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.builders.BlockBuilder;
 import com.tterrag.registrate.providers.RegistrateBlockstateProvider;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.client.CFConnectedTextures;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlock;
 import io.github.robinthijsen.createfusion.material.WireDrawerBlock;
 import io.github.robinthijsen.createfusion.reactor.BlanketPortBlock;
@@ -21,6 +23,8 @@ import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorWallBlock;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -41,6 +45,7 @@ public class CFBlocks {
                     .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> variant(
                             state.getValue(ReactorWallBlock.WINDOW) ? model(p, "reactor_wall", "window") : p.cubeAll(c.get()))))
                     .tag(CFTags.REACTOR_CASING)
+                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("reactor_wall")))
                     .register();
 
     public static final BlockEntry<KineticPortBlock> MAGNETIC_COIL =
@@ -77,10 +82,13 @@ public class CFBlocks {
             reactorPart("breeding_blanket", MapColor.COLOR_GREEN, BreedingBlanketBlock::new)
                     .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> variant(
                             state.getValue(BreedingBlanketBlock.OPEN) ? model(p, "breeding_blanket", "open") : p.cubeAll(c.get()))))
+                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("breeding_blanket")))
                     .register();
 
     public static final BlockEntry<Block> DIVERTOR =
-            reactorPart("divertor", MapColor.COLOR_LIGHT_GRAY, Block::new).register();
+            reactorPart("divertor", MapColor.COLOR_LIGHT_GRAY, Block::new)
+                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("divertor")))
+                    .register();
 
     public static final BlockEntry<RotatedPillarBlock> TOROIDAL_COIL = magnet("toroidal_coil", MapColor.COLOR_ORANGE);
     public static final BlockEntry<RotatedPillarBlock> POLOIDAL_COIL = magnet("poloidal_coil", MapColor.COLOR_BLUE);
@@ -162,8 +170,23 @@ public class CFBlocks {
     /** Piece of a magnet, turned the way its windings go. */
     private static BlockEntry<RotatedPillarBlock> magnet(String name, MapColor color) {
         return reactorPart(name, color, RotatedPillarBlock::new)
-                .blockstate((c, p) -> p.axisBlock(c.get(), p.modLoc("block/" + name), p.modLoc("block/" + name + "_end")))
+                .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state ->
+                        variant(magnetModel(p, name, state.getValue(RotatedPillarBlock.AXIS)))))
+                .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.coil(name)))
                 .register();
+    }
+
+    /** One model per axis rather than a rotated one: connected textures need faces that are not turned around. */
+    private static ModelFile magnetModel(RegistrateBlockstateProvider provider, String name, Direction.Axis axis) {
+        ResourceLocation side = provider.modLoc("block/" + name);
+        ResourceLocation horizontal = side.withSuffix("_horizontal");
+        ResourceLocation end = side.withSuffix("_end");
+        String model = axis == Direction.Axis.Y ? name : name + "_" + axis.getName();
+        return (switch (axis) {
+            case X -> provider.models().cube(model, horizontal, horizontal, horizontal, horizontal, end, end);
+            case Y -> provider.models().cube(model, end, end, side, side, side, side);
+            case Z -> provider.models().cube(model, side, side, end, end, horizontal, horizontal);
+        }).texture("particle", side);
     }
 
     /** Loads the class, which declares the entries above. */

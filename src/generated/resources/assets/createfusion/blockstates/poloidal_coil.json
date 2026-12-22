@@ -1,16 +1,13 @@
 {
   "variants": {
     "axis=x": {
-      "model": "createfusion:block/poloidal_coil_horizontal",
-      "x": 90,
-      "y": 90
+      "model": "createfusion:block/poloidal_coil_x"
     },
     "axis=y": {
       "model": "createfusion:block/poloidal_coil"
     },
     "axis=z": {
-      "model": "createfusion:block/poloidal_coil_horizontal",
-      "x": 90
+      "model": "createfusion:block/poloidal_coil_z"
     }
   }
 }

@@ -1,0 +1,61 @@
+package io.github.robinthijsen.createfusion.client;
+
+import com.simibubi.create.foundation.block.connected.AllCTTypes;
+import com.simibubi.create.foundation.block.connected.CTSpriteShiftEntry;
+import com.simibubi.create.foundation.block.connected.CTSpriteShifter;
+import com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour;
+import com.simibubi.create.foundation.block.connected.SimpleCTBehaviour;
+
+import io.github.robinthijsen.createfusion.CreateFusion;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Hides the frames between blocks of the same kind. The sheets are made by tools/connected_textures.py. */
+public class CFConnectedTextures {
+    public static ConnectedTextureBehaviour cube(String name) {
+        return new SimpleCTBehaviour(shift(name));
+    }
+
+    public static ConnectedTextureBehaviour coil(String name) {
+        return new CoilBehaviour(name);
+    }
+
+    private static CTSpriteShiftEntry shift(String name) {
+        return CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL, CreateFusion.id("block/" + name),
+                CreateFusion.id("block/" + name + "_connected"));
+    }
+
+    /** Coils side by side make a thicker one, as long as they run the same way. */
+    private static class CoilBehaviour extends ConnectedTextureBehaviour.Base {
+        private final CTSpriteShiftEntry vertical;
+        private final CTSpriteShiftEntry horizontal;
+        private final CTSpriteShiftEntry end;
+
+        CoilBehaviour(String name) {
+            vertical = shift(name);
+            horizontal = shift(name + "_horizontal");
+            end = shift(name + "_end");
+        }
+
+        @Override
+        public CTSpriteShiftEntry getShift(BlockState state, Direction side, TextureAtlasSprite sprite) {
+            Direction.Axis axis = state.getValue(RotatedPillarBlock.AXIS);
+            if (side.getAxis() == axis)
+                return end;
+            // Same as in the models: see CFBlocks
+            boolean isVertical = axis == Direction.Axis.Y || axis == Direction.Axis.Z && side.getAxis().isVertical();
+            return isVertical ? vertical : horizontal;
+        }
+
+        @Override
+        public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter level, BlockPos pos,
+                                  BlockPos otherPos, Direction face) {
+            return super.connectsTo(state, other, level, pos, otherPos, face)
+                    && state.getValue(RotatedPillarBlock.AXIS) == other.getValue(RotatedPillarBlock.AXIS);
+        }
+    }
+}

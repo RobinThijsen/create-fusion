@@ -1,7 +1,12 @@
 {
-  "parent": "minecraft:block/cube_column",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "end": "createfusion:block/poloidal_coil_end",
-    "side": "createfusion:block/poloidal_coil"
+    "down": "createfusion:block/poloidal_coil_end",
+    "east": "createfusion:block/poloidal_coil",
+    "north": "createfusion:block/poloidal_coil",
+    "particle": "createfusion:block/poloidal_coil",
+    "south": "createfusion:block/poloidal_coil",
+    "up": "createfusion:block/poloidal_coil_end",
+    "west": "createfusion:block/poloidal_coil"
   }
 }
