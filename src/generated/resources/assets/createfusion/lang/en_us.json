@@ -1,0 +1,7 @@
+{
+  "block.createfusion.fuel_injector": "Fuel Injector",
+  "block.createfusion.magnetic_coil": "Magnetic Coil",
+  "block.createfusion.reactor_controller": "Reactor Controller",
+  "block.createfusion.reactor_wall": "Reactor Wall",
+  "itemGroup.createfusion.create_fusion": "Create Fusion"
+}

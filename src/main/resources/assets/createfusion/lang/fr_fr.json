@@ -1,0 +1,7 @@
+{
+  "block.createfusion.fuel_injector": "Injecteur de combustible",
+  "block.createfusion.magnetic_coil": "Bobine magnétique",
+  "block.createfusion.reactor_controller": "Contrôleur de réacteur",
+  "block.createfusion.reactor_wall": "Paroi de réacteur",
+  "itemGroup.createfusion.create_fusion": "Create: Fusion"
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "createfusion:block/magnetic_coil"
+    }
+  }
+}

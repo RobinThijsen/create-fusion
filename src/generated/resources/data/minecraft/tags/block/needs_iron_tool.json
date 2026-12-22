@@ -1,0 +1,8 @@
+{
+  "values": [
+    "createfusion:reactor_controller",
+    "createfusion:reactor_wall",
+    "createfusion:magnetic_coil",
+    "createfusion:fuel_injector"
+  ]
+}
