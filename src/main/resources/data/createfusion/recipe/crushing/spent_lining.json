@@ -12,8 +12,9 @@
       "id": "minecraft:iron_nugget"
     },
     {
-      "chance": 0.35,
-      "id": "create:powdered_obsidian"
+      "count": 3,
+      "id": "create:copper_nugget",
+      "chance": 0.35
     }
   ]
 }

@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.Tags;
 
 public class ReactorControllerBlock extends Block implements IBE<ReactorControllerBlockEntity>, IWrenchable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -39,8 +41,22 @@ public class ReactorControllerBlock extends Block implements IBE<ReactorControll
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
+        // Goes first: items only get their turn when the block has nothing to do
+        if (player.getMainHandItem().is(Tags.Items.TOOLS_WRENCH))
+            return InteractionResult.PASS;
         if (!level.isClientSide)
             withBlockEntityDo(level, pos, controller -> player.displayClientMessage(controller.describe(), true));
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Shows or hides what is left to build. */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        Level level = context.getLevel();
+        if (!level.isClientSide) {
+            withBlockEntityDo(level, context.getClickedPos(), ReactorControllerBlockEntity::togglePlan);
+            IWrenchable.playRotateSound(level, context.getClickedPos());
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

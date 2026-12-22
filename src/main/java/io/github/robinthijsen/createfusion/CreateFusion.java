@@ -5,6 +5,7 @@ import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.KineticStats;
 import com.simibubi.create.foundation.item.TooltipModifier;
 
+import io.github.robinthijsen.createfusion.data.TemplateProvider;
 import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFCapabilities;
@@ -23,6 +24,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 @Mod(CreateFusion.ID)
 public class CreateFusion {
@@ -49,6 +51,8 @@ public class CreateFusion {
 
         container.registerConfig(ModConfig.Type.SERVER, CFConfig.SPEC);
         modBus.addListener(CFCapabilities::register);
+        modBus.addListener((GatherDataEvent event) -> event.getGenerator()
+                .addProvider(true, new TemplateProvider(event.getGenerator().getPackOutput())));
         NeoForge.EVENT_BUS.addListener(Radiation::onPlayerTick);
     }
 

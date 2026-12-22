@@ -5,19 +5,19 @@
     "B": {
       "tag": "c:plates/brass"
     },
+    "F": {
+      "item": "createfusion:port_flange"
+    },
     "P": {
       "item": "create:propeller"
     },
     "S": {
       "item": "create:shaft"
-    },
-    "W": {
-      "item": "createfusion:reactor_wall"
     }
   },
   "pattern": [
     "BPB",
-    "BWB",
+    "BFB",
     "BSB"
   ],
   "result": {

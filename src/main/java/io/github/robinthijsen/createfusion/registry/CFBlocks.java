@@ -4,25 +4,34 @@ import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.builders.BlockBuilder;
 import com.tterrag.registrate.providers.RegistrateBlockstateProvider;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.client.CFConnectedTextures;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlock;
+import io.github.robinthijsen.createfusion.material.WireDrawerBlock;
+import io.github.robinthijsen.createfusion.reactor.BlanketPortBlock;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
-import io.github.robinthijsen.createfusion.reactor.DivertorBlock;
+import io.github.robinthijsen.createfusion.reactor.DivertorPortBlock;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlock;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlock;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
+import io.github.robinthijsen.createfusion.reactor.ReactorWallBlock;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 
 public class CFBlocks {
@@ -31,13 +40,17 @@ public class CFBlocks {
                     .blockstate((c, p) -> p.horizontalBlock(c.get(), model(p, "reactor_controller")))
                     .register();
 
-    public static final BlockEntry<Block> REACTOR_WALL =
-            reactorPart("reactor_wall", MapColor.METAL, Block::new)
+    public static final BlockEntry<ReactorWallBlock> REACTOR_WALL =
+            reactorPart("reactor_wall", MapColor.METAL, ReactorWallBlock::new)
+                    .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> variant(
+                            state.getValue(ReactorWallBlock.WINDOW) ? model(p, "reactor_wall", "window") : p.cubeAll(c.get()))))
                     .tag(CFTags.REACTOR_CASING)
+                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("reactor_wall")))
                     .register();
 
     public static final BlockEntry<KineticPortBlock> MAGNETIC_COIL =
             port("magnetic_coil", MapColor.COLOR_ORANGE, KineticPortBlock::new)
+                    .lang("Coil Supply")
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
                     .register();
 
@@ -55,13 +68,31 @@ public class CFBlocks {
             port("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
                     .register();
 
-    public static final BlockEntry<BreedingBlanketBlock> BREEDING_BLANKET =
-            modeledPart("breeding_blanket", MapColor.COLOR_GREEN, BreedingBlanketBlock::new, "block")
+    /** Gives the breeding blanket its lithium, and takes the tritium out. */
+    public static final BlockEntry<BlanketPortBlock> BLANKET_PORT =
+            modeledPart("blanket_port", MapColor.COLOR_GREEN, BlanketPortBlock::new, "block")
                     .register();
 
-    public static final BlockEntry<DivertorBlock> DIVERTOR =
-            modeledPart("divertor", MapColor.COLOR_GRAY, DivertorBlock::new, "block")
+    /** Changes the plates of the divertor. */
+    public static final BlockEntry<DivertorPortBlock> DIVERTOR_PORT =
+            modeledPart("divertor_port", MapColor.COLOR_GRAY, DivertorPortBlock::new, "block")
                     .register();
+
+    public static final BlockEntry<BreedingBlanketBlock> BREEDING_BLANKET =
+            reactorPart("breeding_blanket", MapColor.COLOR_GREEN, BreedingBlanketBlock::new)
+                    .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> variant(
+                            state.getValue(BreedingBlanketBlock.OPEN) ? model(p, "breeding_blanket", "open") : p.cubeAll(c.get()))))
+                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("breeding_blanket")))
+                    .register();
+
+    public static final BlockEntry<Block> DIVERTOR =
+            reactorPart("divertor", MapColor.COLOR_LIGHT_GRAY, Block::new)
+                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("divertor")))
+                    .register();
+
+    public static final BlockEntry<RotatedPillarBlock> TOROIDAL_COIL = magnet("toroidal_coil", MapColor.COLOR_ORANGE);
+    public static final BlockEntry<RotatedPillarBlock> POLOIDAL_COIL = magnet("poloidal_coil", MapColor.COLOR_BLUE);
+    public static final BlockEntry<RotatedPillarBlock> SOLENOID = magnet("solenoid", MapColor.COLOR_YELLOW);
 
     /** What is left of a wall that took the neutrons itself. Not a casing any more: it has to be replaced. */
     public static final BlockEntry<Block> ACTIVATED_REACTOR_WALL =
@@ -77,6 +108,20 @@ public class CFBlocks {
             port("electrolyzer", MapColor.COLOR_BLUE, ElectrolyzerBlock::new)
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 16))
                     .register();
+
+    public static final BlockEntry<WireDrawerBlock> WIRE_DRAWER =
+            port("wire_drawer", MapColor.COLOR_ORANGE, WireDrawerBlock::new)
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 4))
+                    .register();
+
+    /** In the Nether. Cannot be smelted in a furnace. */
+    public static final BlockEntry<Block> TUNGSTEN_ORE = REGISTRATE.block("tungsten_ore", Block::new)
+            .properties(p -> p.mapColor(MapColor.NETHER).strength(4.0F, 6.0F).sound(SoundType.NETHER_ORE)
+                    .requiresCorrectToolForDrops())
+            .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_DIAMOND_TOOL)
+            .loot((tables, block) -> tables.add(block, tables.createOreDrop(block, CFItems.RAW_TUNGSTEN.get())))
+            .simpleItem()
+            .register();
 
     /** Heavy metal block, mined with an iron pickaxe, dropping itself. */
     private static <T extends Block> BlockBuilder<T, ?> reactorPart(String name, MapColor color,
@@ -111,7 +156,37 @@ public class CFBlocks {
     }
 
     private static ModelFile model(RegistrateBlockstateProvider provider, String name) {
-        return provider.models().getExistingFile(CreateFusion.id("block/" + name + "/block"));
+        return model(provider, name, "block");
+    }
+
+    private static ModelFile model(RegistrateBlockstateProvider provider, String name, String file) {
+        return provider.models().getExistingFile(CreateFusion.id("block/" + name + "/" + file));
+    }
+
+    private static ConfiguredModel[] variant(ModelFile model) {
+        return ConfiguredModel.builder().modelFile(model).build();
+    }
+
+    /** Piece of a magnet, turned the way its windings go. */
+    private static BlockEntry<RotatedPillarBlock> magnet(String name, MapColor color) {
+        return reactorPart(name, color, RotatedPillarBlock::new)
+                .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state ->
+                        variant(magnetModel(p, name, state.getValue(RotatedPillarBlock.AXIS)))))
+                .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.coil(name)))
+                .register();
+    }
+
+    /** One model per axis rather than a rotated one: connected textures need faces that are not turned around. */
+    private static ModelFile magnetModel(RegistrateBlockstateProvider provider, String name, Direction.Axis axis) {
+        ResourceLocation side = provider.modLoc("block/" + name);
+        ResourceLocation horizontal = side.withSuffix("_horizontal");
+        ResourceLocation end = side.withSuffix("_end");
+        String model = axis == Direction.Axis.Y ? name : name + "_" + axis.getName();
+        return (switch (axis) {
+            case X -> provider.models().cube(model, horizontal, horizontal, horizontal, horizontal, end, end);
+            case Y -> provider.models().cube(model, end, end, side, side, side, side);
+            case Z -> provider.models().cube(model, side, side, end, end, horizontal, horizontal);
+        }).texture("particle", side);
     }
 
     /** Loads the class, which declares the entries above. */

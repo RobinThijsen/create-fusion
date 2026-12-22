@@ -31,7 +31,10 @@ public class CFLang {
         add("reactor.instability", "Collapse in progress: %s%%");
         add("reactor.power", "Power: %s SU");
 
+        add("reactor.charge", "Solenoid charge: %s%%");
+
         add("reactor.status.idle", "Cold");
+        add("reactor.status.charging", "Charging the solenoid");
         add("reactor.status.heating", "Heating");
         add("reactor.status.burning", "Burning");
         add("reactor.status.unstable", "Unstable!");
@@ -39,12 +42,27 @@ public class CFLang {
         add("reactor.status.unloaded", "Partly unloaded");
         add("reactor.status.incomplete", "Incomplete");
 
-        add("structure.casing", "Reactor wall or glass expected at %s");
-        add("structure.port", "Reactor wall, glass or outward-facing reactor part expected at %s");
+        add("size.title", "Tokamak Size");
+        add("size.small", "Small");
+        add("size.compact", "Compact");
+        add("size.standard", "Standard");
+        add("size.giant", "Giant");
+        add("part.chamber", "Blocks to remove from the plasma chamber: %1$s");
+        add("part.blanket", "Breeding Blanket: %s of %s");
+        add("part.divertor", "Divertor: %s of %s");
+        add("part.vessel", "Reactor Wall: %s of %s");
+        add("part.belt", "Reactor Wall or machine, on the belt: %s of %s");
+        add("part.toroidal_coil", "Toroidal Coil: %s of %s");
+        add("part.poloidal_coil", "Poloidal Coil: %s of %s");
+        add("part.solenoid", "Central Solenoid: %s of %s");
+        add("structure.missing", "Blocks left to place: %s");
+        add("structure.bottom", "The lowest layer is %s blocks below the controller");
+        add("structure.show_plan", "Use a wrench to see where they go");
+        add("structure.hide_plan", "Use a wrench to hide the plan");
         add("structure.chamber", "Plasma chamber must be empty at %s");
-        add("structure.coils", "Magnetic coils: %s of 4");
-        add("structure.heater", "A plasma heater is needed");
-        add("structure.injector", "A fuel injector is needed");
+        add("structure.coils", "Coil supplies: %s of %s");
+        add("structure.heaters", "Plasma heaters: %s of %s");
+        add("structure.injectors", "Fuel injectors: %s of %s");
         add("structure.turbine", "A fusion turbine is needed");
 
         // Virtual fluids do not get a name on their own
@@ -58,6 +76,9 @@ public class CFLang {
         add("divertor.wear", "Plate in place worn at %s%%");
         add("divertor.stock", "Plates in stock: %s");
         add("divertor.waste", "Activated plates to remove: %s");
+        add("divertor.pure", "Pure tungsten: does not wear out");
+        add("wire_drawer.sheets", "Copper sheets: %s");
+        add("wire_drawer.wires", "Copper wire: %s");
         add("cask.title", "Cooling cask:");
         add("cask.cooling", "Cooling: %s of %s");
         add("cask.ready", "Ready: %s");
@@ -66,24 +87,36 @@ public class CFLang {
         add("sound.ignition", "Plasma ignites");
         add("sound.alarm", "Reactor alarm sounds");
         add("jei.title", "Fusion Reactor");
+        add("jei.wire", "Needs rotation: the faster, the better");
+        add("jei.tungsten_ore", "Found in the Nether, and mined with a diamond pickaxe. Furnaces are not hot enough for it: press raw tungsten in a basin, with lava.");
+        add("jei.pure_lining", "Lasts forever in a divertor port, unlike lining made of tungsten alloy.");
         add("jei.electrolysis", "Needs rotation: the faster, the better");
         add("jei.breeding", "While the plasma burns");
         add("jei.fusion", "The turbine gives the heat back as rotation");
         add("jei.lining", "Lasts %s at nominal power");
         add("jei.cooling", "Takes %s");
-        add("jei.controller", "Runs a tokamak, a ring 7 blocks wide and 3 high. Ponder about this block to see how to build it, light it and keep it stable.");
+        add("jei.controller", "Runs a tokamak, a ring of plasma held by magnets, 19 to 35 blocks wide. Ponder about this block to see how to build it, light it and keep it stable.");
         add("jei.activated_wall", "What is left of a reactor wall when the plasma burns without lining in a divertor. Replace it, then let it cool in a cooling cask.");
         add("turbine.speed", "Rotation speed");
 
-        tooltip("reactor_controller", "Runs a tokamak: a ring 7 blocks wide and 3 high. _Right-click_ it to see what is missing. A _redstone signal_ puts the plasma out safely; a _comparator_ reads its pressure.");
-        tooltip("magnetic_coil", "Holds the plasma in place. The reactor needs _4_, spun as _fast_ as possible.");
+        tooltip("reactor_controller", "Runs a tokamak, 19 to 35 blocks wide. Set the _size_ on its front, then use a _wrench_ to see where each block goes. A _redstone signal_ puts the plasma out safely; a _comparator_ reads its pressure.");
+        tooltip("magnetic_coil", "Powers the magnets that hold the plasma in place. Goes on the _belt_ of the reactor, which needs _4_ to _12_ of them, spun as _fast_ as possible.");
         tooltip("plasma_heater", "Heats the plasma up to ignition. Can be _stopped_ once the plasma burns by itself.");
         tooltip("fuel_injector", "Feeds the plasma with equal parts of _deuterium_ and _tritium_. Its _speed_ sets the fuel density: too slow and the plasma dies out, too fast and it collapses.");
-        tooltip("breeding_blanket", "Replaces a reactor wall. Turns _lithium dust_ into _tritium_ while the plasma burns. _Six_ of them make as much as a reactor uses.");
-        tooltip("divertor", "Replaces a reactor wall. Takes the wear of the plasma on _reactor lining_, and hands back _activated lining_. Without lining, the _walls_ are damaged instead.");
+        tooltip("breeding_blanket", "Lines the _inside_ of the vessel. Turns lithium into tritium under the neutrons of the plasma, through _blanket ports_.");
+        tooltip("blanket_port", "Goes on the _belt_ of the reactor. Turns _lithium dust_ into _tritium_ while the plasma burns. _Three_ of them make as much as an injector uses.");
+        tooltip("reactor_wall", "The _vacuum vessel_ around the plasma. Use a _wrench_ to open or close a _window_.");
+        tooltip("toroidal_coil", "Rings around the vessel that make the main _magnetic field_.");
+        tooltip("poloidal_coil", "Horizontal rings that _shape_ the plasma and keep it from drifting.");
+        tooltip("solenoid", "The column in the middle. Charged by the _coil supplies_, it starts the current in the plasma.");
+        tooltip("divertor", "Lines the _bottom_ of the chamber, where the plasma sheds its excess heat. Its plates are changed through a _divertor port_.");
+        tooltip("divertor_port", "Goes on the _belt_ of the reactor. Takes the wear of the plasma on _reactor lining_, and hands back _activated lining_. Without lining, the _walls_ are damaged instead.");
         tooltip("activated_reactor_wall", "A wall ruined by neutrons. _Radioactive_: let it cool in a _cooling cask_.");
         tooltip("cooling_cask", "Holds up to 9 _activated_ items until they are safe. Only gives them back once they have _cooled down_.");
         REGISTRATE.addRawLang("item.createfusion.activated_lining.tooltip.summary", "_Radioactive_: carrying it makes you sick. Let it cool in a _cooling cask_.");
+        REGISTRATE.addRawLang("item.createfusion.pure_lining.tooltip.summary", "Goes in a _divertor port_, where it _never wears out_.");
+        REGISTRATE.addRawLang("item.createfusion.reactor_lining.tooltip.summary", "Goes in a _divertor port_. Wears out, then comes back _activated_.");
+        tooltip("wire_drawer", "Pulls _copper sheets_ into _copper wire_. The faster it spins, the faster it works.");
         tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
         tooltip("fusion_turbine", "Turns the heat of the plasma into _rotation_.");
     }

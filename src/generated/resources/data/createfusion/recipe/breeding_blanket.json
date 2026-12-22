@@ -3,22 +3,22 @@
   "category": "misc",
   "key": {
     "L": {
-      "tag": "c:dusts/lithium"
+      "item": "createfusion:lithium_ceramic"
     },
     "P": {
       "item": "create:fluid_pipe"
     },
-    "W": {
-      "item": "createfusion:reactor_wall"
+    "S": {
+      "tag": "c:plates/steel"
     }
   },
   "pattern": [
+    "SLS",
     "LPL",
-    "LWL",
-    "LPL"
+    "SLS"
   ],
   "result": {
-    "count": 1,
+    "count": 16,
     "id": "createfusion:breeding_blanket"
   }
 }

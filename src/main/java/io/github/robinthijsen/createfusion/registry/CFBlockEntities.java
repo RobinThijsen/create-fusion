@@ -12,8 +12,9 @@ import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
 import io.github.robinthijsen.createfusion.client.TurbineRenderer;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
-import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
-import io.github.robinthijsen.createfusion.reactor.DivertorBlockEntity;
+import io.github.robinthijsen.createfusion.material.WireDrawerBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.BlanketPortBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
@@ -48,14 +49,14 @@ public class CFBlockEntities {
             .renderer(() -> TurbineRenderer::new)
             .register();
 
-    public static final BlockEntityEntry<BreedingBlanketBlockEntity> BREEDING_BLANKET = REGISTRATE
-            .blockEntity("breeding_blanket", BreedingBlanketBlockEntity::new)
-            .validBlocks(CFBlocks.BREEDING_BLANKET)
+    public static final BlockEntityEntry<BlanketPortBlockEntity> BLANKET_PORT = REGISTRATE
+            .blockEntity("blanket_port", BlanketPortBlockEntity::new)
+            .validBlocks(CFBlocks.BLANKET_PORT)
             .register();
 
-    public static final BlockEntityEntry<DivertorBlockEntity> DIVERTOR = REGISTRATE
-            .blockEntity("divertor", DivertorBlockEntity::new)
-            .validBlocks(CFBlocks.DIVERTOR)
+    public static final BlockEntityEntry<DivertorPortBlockEntity> DIVERTOR_PORT = REGISTRATE
+            .blockEntity("divertor_port", DivertorPortBlockEntity::new)
+            .validBlocks(CFBlocks.DIVERTOR_PORT)
             .register();
 
     public static final BlockEntityEntry<CoolingCaskBlockEntity> COOLING_CASK = REGISTRATE
@@ -67,6 +68,13 @@ public class CFBlockEntities {
             .blockEntity("electrolyzer", ElectrolyzerBlockEntity::new)
             .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
             .validBlocks(CFBlocks.ELECTROLYZER)
+            .renderer(() -> HalfShaftRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<WireDrawerBlockEntity> WIRE_DRAWER = REGISTRATE
+            .blockEntity("wire_drawer", WireDrawerBlockEntity::new)
+            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .validBlocks(CFBlocks.WIRE_DRAWER)
             .renderer(() -> HalfShaftRenderer::new)
             .register();
 

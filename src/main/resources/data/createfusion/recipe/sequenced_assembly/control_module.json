@@ -1,0 +1,62 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "create:precision_mechanism"
+  },
+  "loops": 3,
+  "results": [
+    {
+      "id": "createfusion:control_module"
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "createfusion:incomplete_control_module"
+        },
+        {
+          "item": "create:electron_tube"
+        }
+      ],
+      "results": [
+        {
+          "id": "createfusion:incomplete_control_module"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "createfusion:incomplete_control_module"
+        },
+        {
+          "item": "create:polished_rose_quartz"
+        }
+      ],
+      "results": [
+        {
+          "id": "createfusion:incomplete_control_module"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "createfusion:incomplete_control_module"
+        }
+      ],
+      "results": [
+        {
+          "id": "createfusion:incomplete_control_module"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "createfusion:incomplete_control_module"
+  }
+}

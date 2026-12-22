@@ -1,6 +1,8 @@
 package io.github.robinthijsen.createfusion.gametest;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
@@ -8,23 +10,33 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.crafter.RecipeGridHandler;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
+import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
-import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
-import io.github.robinthijsen.createfusion.reactor.DivertorBlockEntity;
+import io.github.robinthijsen.createfusion.fuel.SealedBucketItem;
+import io.github.robinthijsen.createfusion.reactor.BlanketPortBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity.Status;
+import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
+import io.github.robinthijsen.createfusion.reactor.ReactorWallBlock;
+import io.github.robinthijsen.createfusion.reactor.TokamakLayout;
+import io.github.robinthijsen.createfusion.reactor.TokamakShape;
+import io.github.robinthijsen.createfusion.reactor.TokamakSize;
+import io.github.robinthijsen.createfusion.reactor.TokamakStructure;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
 import io.github.robinthijsen.createfusion.waste.Radiation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -33,13 +45,22 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -61,17 +82,38 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 public class CFGameTests {
     private static final BlockPos CENTER = new BlockPos(1, 1, 1);
 
-    // Positions in the "tokamak" template
-    private static final BlockPos CONTROLLER = new BlockPos(3, 2, 6);
-    private static final BlockPos TURBINE = new BlockPos(5, 2, 6);
-    private static final BlockPos INJECTOR = new BlockPos(2, 2, 0);
-    private static final BlockPos HEATER = new BlockPos(4, 2, 0);
-    private static final BlockPos DIVERTOR = new BlockPos(1, 2, 6);
-    private static final List<BlockPos> COILS = List.of(
-            new BlockPos(0, 2, 2), new BlockPos(0, 2, 4), new BlockPos(6, 2, 2), new BlockPos(6, 2, 4));
-    private static final List<BlockPos> BLANKETS = List.of(
-            new BlockPos(0, 2, 1), new BlockPos(0, 2, 3), new BlockPos(0, 2, 5),
-            new BlockPos(6, 2, 1), new BlockPos(6, 2, 3), new BlockPos(6, 2, 5));
+    /** Finds its way in the "tokamak_small" template. */
+    private static class Reactor {
+        final BlockPos center;
+        final BlockPos controller;
+        final BlockPos turbine;
+        final BlockPos heater;
+        final BlockPos injector;
+        final BlockPos divertorPort;
+        final List<BlockPos> coilSupplies;
+        final List<BlockPos> blanketPorts;
+
+        Reactor(GameTestHelper helper) {
+            TokamakLayout layout = new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH);
+            controller = findController(helper);
+            center = controller.subtract(layout.controller);
+            turbine = center.offset(layout.find(CFBlocks.FUSION_TURBINE).getFirst());
+            heater = center.offset(layout.find(CFBlocks.PLASMA_HEATER).getFirst());
+            injector = center.offset(layout.find(CFBlocks.FUEL_INJECTOR).getFirst());
+            divertorPort = center.offset(layout.find(CFBlocks.DIVERTOR_PORT).getFirst());
+            coilSupplies = layout.find(CFBlocks.MAGNETIC_COIL).stream().map(center::offset).toList();
+            blanketPorts = layout.find(CFBlocks.BLANKET_PORT).stream().map(center::offset).toList();
+        }
+    }
+
+    private static BlockPos findController(GameTestHelper helper) {
+        BlockPos[] found = {null};
+        helper.forEveryBlockInStructure(pos -> {
+            if (CFBlocks.REACTOR_CONTROLLER.has(helper.getBlockState(pos)))
+                found[0] = pos.immutable();
+        });
+        return found[0];
+    }
 
     @GameTest(template = "empty")
     public static void reactorPartsDropThemselves(GameTestHelper helper) {
@@ -79,7 +121,8 @@ public class CFGameTests {
         List<BlockEntry<?>> parts = List.of(CFBlocks.REACTOR_CONTROLLER, CFBlocks.REACTOR_WALL, CFBlocks.MAGNETIC_COIL,
                 CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.FUSION_TURBINE,
                 CFBlocks.BREEDING_BLANKET, CFBlocks.ELECTROLYZER, CFBlocks.DIVERTOR, CFBlocks.ACTIVATED_REACTOR_WALL,
-                CFBlocks.COOLING_CASK);
+                CFBlocks.COOLING_CASK, CFBlocks.BLANKET_PORT, CFBlocks.DIVERTOR_PORT, CFBlocks.TOROIDAL_COIL,
+                CFBlocks.POLOIDAL_COIL, CFBlocks.SOLENOID);
         for (BlockEntry<?> part : parts) {
             helper.setBlock(CENTER, part.get());
             BlockState state = helper.getBlockState(CENTER);
@@ -94,26 +137,105 @@ public class CFGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "tokamak")
+    @GameTest(template = "tokamak_small", timeoutTicks = 200)
     public static void structureIsChecked(GameTestHelper helper) {
-        BlockPos wall = new BlockPos(3, 1, 3);
+        BlockPos center = new Reactor(helper).center;
+        BlockPos plasma = center.offset(5, 0, 0);
+        BlockPos wall = center.offset(6, 3, 0);
+        BlockState original = helper.getBlockState(wall);
+        helper.assertTrue(CFBlocks.REACTOR_WALL.has(original), "Expected a wall, not " + original);
         helper.startSequence()
                 .thenExecuteAfter(5, () -> assertStatus(helper, Status.IDLE))
                 .thenExecute(() -> helper.setBlock(wall, Blocks.DIRT))
                 .thenExecuteAfter(25, () -> assertStatus(helper, Status.INCOMPLETE))
                 .thenExecute(() -> helper.setBlock(wall, Blocks.GLASS))
                 .thenExecuteAfter(25, () -> assertStatus(helper, Status.IDLE))
-                .thenExecute(() -> helper.setBlock(new BlockPos(1, 2, 1), Blocks.DIRT))
+                .thenExecute(() -> helper.setBlock(plasma, Blocks.DIRT))
                 .thenExecuteAfter(25, () -> assertStatus(helper, Status.INCOMPLETE))
+                .thenExecute(() -> helper.setBlock(plasma, Blocks.AIR))
+                .thenExecuteAfter(25, () -> assertStatus(helper, Status.IDLE))
                 .thenSucceed();
     }
 
+    @GameTest(template = "tokamak_compact")
+    public static void compactReactorIsComplete(GameTestHelper helper) {
+        helper.startSequence().thenExecuteAfter(5, () -> assertStatus(helper, Status.IDLE)).thenSucceed();
+    }
+
+    @GameTest(template = "tokamak_standard")
+    public static void standardReactorIsComplete(GameTestHelper helper) {
+        helper.startSequence().thenExecuteAfter(5, () -> assertStatus(helper, Status.IDLE)).thenSucceed();
+    }
+
+    @GameTest(template = "tokamak_giant")
+    public static void giantReactorIsComplete(GameTestHelper helper) {
+        helper.startSequence().thenExecuteAfter(5, () -> assertStatus(helper, Status.IDLE)).thenSucceed();
+    }
+
+    /** From nothing, placing what the plan shows and nothing else. */
+    @GameTest(template = "tokamak_small", timeoutTicks = 200)
+    public static void planLeadsToACompleteReactor(GameTestHelper helper) {
+        Reactor reactor = new Reactor(helper);
+        TokamakShape shape = TokamakSize.SMALL.shape;
+        BlockPos center = helper.absolutePos(reactor.center);
+        BlockPos controller = helper.absolutePos(reactor.controller);
+        for (TokamakShape.Cell cell : shape.cells) {
+            BlockPos pos = reactor.center.offset(cell.x(), cell.y(), cell.z());
+            if (!pos.equals(reactor.controller))
+                helper.setBlock(pos, Blocks.AIR);
+        }
+        int layers = 0;
+        List<TokamakShape.Cell> layer;
+        while (!(layer = TokamakStructure.nextLayer(helper.getLevel(), center, controller, shape)).isEmpty()) {
+            helper.assertTrue(++layers <= 11, "The plan goes round in circles");
+            for (TokamakShape.Cell cell : layer)
+                helper.setBlock(reactor.center.offset(cell.x(), cell.y(), cell.z()), TokamakStructure.ideal(cell));
+        }
+        helper.assertTrue(layers == 11, "Built in " + layers + " layers");
+        TokamakStructure.Scan scan = TokamakStructure.scan(helper.getLevel(), center, controller, TokamakSize.SMALL);
+        helper.assertTrue(scan.missing().isEmpty() && !scan.isComplete(), "Only the machines should be missing");
+        helper.succeed();
+    }
+
+    /** A whole right click: the controller also has something to say to an empty hand. */
+    @GameTest(template = "empty")
+    public static void wrenchShowsThePlan(GameTestHelper helper) {
+        helper.setBlock(CENTER, CFBlocks.REACTOR_CONTROLLER.get());
+        ReactorControllerBlockEntity controller = helper.getBlockEntity(CENTER);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+        for (boolean shown : new boolean[] {true, false}) {
+            helper.useBlock(CENTER, player);
+            helper.assertTrue(controller.isPlanShown() == shown, "The wrench should switch the plan");
+        }
+        helper.succeed();
+    }
+
+    /** The wrench opens the vessel, and the blanket behind it. */
+    @GameTest(template = "empty")
+    public static void wrenchOpensWindows(GameTestHelper helper) {
+        BlockPos blanket = CENTER.east();
+        helper.setBlock(CENTER, CFBlocks.REACTOR_WALL.get());
+        helper.setBlock(blanket, CFBlocks.BREEDING_BLANKET.get());
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+        for (boolean open : new boolean[] {true, false}) {
+            BlockPos pos = helper.absolutePos(CENTER);
+            player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false)));
+            helper.assertBlockProperty(CENTER, ReactorWallBlock.WINDOW, open);
+            helper.assertBlockProperty(blanket, BreedingBlanketBlock.OPEN, open);
+        }
+        helper.succeed();
+    }
+
     /** From cold to nominal power, then on its own without the heater. */
-    @GameTest(template = "tokamak", timeoutTicks = 4000)
+    @GameTest(template = "tokamak_small", timeoutTicks = 4000)
     public static void reactorIgnitesAndSustainsItself(GameTestHelper helper) {
-        power(helper, 256, 256, 128);
+        Reactor reactor = new Reactor(helper);
+        power(helper, reactor, 256, 256, 128);
         int[] tritium = {0};
-        for (BlockPos blanket : BLANKETS) {
+        for (BlockPos blanket : reactor.blanketPorts) {
             IItemHandler inventory = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
                     helper.absolutePos(blanket), Direction.DOWN);
             helper.assertTrue(inventory != null
@@ -122,26 +244,27 @@ public class CFGameTests {
                     "Blanket should take lithium, and nothing else");
         }
         // The turbine turns whatever is attached to it
-        BlockPos shaft = TURBINE.south();
-        helper.setBlock(shaft, AllBlocks.SHAFT.getDefaultState()
-                .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        Direction out = helper.getBlockState(reactor.turbine).getValue(BlockStateProperties.FACING);
+        BlockPos shaft = reactor.turbine.relative(out);
+        helper.setBlock(shaft, AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, out.getAxis()));
 
         helper.startSequence()
                 .thenWaitUntil(() -> assertStatus(helper, Status.BURNING))
                 .thenIdle(400)
-                .thenExecute(() -> helper.setBlock(HEATER.north(), Blocks.AIR))
+                .thenExecute(() -> helper.setBlock(reactor.heater.relative(
+                        helper.getBlockState(reactor.heater).getValue(BlockStateProperties.FACING)), Blocks.AIR))
                 .thenIdle(200)
-                .thenExecute(() -> tritium[0] = totalTritium(helper))
+                .thenExecute(() -> tritium[0] = totalTritium(helper, reactor))
                 .thenIdle(1000)
                 .thenExecute(() -> {
                     assertStatus(helper, Status.BURNING);
-                    helper.assertTrue(totalTritium(helper) >= tritium[0],
-                            "Six blankets should make up for the tritium burned: " + tritium[0] + " mB, then "
-                                    + totalTritium(helper));
-                    helper.assertTrue(helper.<BreedingBlanketBlockEntity>getBlockEntity(BLANKETS.getFirst())
+                    helper.assertTrue(totalTritium(helper, reactor) >= tritium[0],
+                            "Three ports should make up for the tritium burned: " + tritium[0] + " mB, then "
+                                    + totalTritium(helper, reactor));
+                    helper.assertTrue(helper.<BlanketPortBlockEntity>getBlockEntity(reactor.blanketPorts.getFirst())
                             .lithium.getStackInSlot(0).getCount() < 64, "Lithium should be used");
 
-                    FusionTurbineBlockEntity turbine = helper.getBlockEntity(TURBINE);
+                    FusionTurbineBlockEntity turbine = helper.getBlockEntity(reactor.turbine);
                     helper.assertTrue(turbine.getPower() > 3_000_000, "Turbine only provides " + turbine.getPower() + " SU");
 
                     KineticBlockEntity driven = helper.getBlockEntity(shaft);
@@ -150,7 +273,7 @@ public class CFGameTests {
                     helper.assertTrue(Math.abs(capacity - turbine.getPower()) < 1024,
                             "Network has " + capacity + " SU for a turbine of " + turbine.getPower());
 
-                    ReactorControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+                    ReactorControllerBlockEntity controller = helper.getBlockEntity(reactor.controller);
                     helper.assertTrue(controller.getPressureSignal() > 5, "Comparator should read the pressure");
                     var registries = helper.getLevel().registryAccess();
                     BlockEntity reloaded = BlockEntity.loadStatic(controller.getBlockPos(), controller.getBlockState(),
@@ -162,34 +285,36 @@ public class CFGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "tokamak", timeoutTicks = 4000)
+    @GameTest(template = "tokamak_small", timeoutTicks = 4000)
     public static void tooMuchFuelBreaksTheWalls(GameTestHelper helper) {
+        Reactor reactor = new Reactor(helper);
         int before = countCasing(helper);
-        power(helper, 256, 256, 256);
+        power(helper, reactor, 256, 256, 256);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(countCasing(helper) < before, "No disruption"))
                 .thenExecuteAfter(60, () -> {
                     helper.assertTrue(countCasing(helper) == before - 3, "3 blocks should be destroyed");
                     assertStatus(helper, Status.INCOMPLETE);
-                    FusionTurbineBlockEntity turbine = helper.getBlockEntity(TURBINE);
+                    FusionTurbineBlockEntity turbine = helper.getBlockEntity(reactor.turbine);
                     helper.assertTrue(turbine.getPower() == 0 && turbine.getSpeed() == 0, "Turbine should stop");
                 })
                 .thenSucceed();
     }
 
-    @GameTest(template = "tokamak", timeoutTicks = 4000)
+    @GameTest(template = "tokamak_small", timeoutTicks = 4000)
     public static void redstoneShutsDownSafely(GameTestHelper helper) {
+        Reactor reactor = new Reactor(helper);
         int before = countCasing(helper);
-        power(helper, 256, 256, 128);
+        power(helper, reactor, 256, 256, 128);
         helper.startSequence()
                 .thenWaitUntil(() -> assertStatus(helper, Status.BURNING))
                 .thenIdle(400)
-                .thenExecute(() -> helper.setBlock(CONTROLLER.above(), Blocks.REDSTONE_BLOCK))
+                .thenExecute(() -> helper.setBlock(reactor.controller.south(), Blocks.REDSTONE_BLOCK))
                 // The heat already extracted keeps the turbine going for a while
                 .thenIdle(1000)
                 .thenExecute(() -> {
                     assertStatus(helper, Status.SHUTDOWN);
-                    FusionTurbineBlockEntity turbine = helper.getBlockEntity(TURBINE);
+                    FusionTurbineBlockEntity turbine = helper.getBlockEntity(reactor.turbine);
                     helper.assertTrue(turbine.getPower() == 0, "Turbine should stop");
                     helper.assertTrue(countCasing(helper) == before, "Nothing should break");
                 })
@@ -199,7 +324,7 @@ public class CFGameTests {
     @GameTest(template = "empty")
     public static void everyBlockCanBeCrafted(GameTestHelper helper) {
         for (RegistryEntry<Block, ?> block : CreateFusion.REGISTRATE.getAll(Registries.BLOCK)) {
-            if (block.getId().equals(CFBlocks.ACTIVATED_REACTOR_WALL.getId()))
+            if (block.getId().equals(CFBlocks.ACTIVATED_REACTOR_WALL.getId()) || block.getId().equals(CFBlocks.TUNGSTEN_ORE.getId()))
                 continue;
             RecipeManager recipes = helper.getLevel().getRecipeManager();
             var recipe = recipes.byKey(block.getId())
@@ -215,9 +340,8 @@ public class CFGameTests {
     /** Walls take 21 mechanical crafters, in the same shape as crushing wheels. */
     @GameTest(template = "empty")
     public static void wallsNeedMechanicalCrafters(GameTestHelper helper) {
-        ItemStack[] items = {ItemStack.EMPTY, AllItems.IRON_SHEET.asStack(), AllItems.STURDY_SHEET.asStack(),
-                AllBlocks.INDUSTRIAL_IRON_BLOCK.asStack()};
-        int[][] pattern = {{0, 1, 2, 1, 0}, {1, 2, 3, 2, 1}, {2, 3, 3, 3, 2}, {1, 2, 3, 2, 1}, {0, 1, 2, 1, 0}};
+        ItemStack[] items = {ItemStack.EMPTY, CFItems.STEEL_SHEET.asStack(), AllBlocks.INDUSTRIAL_IRON_BLOCK.asStack()};
+        int[][] pattern = {{0, 1, 1, 1, 0}, {1, 1, 2, 1, 1}, {1, 2, 2, 2, 1}, {1, 1, 2, 1, 1}, {0, 1, 1, 1, 0}};
         ListTag grid = new ListTag();
         for (int y = 0; y < 5; y++) {
             for (int x = 0; x < 5; x++) {
@@ -234,8 +358,8 @@ public class CFGameTests {
         tag.put("Grid", grid);
         ItemStack result = RecipeGridHandler.tryToApplyRecipe(helper.getLevel(),
                 RecipeGridHandler.GroupedItems.read(tag, helper.getLevel().registryAccess()));
-        helper.assertTrue(result != null && CFBlocks.REACTOR_WALL.isIn(result) && result.getCount() == 16,
-                "Expected 16 walls, got " + result);
+        helper.assertTrue(result != null && CFBlocks.REACTOR_WALL.isIn(result) && result.getCount() == 64,
+                "Expected 64 walls, got " + result);
         helper.succeed();
     }
 
@@ -305,13 +429,14 @@ public class CFGameTests {
     }
 
     /** About 6 minutes at nominal power: the walls start to go, one at a time, and the reactor stops cleanly. */
-    @GameTest(template = "tokamak", timeoutTicks = 12000)
+    @GameTest(template = "tokamak_small", timeoutTicks = 12000)
     public static void withoutLiningAWallIsRuined(GameTestHelper helper) {
+        Reactor reactor = new Reactor(helper);
         int before = countCasing(helper);
-        power(helper, 256, 256, 128);
+        power(helper, reactor, 256, 256, 128);
         helper.startSequence()
                 .thenWaitUntil(() -> {
-                    refuel(helper);
+                    refuel(helper, reactor);
                     helper.assertTrue(countCasing(helper) < before, "No wall was ruined");
                 })
                 .thenExecuteAfter(25, () -> {
@@ -322,16 +447,17 @@ public class CFGameTests {
     }
 
     /** Same thing with two plates: one is used up, the walls are intact. */
-    @GameTest(template = "tokamak", timeoutTicks = 12000)
+    @GameTest(template = "tokamak_small", timeoutTicks = 12000)
     public static void liningProtectsTheWalls(GameTestHelper helper) {
+        Reactor reactor = new Reactor(helper);
         int before = countCasing(helper);
-        power(helper, 256, 256, 128);
-        IItemHandler divertor = items(helper, DIVERTOR);
+        power(helper, reactor, 256, 256, 128);
+        IItemHandler divertor = items(helper, reactor.divertorPort);
         helper.assertTrue(divertor.insertItem(0, CFItems.REACTOR_LINING.asStack(2), false).isEmpty(), "Divertor should take lining");
         helper.assertTrue(divertor.extractItem(0, 1, true).isEmpty(), "Fresh lining should stay in the divertor");
         helper.startSequence()
                 .thenWaitUntil(() -> {
-                    refuel(helper);
+                    refuel(helper, reactor);
                     helper.assertTrue(CFItems.ACTIVATED_LINING.isIn(divertor.extractItem(1, 1, true)), "No activated lining");
                 })
                 .thenExecuteAfter(200, () -> {
@@ -351,9 +477,9 @@ public class CFGameTests {
         helper.setBlock(chest.above(), Blocks.HOPPER);
         helper.setBlock(cask, CFBlocks.COOLING_CASK.get());
         helper.setBlock(cask.above(), Blocks.HOPPER);
-        helper.setBlock(divertorPos, CFBlocks.DIVERTOR.get());
+        helper.setBlock(divertorPos, CFBlocks.DIVERTOR_PORT.get());
 
-        DivertorBlockEntity divertor = helper.getBlockEntity(divertorPos);
+        DivertorPortBlockEntity divertor = helper.getBlockEntity(divertorPos);
         helper.assertFalse(divertor.absorb(0.1), "An empty divertor should not protect anything");
         items(helper, divertorPos).insertItem(0, CFItems.REACTOR_LINING.asStack(1), false);
         helper.assertTrue(divertor.absorb(1), "The plate should take the wear");
@@ -372,25 +498,82 @@ public class CFGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void sheetsMakeLining(GameTestHelper helper) {
-        BlockPos basin = new BlockPos(1, 1, 1);
-        BlockPos press = basin.above(2);
-        helper.setBlock(basin, AllBlocks.BASIN.get());
-        helper.setBlock(press, AllBlocks.MECHANICAL_PRESS.getDefaultState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
-        motor(helper, press.east(), Direction.WEST, 128);
-        IItemHandler items = items(helper, basin);
-        ItemHandlerHelper.insertItem(items, AllItems.IRON_SHEET.asStack(2), false);
-        ItemHandlerHelper.insertItem(items, AllItems.STURDY_SHEET.asStack(), false);
-        helper.succeedWhen(() -> {
-            int count = 0;
-            for (int i = 0; i < items.getSlots(); i++) {
-                if (CFItems.REACTOR_LINING.isIn(items.getStackInSlot(i)))
-                    count += items.getStackInSlot(i).getCount();
-            }
-            helper.assertTrue(count == 2, "Expected 2 plates, got " + count);
-        });
+        IItemHandler items = press(helper, FluidStack.EMPTY, CFItems.TUNGSTEN_ALLOY_SHEET.asStack(2), AllItems.COPPER_SHEET.asStack());
+        helper.succeedWhen(() -> assertHolds(helper, items, CFItems.REACTOR_LINING.asStack(2)));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void lavaMeltsRawTungsten(GameTestHelper helper) {
+        IItemHandler items = press(helper, new FluidStack(Fluids.LAVA, 250), CFItems.RAW_TUNGSTEN.asStack());
+        helper.succeedWhen(() -> assertHolds(helper, items, CFItems.TUNGSTEN_INGOT.asStack()));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void ironMakesTungstenAlloy(GameTestHelper helper) {
+        mixer(helper, HeatLevel.SMOULDERING, new FluidStack(Fluids.LAVA, 250), new ItemStack(Items.IRON_INGOT, 2),
+                new ItemStack(Items.NETHERRACK));
+        IItemHandler items = items(helper, new BlockPos(1, 2, 1));
+        helper.succeedWhen(() -> assertHolds(helper, items, CFItems.TUNGSTEN_ALLOY_INGOT.asStack()));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void ironMakesSteel(GameTestHelper helper) {
+        mixer(helper, HeatLevel.KINDLED, FluidStack.EMPTY, new ItemStack(Items.IRON_INGOT, 3),
+                new ItemStack(Items.CHARCOAL), AllItems.POWDERED_OBSIDIAN.asStack());
+        IItemHandler items = items(helper, new BlockPos(1, 2, 1));
+        helper.succeedWhen(() -> assertHolds(helper, items, CFItems.STEEL_INGOT.asStack(3)));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sheetsAreDrawnIntoWire(GameTestHelper helper) {
+        helper.setBlock(CENTER, CFBlocks.WIRE_DRAWER.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.NORTH));
+        addMotor(helper, CENTER, 128);
+        IItemHandler items = items(helper, CENTER);
+        helper.assertTrue(items.insertItem(0, AllItems.COPPER_SHEET.asStack(2), false).isEmpty()
+                && !items.insertItem(0, AllItems.IRON_SHEET.asStack(), true).isEmpty(), "Should take copper only");
+        helper.succeedWhen(() -> helper.assertTrue(items.extractItem(1, 64, true).getCount() == 16, "Not all the wire"));
+    }
+
+    /** A thousand plates' worth of wear. */
+    @GameTest(template = "empty")
+    public static void pureLiningNeverWearsOut(GameTestHelper helper) {
+        helper.setBlock(CENTER, CFBlocks.DIVERTOR_PORT.get());
+        items(helper, CENTER).insertItem(0, CFItems.PURE_LINING.asStack(), false);
+        DivertorPortBlockEntity divertor = helper.getBlockEntity(CENTER);
+        for (int i = 0; i < 1000; i++)
+            helper.assertTrue(divertor.absorb(1), "Pure tungsten should not wear out");
+        helper.assertTrue(items(helper, CENTER).getStackInSlot(1).isEmpty(), "There should be no waste");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void netherHasTungsten(GameTestHelper helper) {
+        ResourceKey<PlacedFeature> ore = ResourceKey.create(Registries.PLACED_FEATURE, CreateFusion.id("tungsten_ore"));
+        Registry<Biome> biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (Holder<Biome> biome : biomes.getTagOrEmpty(BiomeTags.IS_NETHER))
+            helper.assertTrue(biome.value().getGenerationSettings().features().stream()
+                    .anyMatch(step -> step.stream().anyMatch(feature -> feature.is(ore))), "No tungsten in " + biome);
+        helper.assertTrue(biomes.getTag(BiomeTags.IS_NETHER).isPresent(), "There should be biomes to check");
+        helper.succeed();
+    }
+
+    /** Everything but what is found, or left by the reactor. */
+    @GameTest(template = "empty")
+    public static void everyItemCanBeMade(GameTestHelper helper) {
+        Set<Item> made = new HashSet<>(List.of(CFItems.COPPER_WIRE.get(), CFItems.ACTIVATED_LINING.get(),
+                CFItems.SPENT_LINING.get(), CFItems.INCOMPLETE_CONTROL_MODULE.get(), CFBlocks.TUNGSTEN_ORE.asItem(),
+                CFBlocks.ACTIVATED_REACTOR_WALL.asItem()));
+        for (var recipe : helper.getLevel().getRecipeManager().getRecipes()) {
+            made.add(recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem());
+            if (recipe.value() instanceof ProcessingRecipe<?, ?> processing)
+                processing.getRollableResults().forEach(output -> made.add(output.getStack().getItem()));
+        }
+        for (RegistryEntry<Item, ?> item : CreateFusion.REGISTRATE.getAll(Registries.ITEM))
+            helper.assertTrue(made.contains(item.get()) || item.get() instanceof SealedBucketItem, "No recipe for " + item.getId());
+        helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 1200)
@@ -426,20 +609,20 @@ public class CFGameTests {
     }
 
     /** Tops up the injector. */
-    private static void refuel(GameTestHelper helper) {
-        IFluidHandler tanks = fluids(helper, INJECTOR, Direction.UP);
+    private static void refuel(GameTestHelper helper, Reactor reactor) {
+        IFluidHandler tanks = fluids(helper, reactor.injector, Direction.UP);
         tanks.fill(CFFluids.stack(CFFluids.DEUTERIUM, 1000), FluidAction.EXECUTE);
         tanks.fill(CFFluids.stack(CFFluids.TRITIUM, 1000), FluidAction.EXECUTE);
     }
 
     /** Spins the parts with creative motors, at these speeds and fills the injector. */
-    private static void power(GameTestHelper helper, int coils, int heater, int injector) {
-        for (BlockPos coil : COILS)
+    private static void power(GameTestHelper helper, Reactor reactor, int coils, int heater, int injector) {
+        for (BlockPos coil : reactor.coilSupplies)
             addMotor(helper, coil, coils);
-        addMotor(helper, HEATER, heater);
-        addMotor(helper, INJECTOR, injector);
+        addMotor(helper, reactor.heater, heater);
+        addMotor(helper, reactor.injector, injector);
 
-        IFluidHandler tanks = fluids(helper, INJECTOR, Direction.UP);
+        IFluidHandler tanks = fluids(helper, reactor.injector, Direction.UP);
         helper.assertTrue(tanks.fill(CFFluids.stack(CFFluids.DEUTERIUM, 1000), FluidAction.EXECUTE) == 1000
                 && tanks.fill(CFFluids.stack(CFFluids.TRITIUM, 1000), FluidAction.EXECUTE) == 1000
                 && tanks.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE) == 0,
@@ -463,15 +646,40 @@ public class CFGameTests {
     }
 
     /** In the injector and the blankets. */
-    private static int totalTritium(GameTestHelper helper) {
-        int sum = amount(fluids(helper, INJECTOR, Direction.UP), CFFluids.TRITIUM.getSource());
-        for (BlockPos blanket : BLANKETS)
+    private static int totalTritium(GameTestHelper helper, Reactor reactor) {
+        int sum = amount(fluids(helper, reactor.injector, Direction.UP), CFFluids.TRITIUM.getSource());
+        for (BlockPos blanket : reactor.blanketPorts)
             sum += amount(fluids(helper, blanket, Direction.UP), CFFluids.TRITIUM.getSource());
         return sum;
     }
 
+    /** Press above a basin. */
+    private static IItemHandler press(GameTestHelper helper, FluidStack fluid, ItemStack... items) {
+        BlockPos basin = new BlockPos(1, 1, 1);
+        BlockPos press = basin.above(2);
+        helper.setBlock(basin, AllBlocks.BASIN.get());
+        helper.setBlock(press, AllBlocks.MECHANICAL_PRESS.getDefaultState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        motor(helper, press.east(), Direction.WEST, 128);
+        if (!fluid.isEmpty())
+            fluids(helper, basin, null).fill(fluid, FluidAction.EXECUTE);
+        IItemHandler handler = items(helper, basin);
+        for (ItemStack item : items)
+            ItemHandlerHelper.insertItem(handler, item, false);
+        return handler;
+    }
+
+    private static void assertHolds(GameTestHelper helper, IItemHandler handler, ItemStack expected) {
+        int count = 0;
+        for (int i = 0; i < handler.getSlots(); i++) {
+            if (ItemStack.isSameItem(handler.getStackInSlot(i), expected))
+                count += handler.getStackInSlot(i).getCount();
+        }
+        helper.assertTrue(count == expected.getCount(), "Expected " + expected + ", got " + count);
+    }
+
     /** Mixer above a basin and a burner, the way a player would build it. */
-    private static IFluidHandler mixer(GameTestHelper helper, HeatLevel heat, FluidStack fluid, ItemStack item) {
+    private static IFluidHandler mixer(GameTestHelper helper, HeatLevel heat, FluidStack fluid, ItemStack... items) {
         BlockPos burner = new BlockPos(1, 1, 1);
         BlockPos basin = burner.above();
         helper.setBlock(burner, AllBlocks.BLAZE_BURNER.getDefaultState().setValue(BlazeBurnerBlock.HEAT_LEVEL, heat));
@@ -490,9 +698,8 @@ public class CFGameTests {
 
         IFluidHandler tanks = fluids(helper, basin, null);
         helper.assertTrue(tanks.fill(fluid.copy(), FluidAction.EXECUTE) == fluid.getAmount(), "Basin should take the fluid");
-        if (!item.isEmpty())
-            helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(basin), null)
-                    .insertItem(0, item, false);
+        for (ItemStack item : items)
+            ItemHandlerHelper.insertItem(items(helper, basin), item, false);
         return tanks;
     }
 
@@ -508,7 +715,7 @@ public class CFGameTests {
     }
 
     private static void assertStatus(GameTestHelper helper, Status expected) {
-        ReactorControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+        ReactorControllerBlockEntity controller = helper.getBlockEntity(findController(helper));
         helper.assertTrue(controller.getStatus() == expected, "Reactor is " + controller.getStatus() + ", not " + expected);
     }
 

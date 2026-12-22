@@ -6,22 +6,19 @@
     "B": {
       "item": "create:industrial_iron_block"
     },
-    "I": {
-      "tag": "c:plates/iron"
-    },
     "S": {
-      "tag": "c:plates/obsidian"
+      "tag": "c:plates/steel"
     }
   },
   "pattern": [
-    " ISI ",
-    "ISBSI",
+    " SSS ",
+    "SSBSS",
     "SBBBS",
-    "ISBSI",
-    " ISI "
+    "SSBSS",
+    " SSS "
   ],
   "result": {
-    "count": 16,
+    "count": 64,
     "id": "createfusion:reactor_wall"
   }
 }

@@ -1,0 +1,39 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "C": {
+      "item": "minecraft:comparator"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
+    "F": {
+      "item": "createfusion:port_flange"
+    },
+    "M": {
+      "item": "createfusion:control_module"
+    },
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "T": {
+      "item": "create:transmitter"
+    }
+  },
+  "pattern": [
+    " SSS ",
+    "SETES",
+    "BTMTB",
+    "SEFES",
+    " SCS "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:reactor_controller"
+  }
+}

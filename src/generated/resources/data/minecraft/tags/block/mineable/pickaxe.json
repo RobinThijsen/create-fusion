@@ -6,10 +6,17 @@
     "createfusion:plasma_heater",
     "createfusion:fuel_injector",
     "createfusion:fusion_turbine",
+    "createfusion:blanket_port",
+    "createfusion:divertor_port",
     "createfusion:breeding_blanket",
     "createfusion:divertor",
+    "createfusion:toroidal_coil",
+    "createfusion:poloidal_coil",
+    "createfusion:solenoid",
     "createfusion:activated_reactor_wall",
     "createfusion:cooling_cask",
-    "createfusion:electrolyzer"
+    "createfusion:electrolyzer",
+    "createfusion:wire_drawer",
+    "createfusion:tungsten_ore"
   ]
 }

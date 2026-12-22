@@ -2,23 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "H": {
-      "item": "create:chute"
+    "P": {
+      "item": "create:fluid_pipe"
     },
-    "I": {
-      "tag": "c:plates/iron"
+    "S": {
+      "tag": "c:plates/steel"
     },
-    "W": {
-      "item": "createfusion:reactor_wall"
+    "T": {
+      "item": "createfusion:divertor_tile"
     }
   },
   "pattern": [
-    "IHI",
-    "IWI",
-    "IHI"
+    "STS",
+    "TPT",
+    "STS"
   ],
   "result": {
-    "count": 1,
+    "count": 8,
     "id": "createfusion:divertor"
   }
 }

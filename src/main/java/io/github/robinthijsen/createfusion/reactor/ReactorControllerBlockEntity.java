@@ -1,19 +1,28 @@
 package io.github.robinthijsen.createfusion.reactor;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.CenteredSideValueBoxTransform;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 
 import io.github.robinthijsen.createfusion.CFConfig;
+import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.client.PlasmaHum;
+import io.github.robinthijsen.createfusion.client.ReactorPlan;
+import io.github.robinthijsen.createfusion.reactor.TokamakShape.Part;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import io.github.robinthijsen.createfusion.registry.CFSounds;
@@ -44,9 +53,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private static final int SCAN_INTERVAL = 20;
     private static final int SYNC_INTERVAL = 10;
     private static final int ALARM_INTERVAL = 25;
+    /** Seconds for the coil supplies to charge the solenoid, at full speed. */
+    private static final double CHARGE_TIME = 20;
 
     public enum Status {
         INCOMPLETE(ChatFormatting.RED),
+        CHARGING(ChatFormatting.AQUA),
         UNLOADED(ChatFormatting.GRAY),
         IDLE(ChatFormatting.GRAY),
         HEATING(ChatFormatting.GOLD),
@@ -66,8 +78,15 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     }
 
     private final PlasmaModel plasma = new PlasmaModel();
+    private ScrollOptionBehaviour<TokamakSize> size;
+    /** Whether to show players what is left to build. */
+    private boolean planShown;
+    /** Charge of the solenoid, 0 to 1. The plasma only forms once it is full, and uses it up. */
+    private double charge;
+    private boolean lit;
     private Status status = Status.INCOMPLETE;
     private @Nullable Component problem;
+    private Map<Part, Integer> missing = Map.of();
     private int suppliedPower;
     /** Whether the plasma is wearing out the walls, for lack of lining. */
     private boolean exposed;
@@ -92,7 +111,31 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     }
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        size = new ScrollOptionBehaviour<>(TokamakSize.class, CFLang.translate("size.title").component(), this,
+                new CenteredSideValueBoxTransform((state, side) -> side == state.getValue(ReactorControllerBlock.FACING))) {
+            /** Wrenches are for the plan. */
+            @Override
+            public boolean bypassesInput(ItemStack mainhandItem) {
+                return mainhandItem.is(Tags.Items.TOOLS_WRENCH);
+            }
+        };
+        size.withCallback(i -> structure = null);
+        behaviours.add(size);
+    }
+
+    public TokamakSize getSize() {
+        return size.get();
+    }
+
+    void togglePlan() {
+        planShown = !planShown;
+        notifyUpdate();
+    }
+
+    public boolean isPlanShown() {
+        return planShown;
+    }
 
     @Override
     public void tick() {
@@ -115,7 +158,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private Status run() {
         BlockPos center = center();
         // Freeze rather than lose the plasma because of a chunk border
-        if (!TokamakStructure.isLoaded(level, center))
+        if (!TokamakStructure.isLoaded(level, center, getSize().shape))
             return Status.UNLOADED;
 
         if (structure == null || --ticksToScan <= 0)
@@ -124,32 +167,36 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             plasma.reset();
             suppliedPower = 0;
             exposed = false;
+            charge = 0;
+            lit = false;
             return Status.INCOMPLETE;
         }
 
         boolean shutdown = level.hasNeighborSignal(worldPosition);
-        double coils = drive(structure.coils()) / TokamakStructure.REQUIRED_COILS;
-        double heating = shutdown ? 0 : drive(structure.heaters());
+        TokamakSize size = getSize();
+        double coils = Math.min(1, drive(structure.coilSupplies()) / size.coilSupplies);
+        boolean ready = chargeSolenoid(shutdown ? 0 : coils);
+        double heating = shutdown || !ready ? 0 : drive(structure.heaters()) / size.machines;
         double injected = 0;
-        if (!shutdown && plasma.density() < PlasmaModel.MAX_DENSITY) {
+        if (!shutdown && ready && plasma.density() < PlasmaModel.MAX_DENSITY) {
             for (BlockPos pos : structure.injectors()) {
                 if (level.getBlockEntity(pos) instanceof FuelInjectorBlockEntity injector)
-                    injected += injector.inject(TICK);
+                    injected += injector.inject(TICK) / size.machines;
             }
         }
 
         boolean collapsed = plasma.step(TICK, heating, coils, injected, shutdown);
         setChanged();
 
-        double power = plasma.output() * CFConfig.NOMINAL_POWER.get();
+        double power = plasma.output() * size.power * CFConfig.NOMINAL_POWER.get();
         suppliedPower = (int) power;
         for (BlockPos pos : structure.turbines()) {
             if (level.getBlockEntity(pos) instanceof FusionTurbineBlockEntity turbine)
                 turbine.supply(power / structure.turbines().size());
         }
 
-        for (BlockPos pos : structure.blankets()) {
-            if (level.getBlockEntity(pos) instanceof BreedingBlanketBlockEntity blanket)
+        for (BlockPos pos : structure.blanketPorts()) {
+            if (level.getBlockEntity(pos) instanceof BlanketPortBlockEntity blanket)
                 blanket.irradiate(plasma.fusionPower(), TICK);
         }
 
@@ -164,12 +211,33 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             return Status.SHUTDOWN;
         if (plasma.fusionPower() > 0.05)
             return Status.BURNING;
-        return plasma.temperature() > 1 ? Status.HEATING : Status.IDLE;
+        if (plasma.temperature() > 1)
+            return Status.HEATING;
+        return !ready && coils > 0 ? Status.CHARGING : Status.IDLE;
+    }
+
+    /**
+     * The solenoid starts the current in the plasma. It has to be charged again once the plasma is out.
+     *
+     * @return whether the plasma can form, or is there
+     */
+    private boolean chargeSolenoid(double coils) {
+        if (plasma.temperature() > 1) {
+            lit = true;
+            return true;
+        }
+        if (lit) {
+            lit = false;
+            charge = 0;
+        }
+        charge = Math.min(1, charge + coils * TICK / CHARGE_TIME);
+        return charge >= 1;
     }
 
     private void scan(BlockPos center) {
         ticksToScan = SCAN_INTERVAL;
-        structure = TokamakStructure.scan(level, center, worldPosition);
+        structure = TokamakStructure.scan(level, center, worldPosition, getSize());
+        missing = structure.missing();
         if (!Objects.equals(problem, structure.problem())) {
             problem = structure.problem();
             notifyUpdate();
@@ -188,14 +256,14 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
 
     /** The neutrons wear out the lining of a divertor or, failing that, the walls. */
     private void wearOut() {
-        double wear = plasma.fusionPower() * TICK / CFConfig.LINING_LIFETIME.get();
+        double wear = plasma.fusionPower() * getSize().machines * TICK / CFConfig.LINING_LIFETIME.get();
         // Too cold to matter: do not take a new plate for it
         if (plasma.fusionPower() < 0.01) {
             exposed = false;
             return;
         }
-        for (BlockPos pos : structure.divertors()) {
-            if (level.getBlockEntity(pos) instanceof DivertorBlockEntity divertor && divertor.absorb(wear)) {
+        for (BlockPos pos : structure.divertorPorts()) {
+            if (level.getBlockEntity(pos) instanceof DivertorPortBlockEntity divertor && divertor.absorb(wear)) {
                 exposed = false;
                 return;
             }
@@ -221,12 +289,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         ServerLevel server = (ServerLevel) level;
         server.playSound(null, center, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4, 0.6F);
         server.sendParticles(ParticleTypes.EXPLOSION, center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5,
-                12, 2, 0.5, 2, 0);
+                12 * getSize().machines, getSize().shape.majorRadius / 2, 0.5, getSize().shape.majorRadius / 2, 0);
 
         List<BlockPos> casing = new ArrayList<>(structure.casing());
         Util.shuffle(casing, level.random);
         casing.stream()
-                .limit(CFConfig.DISRUPTION_DAMAGE.get())
+                .limit((long) CFConfig.DISRUPTION_DAMAGE.get() * getSize().machines)
                 .forEach(pos -> level.destroyBlock(pos, false));
         ticksToScan = 0;
     }
@@ -251,7 +319,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     }
 
     public BlockPos center() {
-        return TokamakStructure.center(worldPosition, getBlockState().getValue(ReactorControllerBlock.FACING));
+        return TokamakStructure.center(worldPosition, getBlockState().getValue(ReactorControllerBlock.FACING),
+                getSize().shape);
     }
 
     public Status getStatus() {
@@ -274,15 +343,29 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        TokamakShape shape = getSize().shape;
         CFLang.translate("reactor.title").forGoggles(tooltip);
+        CFLang.translate(getSize().getTranslationKey().substring(CreateFusion.ID.length() + 1))
+                .text(" - " + (2 * shape.reach + 1) + " x " + (2 * shape.height + 1))
+                .style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         status.text().forGoggles(tooltip, 1);
         if (status == Status.INCOMPLETE) {
             if (problem != null)
                 CFLang.builder().add(problem).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+            missing.forEach((part, count) -> CFLang
+                    .translate("part." + part.name().toLowerCase(Locale.ROOT), count, shape.count(part))
+                    .style(ChatFormatting.DARK_GRAY).forGoggles(tooltip, 2));
+            if (!missing.isEmpty()) {
+                CFLang.translate("structure.bottom", shape.height).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+                CFLang.translate(planShown ? "structure.hide_plan" : "structure.show_plan")
+                        .style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+            }
             return true;
         }
 
         double pressure = plasma.pressure();
+        if (!lit)
+            gauge(tooltip, "charge", percent(charge), ChatFormatting.AQUA);
         gauge(tooltip, "temperature", (int) plasma.temperature(), ChatFormatting.GRAY);
         gauge(tooltip, "density", percent(plasma.density()), ChatFormatting.GRAY);
         gauge(tooltip, "confinement", percent(plasma.confinement()), ChatFormatting.GRAY);
@@ -317,6 +400,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             ticksToHum = 20;
             CatnipServices.PLATFORM.executeOnClientOnly(() -> () -> PlasmaHum.ensurePlaying(this));
         }
+        if (planShown)
+            CatnipServices.PLATFORM.executeOnClientOnly(() -> () -> ReactorPlan.tick(this));
     }
 
     public boolean hasVisiblePlasma() {
@@ -328,6 +413,9 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         super.write(tag, registries, clientPacket);
         tag.putString("Status", status.name());
         tag.putInt("SuppliedPower", suppliedPower);
+        tag.putBoolean("PlanShown", planShown);
+        tag.putDouble("Charge", charge);
+        tag.putBoolean("Lit", lit);
         tag.putBoolean("Exposed", exposed);
         tag.putDouble("Erosion", erosion);
         tag.putDouble("Temperature", plasma.temperature);
@@ -335,7 +423,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         tag.putDouble("Confinement", plasma.confinement);
         tag.putDouble("Instability", plasma.instability);
         tag.putDouble("Output", plasma.output);
-        if (clientPacket && problem != null)
+        if (!clientPacket)
+            return;
+        int[] counts = new int[Part.values().length];
+        missing.forEach((part, count) -> counts[part.ordinal()] = count);
+        tag.putIntArray("Missing", counts);
+        if (problem != null)
             tag.putString("Problem", Component.Serializer.toJson(problem, registries));
     }
 
@@ -348,6 +441,9 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
                 status = candidate;
         }
         suppliedPower = tag.getInt("SuppliedPower");
+        planShown = tag.getBoolean("PlanShown");
+        charge = tag.getDouble("Charge");
+        lit = tag.getBoolean("Lit");
         exposed = tag.getBoolean("Exposed");
         erosion = tag.getDouble("Erosion");
         plasma.temperature = tag.getDouble("Temperature");
@@ -355,7 +451,14 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         plasma.confinement = tag.getDouble("Confinement");
         plasma.instability = tag.getDouble("Instability");
         plasma.output = tag.getDouble("Output");
-        if (clientPacket)
-            problem = tag.contains("Problem") ? Component.Serializer.fromJson(tag.getString("Problem"), registries) : null;
+        if (!clientPacket)
+            return;
+        missing = new EnumMap<>(Part.class);
+        int[] counts = tag.getIntArray("Missing");
+        for (int i = 0; i < counts.length; i++) {
+            if (counts[i] > 0)
+                missing.put(Part.values()[i], counts[i]);
+        }
+        problem = tag.contains("Problem") ? Component.Serializer.fromJson(tag.getString("Problem"), registries) : null;
     }
 }

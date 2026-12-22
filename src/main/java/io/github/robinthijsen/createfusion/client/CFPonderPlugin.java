@@ -8,6 +8,7 @@ import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
+import net.createmod.ponder.api.scene.PonderStoryBoard;
 import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.resources.ResourceLocation;
@@ -31,15 +32,35 @@ public class CFPonderPlugin implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         PonderSceneRegistrationHelper<RegistryEntry<?, ?>> scenes = helper.withKeyFunction(RegistryEntry::getId);
-        scenes.forComponents(CFBlocks.REACTOR_CONTROLLER, CFBlocks.REACTOR_WALL, CFBlocks.MAGNETIC_COIL,
-                        CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.FUSION_TURBINE)
-                .addStoryBoard("tokamak", CFPonderScenes::structure, FUSION)
+        scenes.forComponents(CFBlocks.REACTOR_CONTROLLER)
+                .addStoryBoard("tokamak", CFPonderScenes::parts, FUSION)
+                .addStoryBoard("tokamak", CFPonderScenes::building, FUSION)
                 .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION);
-        scenes.forComponents(CFBlocks.ELECTROLYZER, CFBlocks.BREEDING_BLANKET, CFBlocks.FUEL_INJECTOR)
+        component(scenes, CFBlocks.REACTOR_WALL, CFPonderScenes::vessel);
+        component(scenes, CFBlocks.BREEDING_BLANKET, CFPonderScenes::blanket);
+        component(scenes, CFBlocks.DIVERTOR, CFPonderScenes::divertor);
+        component(scenes, CFBlocks.TOROIDAL_COIL, CFPonderScenes::toroidalCoils);
+        component(scenes, CFBlocks.POLOIDAL_COIL, CFPonderScenes::poloidalCoils);
+        component(scenes, CFBlocks.SOLENOID, CFPonderScenes::solenoid);
+        scenes.forComponents(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.FUSION_TURBINE)
+                .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION)
+                .addStoryBoard("tokamak", CFPonderScenes::building, FUSION);
+        scenes.forComponents(CFBlocks.BLANKET_PORT).addStoryBoard("tokamak", CFPonderScenes::blanket, FUSION);
+        scenes.forComponents(CFBlocks.DIVERTOR_PORT).addStoryBoard("tokamak", CFPonderScenes::divertor, FUSION);
+        scenes.forComponents(CFBlocks.ELECTROLYZER, CFBlocks.BLANKET_PORT, CFBlocks.FUEL_INJECTOR)
                 .addStoryBoard("fuel", CFPonderScenes::fuel, FUSION);
-        scenes.forComponents(CFBlocks.DIVERTOR, CFBlocks.COOLING_CASK, CFBlocks.ACTIVATED_REACTOR_WALL,
-                        CFBlocks.REACTOR_WALL)
+        scenes.forComponents(CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK, CFBlocks.ACTIVATED_REACTOR_WALL)
                 .addStoryBoard("maintenance", CFPonderScenes::maintenance, FUSION);
+        scenes.forComponents(CFBlocks.WIRE_DRAWER).addStoryBoard("wire", CFPonderScenes::wire, FUSION);
+    }
+
+    /** Its own scene, then the tour of the reactor and how to build it. */
+    private static void component(PonderSceneRegistrationHelper<RegistryEntry<?, ?>> scenes, RegistryEntry<?, ?> block,
+                                  PonderStoryBoard scene) {
+        scenes.forComponents(block)
+                .addStoryBoard("tokamak", scene, FUSION)
+                .addStoryBoard("tokamak", CFPonderScenes::parts, FUSION)
+                .addStoryBoard("tokamak", CFPonderScenes::building, FUSION);
     }
 
     @Override
@@ -54,6 +75,8 @@ public class CFPonderPlugin implements PonderPlugin {
         tags.addToTag(FUSION)
                 .add(CFBlocks.REACTOR_CONTROLLER).add(CFBlocks.REACTOR_WALL).add(CFBlocks.MAGNETIC_COIL)
                 .add(CFBlocks.PLASMA_HEATER).add(CFBlocks.FUEL_INJECTOR).add(CFBlocks.FUSION_TURBINE)
+                .add(CFBlocks.TOROIDAL_COIL).add(CFBlocks.POLOIDAL_COIL).add(CFBlocks.SOLENOID)
+                .add(CFBlocks.BLANKET_PORT).add(CFBlocks.DIVERTOR_PORT).add(CFBlocks.WIRE_DRAWER)
                 .add(CFBlocks.ELECTROLYZER).add(CFBlocks.BREEDING_BLANKET)
                 .add(CFBlocks.DIVERTOR).add(CFBlocks.COOLING_CASK).add(CFBlocks.ACTIVATED_REACTOR_WALL);
     }

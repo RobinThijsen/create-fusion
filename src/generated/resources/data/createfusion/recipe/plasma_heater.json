@@ -2,6 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
+    "F": {
+      "item": "createfusion:port_flange"
+    },
     "G": {
       "tag": "c:plates/gold"
     },
@@ -10,14 +13,11 @@
     },
     "S": {
       "item": "create:shaft"
-    },
-    "W": {
-      "item": "createfusion:reactor_wall"
     }
   },
   "pattern": [
     "GRG",
-    "RWR",
+    "RFR",
     "GSG"
   ],
   "result": {

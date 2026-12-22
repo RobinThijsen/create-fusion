@@ -1,50 +1,61 @@
 package io.github.robinthijsen.createfusion.reactor;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import com.simibubi.create.foundation.block.IBE;
 
-import io.github.robinthijsen.createfusion.fuel.FluidInteraction;
-import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
-import io.github.robinthijsen.createfusion.registry.CFTags;
-import io.github.robinthijsen.createfusion.waste.ItemInteraction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class BreedingBlanketBlock extends Block implements IBE<BreedingBlanketBlockEntity>, IWrenchable {
+/** Lines the vessel. Opens by itself behind a window, so that the plasma can be seen. */
+public class BreedingBlanketBlock extends Block implements IWrenchable {
+    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+
     public BreedingBlanketBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(OPEN, false));
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                              Player player, InteractionHand hand, BlockHitResult hit) {
-        return onBlockEntityUseItemOn(level, pos, blanket -> {
-            if (!stack.is(CFTags.LITHIUM_DUSTS))
-                return FluidInteraction.use(blanket, stack, level, player, hand);
-            return ItemInteraction.insert(blanket.lithium, stack, level, player, hand);
-        });
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder.add(OPEN));
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        IBE.onRemove(state, level, pos, newState);
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(OPEN, isBehindWindow(context.getLevel(), context.getClickedPos()));
     }
 
     @Override
-    public Class<BreedingBlanketBlockEntity> getBlockEntityClass() {
-        return BreedingBlanketBlockEntity.class;
+    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level,
+                                     BlockPos pos, BlockPos neighborPos) {
+        return state.setValue(OPEN, isBehindWindow(level, pos));
+    }
+
+    private static boolean isBehindWindow(LevelReader level, BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            if (ReactorWallBlock.isWindow(level.getBlockState(pos.relative(side))))
+                return true;
+        }
+        return false;
     }
 
     @Override
-    public BlockEntityType<? extends BreedingBlanketBlockEntity> getBlockEntityType() {
-        return CFBlockEntities.BREEDING_BLANKET.get();
+    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(OPEN) ? Shapes.empty() : super.getOcclusionShape(state, level, pos);
+    }
+
+    @Override
+    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(OPEN);
     }
 }

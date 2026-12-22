@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "window=false": {
       "model": "createfusion:block/reactor_wall"
+    },
+    "window=true": {
+      "model": "createfusion:block/reactor_wall/window"
     }
   }
 }

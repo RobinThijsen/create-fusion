@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "createfusion:block/toroidal_coil_x"
+    },
+    "axis=y": {
+      "model": "createfusion:block/toroidal_coil"
+    },
+    "axis=z": {
+      "model": "createfusion:block/toroidal_coil_z"
+    }
+  }
+}

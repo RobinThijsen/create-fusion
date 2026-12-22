@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "createfusion:copper_winding"
+    },
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "Z": {
+      "tag": "c:ingots/zinc"
+    }
+  },
+  "pattern": [
+    "ZCZ",
+    "CSC",
+    "ZCZ"
+  ],
+  "result": {
+    "count": 16,
+    "id": "createfusion:poloidal_coil"
+  }
+}

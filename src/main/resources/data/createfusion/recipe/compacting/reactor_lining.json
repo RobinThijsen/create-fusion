@@ -2,13 +2,13 @@
   "type": "create:compacting",
   "ingredients": [
     {
-      "tag": "c:plates/iron"
+      "item": "createfusion:tungsten_alloy_sheet"
     },
     {
-      "tag": "c:plates/iron"
+      "item": "createfusion:tungsten_alloy_sheet"
     },
     {
-      "tag": "c:plates/obsidian"
+      "tag": "c:plates/copper"
     }
   ],
   "results": [
