@@ -35,6 +35,8 @@ import io.github.robinthijsen.createfusion.registry.CFItems;
 import io.github.robinthijsen.createfusion.waste.Radiation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +45,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -54,7 +58,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -540,6 +546,17 @@ public class CFGameTests {
         for (int i = 0; i < 1000; i++)
             helper.assertTrue(divertor.absorb(1), "Pure tungsten should not wear out");
         helper.assertTrue(items(helper, CENTER).getStackInSlot(1).isEmpty(), "There should be no waste");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void netherHasTungsten(GameTestHelper helper) {
+        ResourceKey<PlacedFeature> ore = ResourceKey.create(Registries.PLACED_FEATURE, CreateFusion.id("tungsten_ore"));
+        Registry<Biome> biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (Holder<Biome> biome : biomes.getTagOrEmpty(BiomeTags.IS_NETHER))
+            helper.assertTrue(biome.value().getGenerationSettings().features().stream()
+                    .anyMatch(step -> step.stream().anyMatch(feature -> feature.is(ore))), "No tungsten in " + biome);
+        helper.assertTrue(biomes.getTag(BiomeTags.IS_NETHER).isPresent(), "There should be biomes to check");
         helper.succeed();
     }
 

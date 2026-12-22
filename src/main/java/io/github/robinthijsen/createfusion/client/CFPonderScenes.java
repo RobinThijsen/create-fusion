@@ -78,6 +78,11 @@ public class CFPonderScenes {
             return CENTER.offset(cell.x(), cell.y(), cell.z());
         }
 
+        /** Lifted out of the way when a scene is about the belt, which they hide. */
+        Selection upperCoils() {
+            return cells(cell -> cell.part() == Part.POLOIDAL_COIL && cell.y() > 0);
+        }
+
         /** The one of these machines that shows best. */
         BlockPos machine(BlockEntry<?> block) {
             return layout.find(block).stream()
@@ -215,6 +220,9 @@ public class CFPonderScenes {
         }
         say(scene, util.vector().topOf(CENTER.offset(0, 4, 0)), 80, "The goggles count what is left to place, part by part. A schematicannon can do all of this too");
 
+        Selection upperCoils = reactor.upperCoils();
+        scene.world().hideSection(upperCoils, Direction.UP);
+        scene.idle(15);
         scene.world().restoreBlocks(reactor.allMachines());
         scene.world().showSection(reactor.allMachines(), Direction.DOWN);
         scene.idle(15);
@@ -230,6 +238,8 @@ public class CFPonderScenes {
         scene.idle(10);
         scene.world().restoreBlocks(reactor.part(Part.BELT, Part.BLANKET));
         say(scene, util.vector().blockSurface(window, Direction.NORTH), 90, "A wrench opens windows in the vessel. The blanket behind them opens by itself");
+        scene.world().showSection(upperCoils, Direction.DOWN);
+        scene.idle(20);
         scene.markAsFinished();
     }
 
@@ -269,6 +279,7 @@ public class CFPonderScenes {
         BlockPos port = reactor.machine(CFBlocks.BLANKET_PORT);
         scene.world().showSection(reactor.part(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)
                 .substract(reactor.cut(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)), Direction.SOUTH);
+        scene.world().hideSection(reactor.upperCoils(), Direction.UP);
         scene.idle(20);
         scene.overlay().showControls(reactor.face(port), Pointing.RIGHT, 70).withItem(CFItems.LITHIUM_DUST.asStack());
         show(scene, util.select().position(port), reactor.face(port), 80,
@@ -286,6 +297,7 @@ public class CFPonderScenes {
         BlockPos port = reactor.machine(CFBlocks.DIVERTOR_PORT);
         scene.world().showSection(reactor.part(Part.VESSEL, Part.BELT, Part.BLANKET, Part.DIVERTOR, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)
                 .substract(reactor.cut(Part.VESSEL, Part.BELT, Part.BLANKET, Part.DIVERTOR, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)), Direction.SOUTH);
+        scene.world().hideSection(reactor.upperCoils(), Direction.UP);
         scene.idle(20);
         show(scene, util.select().position(port), reactor.face(port), 80,
                 "Its lining is changed through a divertor port on the belt, by hand, funnel or belt");
@@ -329,6 +341,7 @@ public class CFPonderScenes {
     private static void supplies(CreateSceneBuilder scene, Reactor reactor) {
         scene.world().showSection(reactor.part(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)
                 .substract(reactor.cut(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)), Direction.SOUTH);
+        scene.world().hideSection(reactor.upperCoils(), Direction.UP);
         scene.world().showSection(reactor.machines(CFBlocks.MAGNETIC_COIL), Direction.SOUTH);
         scene.idle(20);
         scene.world().setKineticSpeed(reactor.machines(CFBlocks.MAGNETIC_COIL), 256);
@@ -344,6 +357,8 @@ public class CFPonderScenes {
         scene.world().showSection(reactor.cells(cell -> true), Direction.DOWN);
         scene.world().showSection(reactor.allMachines(), Direction.DOWN);
         scene.idle(25);
+        scene.world().hideSection(reactor.upperCoils(), Direction.UP);
+        scene.idle(15);
 
         Selection coils = reactor.machines(CFBlocks.MAGNETIC_COIL);
         BlockPos coil = reactor.machine(CFBlocks.MAGNETIC_COIL);
