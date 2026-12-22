@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "createfusion:block/fusion_turbine",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "createfusion:block/fusion_turbine",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createfusion:block/fusion_turbine",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "createfusion:block/fusion_turbine",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "createfusion:block/fusion_turbine"
+    },
+    "facing=west": {
+      "model": "createfusion:block/fusion_turbine",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

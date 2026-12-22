@@ -1,0 +1,45 @@
+package io.github.robinthijsen.createfusion.registry;
+
+import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
+
+import com.simibubi.create.AllPartialModels;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
+import com.tterrag.registrate.util.entry.BlockEntityEntry;
+
+import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
+import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
+
+public class CFBlockEntities {
+    public static final BlockEntityEntry<ReactorControllerBlockEntity> REACTOR_CONTROLLER = REGISTRATE
+            .blockEntity("reactor_controller", ReactorControllerBlockEntity::new)
+            .validBlocks(CFBlocks.REACTOR_CONTROLLER)
+            .register();
+
+    /** Parts that only need to be spun: the controller reads their speed. */
+    public static final BlockEntityEntry<KineticBlockEntity> KINETIC_PORT = REGISTRATE
+            .blockEntity("kinetic_port", KineticBlockEntity::new)
+            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .validBlocks(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER)
+            .renderer(() -> HalfShaftRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<FuelInjectorBlockEntity> FUEL_INJECTOR = REGISTRATE
+            .blockEntity("fuel_injector", FuelInjectorBlockEntity::new)
+            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .validBlocks(CFBlocks.FUEL_INJECTOR)
+            .renderer(() -> HalfShaftRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<FusionTurbineBlockEntity> FUSION_TURBINE = REGISTRATE
+            .blockEntity("fusion_turbine", FusionTurbineBlockEntity::new)
+            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .validBlocks(CFBlocks.FUSION_TURBINE)
+            .renderer(() -> HalfShaftRenderer::new)
+            .register();
+
+    /** Loads the class, which declares the entries above. */
+    public static void register() {}
+}

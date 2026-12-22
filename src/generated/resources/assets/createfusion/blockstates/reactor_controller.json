@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "createfusion:block/reactor_controller",
+      "y": 90
+    },
+    "facing=north": {
       "model": "createfusion:block/reactor_controller"
+    },
+    "facing=south": {
+      "model": "createfusion:block/reactor_controller",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createfusion:block/reactor_controller",
+      "y": 270
     }
   }
 }

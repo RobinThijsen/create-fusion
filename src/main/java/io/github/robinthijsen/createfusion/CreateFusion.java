@@ -1,25 +1,46 @@
 package io.github.robinthijsen.createfusion;
 
 import com.simibubi.create.foundation.data.CreateRegistrate;
+import com.simibubi.create.foundation.item.ItemDescription;
+import com.simibubi.create.foundation.item.KineticStats;
+import com.simibubi.create.foundation.item.TooltipModifier;
 
+import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
+import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
+import io.github.robinthijsen.createfusion.registry.CFItems;
+import io.github.robinthijsen.createfusion.registry.CFLang;
+import io.github.robinthijsen.createfusion.registry.CFTags;
+import net.createmod.catnip.lang.FontHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 
 @Mod(CreateFusion.ID)
 public class CreateFusion {
     public static final String ID = "createfusion";
 
-    public static final CreateRegistrate REGISTRATE = CreateRegistrate.create(ID);
+    public static final CreateRegistrate REGISTRATE = CreateRegistrate.create(ID)
+            .setTooltipModifierFactory(item ->
+                    new ItemDescription.Modifier(item, FontHelper.Palette.STANDARD_CREATE)
+                            .andThen(TooltipModifier.mapNull(KineticStats.create(item))));
 
-    public CreateFusion(IEventBus modBus) {
+    public CreateFusion(IEventBus modBus, ModContainer container) {
         REGISTRATE.registerEventListeners(modBus);
 
-        // The tab comes first: blocks are added to the current default tab.
+        // The tab comes first: blocks and items are added to the current default tab.
         CFCreativeTabs.register();
         CFBlocks.register();
+        CFItems.register();
+        CFBlockEntities.register();
+        CFTags.register();
+        CFLang.register();
+
+        container.registerConfig(ModConfig.Type.SERVER, CFConfig.SPEC);
+        modBus.addListener(FuelInjectorBlockEntity::registerCapabilities);
     }
 
     public static ResourceLocation id(String path) {

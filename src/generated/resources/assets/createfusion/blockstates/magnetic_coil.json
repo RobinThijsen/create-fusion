@@ -1,7 +1,30 @@
 {
   "variants": {
-    "": {
+    "facing=down": {
+      "model": "createfusion:block/magnetic_coil",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "createfusion:block/magnetic_coil",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createfusion:block/magnetic_coil",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "createfusion:block/magnetic_coil",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
       "model": "createfusion:block/magnetic_coil"
+    },
+    "facing=west": {
+      "model": "createfusion:block/magnetic_coil",
+      "x": 90,
+      "y": 270
     }
   }
 }

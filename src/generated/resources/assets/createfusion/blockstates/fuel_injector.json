@@ -1,7 +1,30 @@
 {
   "variants": {
-    "": {
+    "facing=down": {
+      "model": "createfusion:block/fuel_injector",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "createfusion:block/fuel_injector",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createfusion:block/fuel_injector",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "createfusion:block/fuel_injector",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
       "model": "createfusion:block/fuel_injector"
+    },
+    "facing=west": {
+      "model": "createfusion:block/fuel_injector",
+      "x": 90,
+      "y": 270
     }
   }
 }

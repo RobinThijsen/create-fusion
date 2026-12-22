@@ -2,40 +2,77 @@ package io.github.robinthijsen.createfusion.registry;
 
 import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 
+import com.simibubi.create.api.stress.BlockStressValues;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.tterrag.registrate.builders.BlockBuilder;
 import com.tterrag.registrate.util.entry.BlockEntry;
+import com.tterrag.registrate.util.nullness.NonNullFunction;
 
+import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlock;
+import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlock;
+import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
+import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
-/**
- * Structural blocks of the tokamak. They have no behaviour yet: the multiblock
- * and the plasma simulation come with 0.2.
- */
 public class CFBlocks {
-    public static final BlockEntry<Block> REACTOR_CONTROLLER =
-            reactorPart("reactor_controller", MapColor.COLOR_CYAN).register();
+    public static final BlockEntry<ReactorControllerBlock> REACTOR_CONTROLLER =
+            reactorPart("reactor_controller", MapColor.COLOR_CYAN, ReactorControllerBlock::new)
+                    .blockstate((c, p) -> p.horizontalBlock(c.get(), p.models().orientable(c.getName(),
+                            CreateFusion.id("block/reactor_port_side"),
+                            CreateFusion.id("block/reactor_controller"),
+                            CreateFusion.id("block/reactor_port_side"))))
+                    .register();
 
     public static final BlockEntry<Block> REACTOR_WALL =
-            reactorPart("reactor_wall", MapColor.METAL).register();
+            reactorPart("reactor_wall", MapColor.METAL, Block::new)
+                    .tag(CFTags.REACTOR_CASING)
+                    .register();
 
-    public static final BlockEntry<Block> MAGNETIC_COIL =
-            reactorPart("magnetic_coil", MapColor.COLOR_ORANGE).register();
+    public static final BlockEntry<KineticPortBlock> MAGNETIC_COIL =
+            port("magnetic_coil", MapColor.COLOR_ORANGE, KineticPortBlock::new)
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
+                    .register();
 
-    public static final BlockEntry<Block> FUEL_INJECTOR =
-            reactorPart("fuel_injector", MapColor.COLOR_PURPLE).register();
+    public static final BlockEntry<KineticPortBlock> PLASMA_HEATER =
+            port("plasma_heater", MapColor.COLOR_RED, KineticPortBlock::new)
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 512))
+                    .register();
+
+    public static final BlockEntry<FuelInjectorBlock> FUEL_INJECTOR =
+            port("fuel_injector", MapColor.COLOR_PURPLE, FuelInjectorBlock::new)
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 8))
+                    .register();
+
+    public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =
+            port("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
+                    .register();
 
     /** Heavy metal block, mined with an iron pickaxe, dropping itself. */
-    private static BlockBuilder<Block, ?> reactorPart(String name, MapColor color) {
-        return REGISTRATE.block(name, Block::new)
+    private static <T extends Block> BlockBuilder<T, ?> reactorPart(String name, MapColor color,
+                                                                  NonNullFunction<BlockBehaviour.Properties, T> factory) {
+        return REGISTRATE.block(name, factory)
                 .properties(p -> p.mapColor(color)
                         .strength(5.0F, 6.0F)
                         .sound(SoundType.NETHERITE_BLOCK)
                         .requiresCorrectToolForDrops())
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_IRON_TOOL)
                 .simpleItem();
+    }
+
+    /** Reactor part with a shaft coming out of a recess in its front. */
+    private static <T extends DirectionalKineticBlock> BlockBuilder<T, ?> port(String name, MapColor color,
+                                                                              NonNullFunction<BlockBehaviour.Properties, T> factory) {
+        return reactorPart(name, color, factory)
+                // The recess lets light in, otherwise the shaft renders black
+                .properties(BlockBehaviour.Properties::noOcclusion)
+                .blockstate((c, p) -> p.directionalBlock(c.get(), p.models()
+                        .withExistingParent(c.getName(), CreateFusion.id("block/reactor_port"))
+                        .texture("front", CreateFusion.id("block/" + c.getName()))));
     }
 
     /** Loads the class, which declares the entries above. */

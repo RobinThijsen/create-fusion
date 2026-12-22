@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "createfusion:block/reactor_port",
   "textures": {
-    "all": "createfusion:block/magnetic_coil"
+    "front": "createfusion:block/magnetic_coil"
   }
 }
