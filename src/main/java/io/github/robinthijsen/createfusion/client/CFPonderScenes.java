@@ -1,10 +1,26 @@
 package io.github.robinthijsen.createfusion.client;
 
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Predicate;
+
 import com.simibubi.create.AllItems;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
+import com.tterrag.registrate.util.entry.BlockEntry;
+
+import io.github.robinthijsen.createfusion.data.TemplateProvider;
+import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
+import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
 import io.github.robinthijsen.createfusion.reactor.PlasmaModel;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.TokamakLayout;
+import io.github.robinthijsen.createfusion.reactor.TokamakShape;
+import io.github.robinthijsen.createfusion.reactor.TokamakShape.Cell;
+import io.github.robinthijsen.createfusion.reactor.TokamakShape.Part;
+import io.github.robinthijsen.createfusion.reactor.TokamakSize;
+import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
 import net.createmod.catnip.math.Pointing;
@@ -15,160 +31,382 @@ import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /** The texts are exported to en_us.json by the data generator. Keep fr_fr.json in step. */
 public class CFPonderScenes {
-    // In the "tokamak" structure, whose controller faces north
-    private static final BlockPos CONTROLLER = new BlockPos(4, 2, 1);
-    private static final BlockPos TURBINE = new BlockPos(2, 2, 1);
-    private static final BlockPos HEATER = new BlockPos(1, 2, 2);
-    private static final BlockPos COIL = new BlockPos(1, 2, 4);
-    private static final BlockPos INJECTOR = new BlockPos(1, 2, 6);
+    private static final TokamakShape SHAPE = TokamakSize.SMALL.shape;
+    private static final BlockPos CENTER = TemplateProvider.PONDER_CENTER;
+    private static final int SIZE = TemplateProvider.PONDER_SIZE;
 
-    public static void structure(SceneBuilder builder, SceneBuildingUtil util) {
+    /** The reactor of the "tokamak" structure, whose controller faces north. The viewer is to the north-west. */
+    private static class Reactor {
+        final SceneBuildingUtil util;
+        final TokamakLayout layout = new TokamakLayout(TokamakSize.SMALL, Direction.NORTH);
+        final BlockPos controller = CENTER.offset(layout.controller);
+
+        Reactor(SceneBuildingUtil util) {
+            this.util = util;
+        }
+
+        Selection cells(Predicate<Cell> filter) {
+            Selection selection = null;
+            for (Cell cell : SHAPE.cells) {
+                if (cell.part() == Part.CHAMBER || !filter.test(cell))
+                    continue;
+                Selection position = util.select().position(at(cell));
+                selection = selection == null ? position : selection.add(position);
+            }
+            return selection;
+        }
+
+        Selection part(Part... parts) {
+            return cells(cell -> List.of(parts).contains(cell.part()));
+        }
+
+        /** The same without the quarter in front of the viewer, to see the inside. */
+        Selection cut(Part... parts) {
+            return cells(cell -> List.of(parts).contains(cell.part()) && !isInFront(cell));
+        }
+
+        static boolean isInFront(Cell cell) {
+            return cell.x() < 0 && cell.z() < 0;
+        }
+
+        static BlockPos at(Cell cell) {
+            return CENTER.offset(cell.x(), cell.y(), cell.z());
+        }
+
+        /** The one of these machines that shows best. */
+        BlockPos machine(BlockEntry<?> block) {
+            return layout.find(block).stream()
+                    .filter(pos -> pos.getX() < 0 || pos.getZ() < 0)
+                    .min(Comparator.comparingInt(pos -> pos.getX() + pos.getZ()))
+                    .map(CENTER::offset)
+                    .orElseThrow();
+        }
+
+        /** These machines and their shafts. */
+        Selection machines(BlockEntry<?>... blocks) {
+            Selection selection = null;
+            for (BlockEntry<?> block : blocks) {
+                for (BlockPos pos : layout.find(block)) {
+                    Selection machine = util.select().position(CENTER.offset(pos));
+                    BlockState state = layout.blocks.get(pos);
+                    if (state.hasProperty(FrontShaftBlock.FACING))
+                        machine = machine.add(util.select().position(
+                                CENTER.offset(pos).relative(state.getValue(FrontShaftBlock.FACING))));
+                    selection = selection == null ? machine : selection.add(machine);
+                }
+            }
+            return selection;
+        }
+
+        Selection allMachines() {
+            return machines(CFBlocks.FUSION_TURBINE, CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR,
+                    CFBlocks.MAGNETIC_COIL, CFBlocks.BLANKET_PORT, CFBlocks.DIVERTOR_PORT);
+        }
+
+        Direction side(BlockPos pos) {
+            return pos.getX() - CENTER.getX() < pos.getZ() - CENTER.getZ() ? Direction.WEST : Direction.NORTH;
+        }
+
+        Vec3 face(BlockPos pos) {
+            return util.vector().blockSurface(pos, side(pos));
+        }
+    }
+
+    private static CreateSceneBuilder tokamak(SceneBuilder builder, String id, String title) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("tokamak_structure", "Building a fusion reactor");
-        scene.configureBasePlate(0, 0, 9);
-        scene.scaleSceneView(0.75F);
+        scene.title(id, title);
+        scene.configureBasePlate(0, 0, SIZE);
+        scene.scaleSceneView(0.42F);
+        scene.setSceneOffsetY(-3);
         scene.showBasePlate();
         scene.idle(10);
+        return scene;
+    }
 
-        scene.world().showSection(util.select().fromTo(2, 1, 2, 6, 1, 6), Direction.DOWN);
-        scene.idle(10);
-        scene.overlay().showText(60)
-                .text("A tokamak starts with a floor of 5 by 5 Reactor Walls")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().topOf(2, 1, 4));
-        scene.idle(70);
+    private static void say(CreateSceneBuilder scene, Vec3 where, int ticks, String text) {
+        scene.overlay().showText(ticks).text(text).attachKeyFrame().placeNearTarget().pointAt(where);
+        scene.idle(ticks + 10);
+    }
 
-        Selection core = util.select().fromTo(3, 2, 3, 5, 2, 5);
-        scene.world().showSection(core, Direction.DOWN);
+    /** Same thing, with a frame around what it is about. */
+    private static void show(CreateSceneBuilder scene, Selection what, Vec3 where, int ticks, String text) {
+        scene.overlay().showOutlineWithText(what, ticks).text(text).attachKeyFrame().placeNearTarget().pointAt(where);
+        scene.idle(ticks + 10);
+    }
+
+    /** Where the cut shows the inside of the ring, from the middle of the plasma. */
+    private static Vec3 cutFace(double across, double up) {
+        return new Vec3(CENTER.getX() + 0.5 - SHAPE.majorRadius + across, CENTER.getY() + 0.5 + up, CENTER.getZ());
+    }
+
+    public static void parts(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = tokamak(builder, "tokamak_parts", "What a tokamak is made of");
+        Reactor reactor = new Reactor(util);
+
+        scene.world().showSection(reactor.cut(Part.VESSEL, Part.BELT), Direction.DOWN);
+        scene.idle(20);
+        say(scene, cutFace(-2, 1), 80, "A tokamak is a hollow ring, the vacuum vessel. A quarter is left out here to show the inside");
+        scene.world().showSection(reactor.cut(Part.BLANKET), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(70)
-                .text("On top of it, a solid core of 3 by 3. The plasma goes around it: leave that space empty")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().topOf(3, 2, 4));
-        scene.idle(80);
-
-        Selection ring = ring(util);
-        scene.world().showSection(ring, Direction.DOWN);
+        say(scene, cutFace(-1, 0), 80, "The breeding blanket lines it. Hit by the neutrons of the plasma, it makes tritium out of lithium");
+        scene.world().showSection(reactor.cut(Part.DIVERTOR), Direction.UP);
         scene.idle(15);
-        scene.overlay().showText(70)
-                .text("A ring closes the chamber. It holds the parts of the reactor, facing outwards")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().topOf(1, 2, 5));
-        scene.idle(80);
-        point(scene, util, CONTROLLER, Direction.NORTH, "The controller, in the middle of a side");
-        point(scene, util, COIL, Direction.WEST, "At least 4 magnetic coils, anywhere on the ring");
-        point(scene, util, HEATER, Direction.WEST, "At least one plasma heater...");
-        point(scene, util, INJECTOR, Direction.WEST, "...one fuel injector...");
-        point(scene, util, TURBINE, Direction.NORTH, "...and one fusion turbine");
-
-        scene.world().showSection(util.select().fromTo(2, 3, 2, 6, 3, 6), Direction.DOWN);
+        say(scene, cutFace(0, -2), 80, "At the bottom, the divertor takes the heat and the particles that the plasma sheds");
+        scene.world().showSection(reactor.cut(Part.TOROIDAL_COIL), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(70)
-                .text("The roof is like the floor. Any wall can be replaced by glass")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().topOf(2, 3, 4));
-        scene.idle(80);
-        scene.overlay().showControls(util.vector().blockSurface(CONTROLLER, Direction.NORTH), Pointing.RIGHT, 60)
-                .rightClick();
-        scene.overlay().showText(70)
-                .text("Right-click the controller to know what is missing, and where")
-                .placeNearTarget()
-                .pointAt(util.vector().blockSurface(CONTROLLER, Direction.NORTH));
-        scene.idle(80);
+        say(scene, util.vector().topOf(CENTER.offset(5, 4, -2)), 80, "Toroidal coils stand around the ring. They make the main magnetic field, which holds the plasma");
+        scene.world().showSection(reactor.cut(Part.POLOIDAL_COIL), Direction.DOWN);
+        scene.idle(15);
+        say(scene, util.vector().topOf(CENTER.offset(5, 5, 0)), 80, "Poloidal coils lie flat. They shape the plasma and keep it from drifting");
+        scene.world().showSection(reactor.part(Part.SOLENOID), Direction.DOWN);
+        scene.idle(15);
+        say(scene, util.vector().topOf(CENTER.offset(0, 4, 0)), 80, "The central solenoid starts the current that runs through the plasma");
+        plasma(scene, reactor, 1, 1, false);
+        scene.idle(20);
+        say(scene, cutFace(0, 0), 90, "The plasma floats in the middle at 150 million degrees, and touches nothing");
+        show(scene, reactor.cells(cell -> cell.part() == Part.BELT && !Reactor.isInFront(cell)),
+                reactor.face(reactor.controller), 90,
+                "Machines go on the belt, halfway up and between the coils. They are the only parts that need shafts, pipes or belts");
         scene.markAsFinished();
     }
 
-    public static void operation(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("tokamak_operation", "Lighting the plasma and keeping it burning");
-        scene.configureBasePlate(0, 0, 9);
-        scene.scaleSceneView(0.75F);
-        scene.showBasePlate();
-        scene.world().showSection(util.select().fromTo(2, 1, 2, 6, 1, 6), Direction.DOWN);
-        scene.world().showSection(util.select().fromTo(3, 2, 3, 5, 2, 5).add(ring(util)), Direction.DOWN);
-        scene.world().showSection(util.select().fromTo(2, 3, 2, 6, 3, 6), Direction.DOWN);
-        scene.idle(20);
+    public static void building(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = tokamak(builder, "tokamak_building", "Building a tokamak");
+        Reactor reactor = new Reactor(util);
+        BlockState wall = CFBlocks.REACTOR_WALL.getDefaultState();
+        Selection machines = null;
+        for (BlockPos pos : reactor.layout.blocks.keySet()) {
+            Cell cell = SHAPE.at(pos.getX(), pos.getY(), pos.getZ());
+            if (cell.part() == Part.BELT && !pos.equals(reactor.layout.controller)) {
+                Selection position = util.select().position(CENTER.offset(pos));
+                machines = machines == null ? position : machines.add(position);
+            }
+        }
+        // Machines and windows come later
+        scene.world().setBlocks(machines, wall, false);
+        scene.world().modifyBlocks(reactor.part(Part.BLANKET), state -> state.setValue(BreedingBlanketBlock.OPEN, false), false);
 
-        Selection coils = util.select().fromTo(0, 2, 4, 1, 2, 4)
-                .add(util.select().fromTo(7, 2, 3, 8, 2, 3))
-                .add(util.select().fromTo(7, 2, 5, 8, 2, 5))
-                .add(util.select().fromTo(4, 2, 7, 4, 2, 8));
-        scene.world().showSection(util.select().fromTo(0, 2, 0, 0, 2, 8)
-                .add(util.select().fromTo(8, 2, 0, 8, 2, 8))
-                .add(util.select().position(4, 2, 8))
-                .add(util.select().position(2, 2, 0)), Direction.DOWN);
+        BlockPos controller = reactor.controller;
+        scene.world().showSection(util.select().position(controller), Direction.DOWN);
         scene.idle(15);
+        say(scene, reactor.face(controller), 90, "Start with the controller. It sits halfway up: 5 blocks above the ground for a small tokamak");
+        scene.overlay().showCenteredScrollInput(controller, Direction.NORTH, 80);
+        say(scene, reactor.face(controller), 80, "Hold right-click on its front to pick a size. Bigger reactors give much more power, and need more machines");
+        scene.overlay().showControls(reactor.face(controller), Pointing.RIGHT, 80).rightClick().withItem(AllItems.WRENCH.asStack());
+        say(scene, reactor.face(controller), 90, "Then use a wrench on it. It shows what goes where, one layer at a time, and frames in red what is in the way");
+
+        for (int y = -SHAPE.height; y <= SHAPE.height; y++) {
+            int layer = y;
+            scene.world().showSection(reactor.cells(cell -> cell.y() == layer && !Reactor.at(cell).equals(controller)), Direction.DOWN);
+            scene.idle(12);
+            if (y == -SHAPE.height)
+                say(scene, util.vector().topOf(CENTER.offset(-3, y, -4)), 60, "Begin with the lowest poloidal coils...");
+            if (y == -2)
+                say(scene, util.vector().topOf(CENTER.offset(-4, y, -3)), 80, "...then the bottom of the vessel, and the divertor inside it");
+            if (y == -1)
+                say(scene, util.vector().topOf(CENTER.offset(-4, y, -3)), 80, "The space above the divertor is the plasma chamber: nothing goes there");
+            if (y == 0)
+                say(scene, util.vector().topOf(CENTER.offset(-3, y, -3)), 80, "Breeding blanket goes all around the chamber, between the plasma and the vessel");
+        }
+        say(scene, util.vector().topOf(CENTER.offset(0, 4, 0)), 80, "The goggles count what is left to place, part by part. A schematicannon can do all of this too");
+
+        scene.world().restoreBlocks(reactor.allMachines());
+        scene.world().showSection(reactor.allMachines(), Direction.DOWN);
+        scene.idle(15);
+        say(scene, reactor.face(controller), 80, "Machines replace walls of the belt, up to one block above or below the controller. Their shaft faces outwards");
+        point(scene, reactor, CFBlocks.MAGNETIC_COIL, "A small tokamak takes 4 coil supplies, which power every magnet...");
+        point(scene, reactor, CFBlocks.PLASMA_HEATER, "...a plasma heater...");
+        point(scene, reactor, CFBlocks.FUEL_INJECTOR, "...a fuel injector...");
+        point(scene, reactor, CFBlocks.FUSION_TURBINE, "...and at least one fusion turbine");
+
+        BlockPos window = CENTER.offset(-3, 1, -7);
+        scene.overlay().showControls(util.vector().blockSurface(window, Direction.NORTH), Pointing.DOWN, 60).rightClick()
+                .withItem(AllItems.WRENCH.asStack());
+        scene.idle(10);
+        scene.world().restoreBlocks(reactor.part(Part.BELT, Part.BLANKET));
+        say(scene, util.vector().blockSurface(window, Direction.NORTH), 90, "A wrench opens windows in the vessel. The blanket behind them opens by itself");
+        scene.markAsFinished();
+    }
+
+    private static void point(CreateSceneBuilder scene, Reactor reactor, BlockEntry<?> machine, String text) {
+        BlockPos pos = reactor.machine(machine);
+        show(scene, reactor.util.select().position(pos), reactor.face(pos), 60, text);
+    }
+
+    /** Shows the cut reactor without these parts, then adds them. */
+    private static CreateSceneBuilder component(SceneBuilder builder, Reactor reactor, String id, String title, Part... parts) {
+        CreateSceneBuilder scene = tokamak(builder, id, title);
+        Part[] others = Arrays.stream(Part.values())
+                .filter(part -> part != Part.CHAMBER && !List.of(parts).contains(part))
+                .toArray(Part[]::new);
+        scene.world().showSection(reactor.cut(others), Direction.DOWN);
+        scene.idle(25);
+        scene.world().showSection(reactor.cut(parts), Direction.DOWN);
+        scene.idle(20);
+        return scene;
+    }
+
+    public static void vessel(SceneBuilder builder, SceneBuildingUtil util) {
+        Reactor reactor = new Reactor(util);
+        CreateSceneBuilder scene = component(builder, reactor, "vessel", "The vacuum vessel", Part.VESSEL, Part.BELT);
+        show(scene, reactor.cut(Part.VESSEL, Part.BELT), cutFace(-2, 0), 80,
+                "Reactor walls make the vacuum vessel. It is one block thick, and has to be closed on all sides");
+        say(scene, cutFace(-2, 1), 80, "Glass works too, and windows opened with a wrench show the plasma");
+        say(scene, cutFace(-2, -1), 90, "When a plasma collapses, or burns without lining in a divertor port, walls on the outside are the ones that break");
+        scene.markAsFinished();
+    }
+
+    public static void blanket(SceneBuilder builder, SceneBuildingUtil util) {
+        Reactor reactor = new Reactor(util);
+        CreateSceneBuilder scene = component(builder, reactor, "blanket", "The breeding blanket", Part.BLANKET);
+        show(scene, reactor.cut(Part.BLANKET), cutFace(-1, 0), 80,
+                "The blanket covers the inside of the vessel, except for the bottom. Lithium ceramic stops the neutrons there");
+        BlockPos port = reactor.machine(CFBlocks.BLANKET_PORT);
+        scene.world().showSection(reactor.part(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)
+                .substract(reactor.cut(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)), Direction.SOUTH);
+        scene.idle(20);
+        scene.overlay().showControls(reactor.face(port), Pointing.RIGHT, 70).withItem(CFItems.LITHIUM_DUST.asStack());
+        show(scene, util.select().position(port), reactor.face(port), 80,
+                "Blanket ports on the belt connect it to the outside: lithium dust goes in, tritium comes out through pipes");
+        say(scene, reactor.face(port), 80, "Three ports make as much tritium as one injector uses. Any more is a surplus");
+        scene.markAsFinished();
+    }
+
+    public static void divertor(SceneBuilder builder, SceneBuildingUtil util) {
+        Reactor reactor = new Reactor(util);
+        CreateSceneBuilder scene = component(builder, reactor, "divertor", "The divertor", Part.DIVERTOR);
+        show(scene, reactor.cut(Part.DIVERTOR), cutFace(0, -2), 90,
+                "The magnets guide the edge of the plasma down to the divertor. Only tungsten can face that much heat");
+        say(scene, cutFace(0, -2), 80, "It covers the bottom of the chamber, right below the plasma");
+        BlockPos port = reactor.machine(CFBlocks.DIVERTOR_PORT);
+        scene.world().showSection(reactor.part(Part.VESSEL, Part.BELT, Part.BLANKET, Part.DIVERTOR, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)
+                .substract(reactor.cut(Part.VESSEL, Part.BELT, Part.BLANKET, Part.DIVERTOR, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)), Direction.SOUTH);
+        scene.idle(20);
+        show(scene, util.select().position(port), reactor.face(port), 80,
+                "Its lining is changed through a divertor port on the belt, by hand, funnel or belt");
+        scene.overlay().showControls(reactor.face(port), Pointing.RIGHT, 80).withItem(CFItems.PURE_LINING.asStack());
+        say(scene, reactor.face(port), 90, "Lining made of tungsten alloy wears out and becomes radioactive. Pure tungsten lasts forever");
+        scene.markAsFinished();
+    }
+
+    public static void toroidalCoils(SceneBuilder builder, SceneBuildingUtil util) {
+        Reactor reactor = new Reactor(util);
+        CreateSceneBuilder scene = component(builder, reactor, "toroidal_coils", "Toroidal coils", Part.TOROIDAL_COIL);
+        show(scene, reactor.cut(Part.TOROIDAL_COIL), util.vector().topOf(CENTER.offset(5, 4, -2)), 90,
+                "Toroidal coils go around the vessel like rings on a finger. Together, they bend the path of the plasma into a circle");
+        say(scene, util.vector().topOf(CENTER.offset(5, 4, -2)), 80, "The stronger the field, the better the plasma keeps its heat, and the more pressure it can take");
+        supplies(scene, reactor);
+        scene.markAsFinished();
+    }
+
+    public static void poloidalCoils(SceneBuilder builder, SceneBuildingUtil util) {
+        Reactor reactor = new Reactor(util);
+        CreateSceneBuilder scene = component(builder, reactor, "poloidal_coils", "Poloidal coils", Part.POLOIDAL_COIL);
+        show(scene, reactor.cut(Part.POLOIDAL_COIL), util.vector().topOf(CENTER.offset(5, 5, 0)), 90,
+                "Poloidal coils are four large flat rings: one on top, one below, and two around");
+        say(scene, util.vector().topOf(CENTER.offset(5, 5, 0)), 80, "They push the plasma from all sides, to keep it in the middle of the chamber");
+        supplies(scene, reactor);
+        scene.markAsFinished();
+    }
+
+    public static void solenoid(SceneBuilder builder, SceneBuildingUtil util) {
+        Reactor reactor = new Reactor(util);
+        CreateSceneBuilder scene = component(builder, reactor, "solenoid", "The central solenoid", Part.SOLENOID);
+        Vec3 top = util.vector().topOf(CENTER.offset(0, 4, 0));
+        show(scene, reactor.part(Part.SOLENOID), top, 90,
+                "The solenoid stands in the hole of the ring. Its pulse starts a current in the plasma, like in a transformer");
+        say(scene, top, 90, "It charges in 20 seconds with the coil supplies at full speed. Until then, neither heat nor fuel gets in");
+        plasma(scene, reactor, 0.8, 0.8, false);
+        say(scene, top, 80, "Each start uses the whole charge. Once the plasma is out, it has to be charged again");
+        scene.markAsFinished();
+    }
+
+    private static void supplies(CreateSceneBuilder scene, Reactor reactor) {
+        scene.world().showSection(reactor.part(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)
+                .substract(reactor.cut(Part.VESSEL, Part.BELT, Part.BLANKET, Part.TOROIDAL_COIL, Part.POLOIDAL_COIL)), Direction.SOUTH);
+        scene.world().showSection(reactor.machines(CFBlocks.MAGNETIC_COIL), Direction.SOUTH);
+        scene.idle(20);
+        scene.world().setKineticSpeed(reactor.machines(CFBlocks.MAGNETIC_COIL), 256);
+        BlockPos supply = reactor.machine(CFBlocks.MAGNETIC_COIL);
+        scene.effects().rotationSpeedIndicator(supply);
+        show(scene, reactor.util.select().position(supply), reactor.face(supply), 90,
+                "Coils need no shaft of their own: coil supplies on the belt power them all. Spin them as fast as possible");
+    }
+
+    public static void operation(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = tokamak(builder, "tokamak_operation", "Lighting the plasma and keeping it burning");
+        Reactor reactor = new Reactor(util);
+        scene.world().showSection(reactor.cells(cell -> true), Direction.DOWN);
+        scene.world().showSection(reactor.allMachines(), Direction.DOWN);
+        scene.idle(25);
+
+        Selection coils = reactor.machines(CFBlocks.MAGNETIC_COIL);
+        BlockPos coil = reactor.machine(CFBlocks.MAGNETIC_COIL);
         scene.world().setKineticSpeed(coils, 256);
-        scene.effects().rotationSpeedIndicator(COIL);
-        scene.overlay().showText(70)
-                .text("First spin the coils, as fast as possible: they hold the plasma in place")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().topOf(COIL));
-        scene.idle(80);
+        scene.effects().rotationSpeedIndicator(coil);
+        say(scene, reactor.face(coil), 90, "First spin the coil supplies, as fast as possible. They hold the plasma, and charge the solenoid in 20 seconds");
 
-        Selection injector = util.select().fromTo(0, 2, 6, 1, 2, 6);
-        scene.world().setKineticSpeed(injector, 128);
-        scene.effects().rotationSpeedIndicator(INJECTOR);
-        scene.overlay().showControls(util.vector().topOf(INJECTOR), Pointing.DOWN, 60)
+        BlockPos injector = reactor.machine(CFBlocks.FUEL_INJECTOR);
+        scene.world().setKineticSpeed(reactor.machines(CFBlocks.FUEL_INJECTOR), 128);
+        scene.effects().rotationSpeedIndicator(injector);
+        scene.overlay().showControls(reactor.face(injector), Pointing.DOWN, 60)
                 .withItem(CFFluids.TRITIUM.getBucket().map(ItemStack::new).orElse(ItemStack.EMPTY));
-        scene.overlay().showText(70)
-                .text("Supply the injector with deuterium and tritium. Its speed sets the density of the fuel")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().blockSurface(INJECTOR, Direction.WEST));
-        scene.idle(80);
+        say(scene, reactor.face(injector), 80, "Supply the injector with deuterium and tritium. Its speed sets the density of the fuel");
 
-        Selection heater = util.select().fromTo(0, 2, 2, 1, 2, 2);
-        scene.world().setKineticSpeed(heater, 256);
-        scene.effects().rotationSpeedIndicator(HEATER);
-        plasma(scene, util, 0.3, 0.5, false);
-        scene.overlay().showText(70)
-                .text("The heater brings the plasma to ignition, in about half a minute")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().topOf(HEATER));
-        scene.idle(80);
+        BlockPos heater = reactor.machine(CFBlocks.PLASMA_HEATER);
+        scene.world().setKineticSpeed(reactor.machines(CFBlocks.PLASMA_HEATER), 256);
+        scene.effects().rotationSpeedIndicator(heater);
+        plasma(scene, reactor, 0.3, 0.5, false);
+        say(scene, reactor.face(heater), 80, "The heater brings the plasma to ignition, in about half a minute");
 
-        plasma(scene, util, 0.85, 0.7, false);
-        scene.world().setKineticSpeed(heater, 0);
-        scene.world().setKineticSpeed(util.select().fromTo(2, 2, 0, 2, 2, 1), 64);
-        scene.effects().rotationSpeedIndicator(TURBINE);
-        scene.overlay().showText(80)
-                .colored(PonderPalette.GREEN)
-                .text("It then burns by itself: the heater can stop, and the turbine turns its heat into rotation")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().blockSurface(TURBINE, Direction.NORTH));
-        scene.idle(90);
+        BlockPos turbine = reactor.machine(CFBlocks.FUSION_TURBINE);
+        plasma(scene, reactor, 0.85, 0.7, false);
+        scene.world().setKineticSpeed(reactor.machines(CFBlocks.PLASMA_HEATER), 0);
+        scene.world().setKineticSpeed(reactor.machines(CFBlocks.FUSION_TURBINE), 64);
+        scene.effects().rotationSpeedIndicator(turbine);
+        say(scene, reactor.face(turbine), 90, "It then burns by itself: the heater can stop, and the turbine turns its heat into rotation");
 
-        plasma(scene, util, 1, 1, true);
-        scene.overlay().showControls(util.vector().blockSurface(CONTROLLER, Direction.NORTH), Pointing.RIGHT, 80)
-                .withItem(AllItems.GOGGLES.asStack());
+        plasma(scene, reactor, 1, 1, true);
+        scene.overlay().showControls(reactor.face(reactor.controller), Pointing.RIGHT, 80).withItem(AllItems.GOGGLES.asStack());
         scene.overlay().showText(90)
                 .colored(PonderPalette.RED)
                 .text("Too much fuel, or slow coils, and the pressure passes its limit: the plasma collapses and breaks walls")
                 .attachKeyFrame()
                 .placeNearTarget()
-                .pointAt(util.vector().blockSurface(CONTROLLER, Direction.NORTH));
+                .pointAt(reactor.face(reactor.controller));
         scene.idle(100);
 
-        plasma(scene, util, 0, 0, false);
-        scene.world().setKineticSpeed(util.select().fromTo(2, 2, 0, 2, 2, 1), 0);
-        scene.effects().indicateRedstone(CONTROLLER);
-        scene.overlay().showText(80)
-                .text("A redstone signal puts the plasma out safely, and a comparator reads its pressure")
-                .attachKeyFrame()
-                .placeNearTarget()
-                .pointAt(util.vector().blockSurface(CONTROLLER, Direction.NORTH));
-        scene.idle(90);
+        plasma(scene, reactor, 0, 0, false);
+        scene.world().setKineticSpeed(reactor.machines(CFBlocks.FUSION_TURBINE), 0);
+        scene.effects().indicateRedstone(reactor.controller);
+        say(scene, reactor.face(reactor.controller), 80, "A redstone signal puts the plasma out safely, and a comparator reads its pressure");
+        scene.markAsFinished();
+    }
+
+    public static void wire(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("wire", "Drawing copper wire");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos drawer = new BlockPos(2, 1, 2);
+        Selection shafts = util.select().fromTo(0, 1, 2, 2, 1, 2);
+        scene.world().showSection(shafts, Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(shafts, 64);
+        scene.effects().rotationSpeedIndicator(drawer);
+        say(scene, util.vector().blockSurface(drawer, Direction.NORTH), 80, "The wire drawer pulls copper sheets through a die. The faster it spins, the faster it works");
+        scene.world().showSection(util.select().position(drawer.above()), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(drawer.above()), Pointing.DOWN, 60).withItem(AllItems.COPPER_SHEET.asStack());
+        say(scene, util.vector().topOf(drawer), 70, "Hoppers, funnels and belts can load it from any side but the shaft");
+        scene.overlay().showControls(util.vector().blockSurface(drawer, Direction.NORTH), Pointing.RIGHT, 80).withItem(CFItems.COPPER_WIRE.asStack());
+        say(scene, util.vector().blockSurface(drawer, Direction.NORTH), 90, "One sheet gives 8 wires, and 9 wires make a copper winding, which every magnet is made of");
         scene.markAsFinished();
     }
 
@@ -202,7 +440,7 @@ public class CFPonderScenes {
         scene.world().showSection(util.select().fromTo(2, 1, 3, 4, 1, 3), Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(70)
-                .text("Breeding blankets replace walls of the reactor, and make tritium while the plasma burns")
+                .text("Blanket ports go on the belt of the reactor, and make tritium while the plasma burns")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().blockSurface(blanket, Direction.NORTH));
@@ -212,7 +450,7 @@ public class CFPonderScenes {
         scene.overlay().showControls(util.vector().topOf(3, 2, 3), Pointing.DOWN, 60)
                 .withItem(CFItems.LITHIUM_DUST.asStack());
         scene.overlay().showText(70)
-                .text("Supply them with lithium dust. Six blankets make as much tritium as the reactor burns")
+                .text("Supply them with lithium dust. Three ports make as much tritium as one injector uses")
                 .placeNearTarget()
                 .pointAt(util.vector().topOf(blanket));
         scene.idle(80);
@@ -233,7 +471,7 @@ public class CFPonderScenes {
         scene.world().showSection(util.select().fromTo(1, 5, 2, 3, 5, 2), Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(70)
-                .text("The plasma wears the reactor out. A divertor, in place of a wall, takes the damage")
+                .text("The plasma wears the reactor out. A divertor port, on its belt, takes the damage")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().blockSurface(divertor, Direction.NORTH));
@@ -244,7 +482,7 @@ public class CFPonderScenes {
         scene.overlay().showControls(util.vector().topOf(divertor.above()), Pointing.DOWN, 60)
                 .withItem(CFItems.REACTOR_LINING.asStack());
         scene.overlay().showText(70)
-                .text("It needs reactor lining. Without any, the walls are ruined one after the other")
+                .text("It needs reactor lining. Without any, the walls are ruined one after the other. Pure tungsten lining never wears out")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().topOf(divertor));
@@ -276,22 +514,10 @@ public class CFPonderScenes {
         scene.markAsFinished();
     }
 
-    private static Selection ring(SceneBuildingUtil util) {
-        return util.select().fromTo(1, 2, 1, 7, 2, 7).substract(util.select().fromTo(2, 2, 2, 6, 2, 6));
-    }
-
-    private static void point(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos pos, Direction side, String text) {
-        scene.overlay().showOutlineWithText(util.select().position(pos), 45)
-                .text(text)
-                .placeNearTarget()
-                .pointAt(util.vector().blockSurface(pos, side));
-        scene.idle(55);
-    }
-
     /** Sets what the renderer shows. Nothing is simulated in a scene. */
-    private static void plasma(CreateSceneBuilder scene, SceneBuildingUtil util, double heat, double density,
+    private static void plasma(CreateSceneBuilder scene, Reactor reactor, double heat, double density,
                                boolean unstable) {
-        scene.world().modifyBlockEntityNBT(util.select().position(CONTROLLER), ReactorControllerBlockEntity.class, tag -> {
+        scene.world().modifyBlockEntityNBT(reactor.util.select().position(reactor.controller), ReactorControllerBlockEntity.class, tag -> {
             tag.putDouble("Temperature", heat * PlasmaModel.PEAK_TEMPERATURE);
             tag.putDouble("Density", density);
             tag.putDouble("Confinement", 1);

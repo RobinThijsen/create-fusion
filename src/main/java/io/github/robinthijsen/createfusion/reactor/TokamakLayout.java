@@ -44,11 +44,8 @@ public class TokamakLayout {
 
         List<BlockEntry<?>> needed = new ArrayList<>();
         needed.add(CFBlocks.FUSION_TURBINE);
-        for (int i = 0; i < size.machines; i++) {
+        for (int i = 0; i < size.machines; i++)
             needed.add(CFBlocks.PLASMA_HEATER);
-            needed.add(CFBlocks.FUEL_INJECTOR);
-        }
-        needed.add(CFBlocks.DIVERTOR_PORT);
         // Coil supplies all around, blanket ports in between
         int blanketPorts = BLANKET_PORTS_PER_MACHINE * size.machines;
         for (int i = 0; i < Math.max(size.coilSupplies, blanketPorts); i++) {
@@ -57,6 +54,10 @@ public class TokamakLayout {
             if (i < blanketPorts)
                 needed.add(CFBlocks.BLANKET_PORT);
         }
+        // Back next to the controller, on its other side
+        needed.add(CFBlocks.DIVERTOR_PORT);
+        for (int i = 0; i < size.machines; i++)
+            needed.add(CFBlocks.FUEL_INJECTOR);
 
         List<BlockState> spots = new ArrayList<>();
         List<BlockPos> positions = new ArrayList<>();
