@@ -10,6 +10,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod(value = CreateFusion.ID, dist = Dist.CLIENT)
 public class CreateFusionClient {
     public CreateFusionClient(IEventBus modBus) {
+        CFPartialModels.register();
         modBus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new CFPonderPlugin()));
     }
 }

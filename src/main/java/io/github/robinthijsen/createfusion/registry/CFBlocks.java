@@ -38,7 +38,7 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<KineticPortBlock> MAGNETIC_COIL =
-            port("magnetic_coil", MapColor.COLOR_ORANGE, KineticPortBlock::new)
+            modeledPort("magnetic_coil", MapColor.COLOR_ORANGE, KineticPortBlock::new)
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
                     .register();
 
@@ -53,7 +53,7 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =
-            port("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
+            modeledPort("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
                     .register();
 
     public static final BlockEntry<BreedingBlanketBlock> BREEDING_BLANKET =
@@ -100,6 +100,17 @@ public class CFBlocks {
                 .blockstate((c, p) -> p.directionalBlock(c.get(), p.models()
                         .withExistingParent(c.getName(), CreateFusion.id("block/reactor_port"))
                         .texture("front", CreateFusion.id("block/" + c.getName()))));
+    }
+
+    /** Same, with its own models: models/block/(name)/block.json, front facing up, and item.json. */
+    private static <T extends DirectionalKineticBlock> BlockBuilder<T, ?> modeledPort(String name, MapColor color,
+                                                                                     NonNullFunction<BlockBehaviour.Properties, T> factory) {
+        return port(name, color, factory)
+                .blockstate((c, p) -> p.directionalBlock(c.get(), p.models()
+                        .getExistingFile(CreateFusion.id("block/" + name + "/block"))))
+                .item()
+                .model((c, p) -> p.withExistingParent(name, CreateFusion.id("block/" + name + "/item")))
+                .build();
     }
 
     /** Loads the class, which declares the entries above. */

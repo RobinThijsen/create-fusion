@@ -7,8 +7,10 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
+import io.github.robinthijsen.createfusion.client.CFPartialModels;
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
+import io.github.robinthijsen.createfusion.client.TurbineRenderer;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.DivertorBlockEntity;
@@ -41,9 +43,9 @@ public class CFBlockEntities {
 
     public static final BlockEntityEntry<FusionTurbineBlockEntity> FUSION_TURBINE = REGISTRATE
             .blockEntity("fusion_turbine", FusionTurbineBlockEntity::new)
-            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .visual(() -> OrientedRotatingVisual.of(CFPartialModels.TURBINE_ROTOR))
             .validBlocks(CFBlocks.FUSION_TURBINE)
-            .renderer(() -> HalfShaftRenderer::new)
+            .renderer(() -> TurbineRenderer::new)
             .register();
 
     public static final BlockEntityEntry<BreedingBlanketBlockEntity> BREEDING_BLANKET = REGISTRATE
