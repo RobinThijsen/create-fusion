@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "createfusion:block/cooling_cask"
+      "model": "createfusion:block/cooling_cask/block"
     }
   }
 }

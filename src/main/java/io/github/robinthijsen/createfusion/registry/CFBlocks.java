@@ -5,6 +5,7 @@ import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.tterrag.registrate.builders.BlockBuilder;
+import com.tterrag.registrate.providers.RegistrateBlockstateProvider;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
 
@@ -22,14 +23,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.client.model.generators.ModelFile;
 
 public class CFBlocks {
     public static final BlockEntry<ReactorControllerBlock> REACTOR_CONTROLLER =
-            reactorPart("reactor_controller", MapColor.COLOR_CYAN, ReactorControllerBlock::new)
-                    .blockstate((c, p) -> p.horizontalBlock(c.get(), p.models().orientable(c.getName(),
-                            CreateFusion.id("block/reactor_port_side"),
-                            CreateFusion.id("block/reactor_controller"),
-                            CreateFusion.id("block/reactor_port_side"))))
+            modeledPart("reactor_controller", MapColor.COLOR_CYAN, ReactorControllerBlock::new, "item")
+                    .blockstate((c, p) -> p.horizontalBlock(c.get(), model(p, "reactor_controller")))
                     .register();
 
     public static final BlockEntry<Block> REACTOR_WALL =
@@ -38,7 +37,7 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<KineticPortBlock> MAGNETIC_COIL =
-            modeledPort("magnetic_coil", MapColor.COLOR_ORANGE, KineticPortBlock::new)
+            port("magnetic_coil", MapColor.COLOR_ORANGE, KineticPortBlock::new)
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
                     .register();
 
@@ -53,15 +52,15 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =
-            modeledPort("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
+            port("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
                     .register();
 
     public static final BlockEntry<BreedingBlanketBlock> BREEDING_BLANKET =
-            reactorPart("breeding_blanket", MapColor.COLOR_GREEN, BreedingBlanketBlock::new)
+            modeledPart("breeding_blanket", MapColor.COLOR_GREEN, BreedingBlanketBlock::new, "block")
                     .register();
 
     public static final BlockEntry<DivertorBlock> DIVERTOR =
-            reactorPart("divertor", MapColor.COLOR_GRAY, DivertorBlock::new)
+            modeledPart("divertor", MapColor.COLOR_GRAY, DivertorBlock::new, "block")
                     .register();
 
     /** What is left of a wall that took the neutrons itself. Not a casing any more: it has to be replaced. */
@@ -71,7 +70,7 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<CoolingCaskBlock> COOLING_CASK =
-            reactorPart("cooling_cask", MapColor.COLOR_BLUE, CoolingCaskBlock::new)
+            modeledPart("cooling_cask", MapColor.COLOR_BLUE, CoolingCaskBlock::new, "block")
                     .register();
 
     public static final BlockEntry<ElectrolyzerBlock> ELECTROLYZER =
@@ -91,26 +90,28 @@ public class CFBlocks {
                 .simpleItem();
     }
 
-    /** Machine with a shaft coming out of a recess in its front. */
+    /** Machine with a shaft coming out of its front, which faces up in the models. */
     private static <T extends DirectionalKineticBlock> BlockBuilder<T, ?> port(String name, MapColor color,
                                                                               NonNullFunction<BlockBehaviour.Properties, T> factory) {
-        return reactorPart(name, color, factory)
-                // The recess lets light in, otherwise the shaft renders black
-                .properties(BlockBehaviour.Properties::noOcclusion)
-                .blockstate((c, p) -> p.directionalBlock(c.get(), p.models()
-                        .withExistingParent(c.getName(), CreateFusion.id("block/reactor_port"))
-                        .texture("front", CreateFusion.id("block/" + c.getName()))));
+        return modeledPart(name, color, factory, "item")
+                .blockstate((c, p) -> p.directionalBlock(c.get(), model(p, name)));
     }
 
-    /** Same, with its own models: models/block/(name)/block.json, front facing up, and item.json. */
-    private static <T extends DirectionalKineticBlock> BlockBuilder<T, ?> modeledPort(String name, MapColor color,
-                                                                                     NonNullFunction<BlockBehaviour.Properties, T> factory) {
-        return port(name, color, factory)
-                .blockstate((c, p) -> p.directionalBlock(c.get(), p.models()
-                        .getExistingFile(CreateFusion.id("block/" + name + "/block"))))
+    /** Part whose models are in models/block/(name): block.json, and the given one for the item. */
+    private static <T extends Block> BlockBuilder<T, ?> modeledPart(String name, MapColor color,
+                                                                   NonNullFunction<BlockBehaviour.Properties, T> factory,
+                                                                   String itemModel) {
+        return reactorPart(name, color, factory)
+                // Not a full cube: what is behind has to be drawn, and light has to get in
+                .properties(BlockBehaviour.Properties::noOcclusion)
+                .blockstate((c, p) -> p.simpleBlock(c.get(), model(p, name)))
                 .item()
-                .model((c, p) -> p.withExistingParent(name, CreateFusion.id("block/" + name + "/item")))
+                .model((c, p) -> p.withExistingParent(name, CreateFusion.id("block/" + name + "/" + itemModel)))
                 .build();
+    }
+
+    private static ModelFile model(RegistrateBlockstateProvider provider, String name) {
+        return provider.models().getExistingFile(CreateFusion.id("block/" + name + "/block"));
     }
 
     /** Loads the class, which declares the entries above. */

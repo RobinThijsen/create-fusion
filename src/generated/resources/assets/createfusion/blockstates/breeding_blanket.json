@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "createfusion:block/breeding_blanket"
+      "model": "createfusion:block/breeding_blanket/block"
     }
   }
 }

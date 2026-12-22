@@ -1,0 +1,6 @@
+{
+  "parent": "createfusion:block/reactor_controller/block",
+  "display": {
+    "firstperson_righthand": {"rotation": [0, 135, 0], "scale": [0.4, 0.4, 0.4]}
+  }
+}

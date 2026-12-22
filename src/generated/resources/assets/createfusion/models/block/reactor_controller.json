@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "createfusion:block/reactor_controller",
-    "side": "createfusion:block/reactor_port_side",
-    "top": "createfusion:block/reactor_port_side"
-  }
-}

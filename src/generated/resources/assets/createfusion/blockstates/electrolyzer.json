@@ -1,28 +1,28 @@
 {
   "variants": {
     "facing=down": {
-      "model": "createfusion:block/electrolyzer",
+      "model": "createfusion:block/electrolyzer/block",
       "x": 180
     },
     "facing=east": {
-      "model": "createfusion:block/electrolyzer",
+      "model": "createfusion:block/electrolyzer/block",
       "x": 90,
       "y": 90
     },
     "facing=north": {
-      "model": "createfusion:block/electrolyzer",
+      "model": "createfusion:block/electrolyzer/block",
       "x": 90
     },
     "facing=south": {
-      "model": "createfusion:block/electrolyzer",
+      "model": "createfusion:block/electrolyzer/block",
       "x": 90,
       "y": 180
     },
     "facing=up": {
-      "model": "createfusion:block/electrolyzer"
+      "model": "createfusion:block/electrolyzer/block"
     },
     "facing=west": {
-      "model": "createfusion:block/electrolyzer",
+      "model": "createfusion:block/electrolyzer/block",
       "x": 90,
       "y": 270
     }
