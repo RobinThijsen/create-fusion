@@ -33,7 +33,6 @@ public class CFLang {
         add("reactor.vacuum", "Vacuum: %s%%");
         add("reactor.hot_water", "Hot water: %s mB/s");
         add("reactor.turbines", "Heat for %s turbines");
-        add("reactor.overheat", "Not enough water! Heat: %s%%");
         add("reactor.restart", "Click on it, or use redstone, to allow a restart");
         add("reactor.restarted", "Ready to start again");
         add("reactor.cooling_down", "Too hot to start again yet");
@@ -75,7 +74,6 @@ public class CFLang {
         add("structure.injectors", "Fuel injectors: %s of %s");
         add("structure.pumps", "Vacuum pumps: %s of %s");
         add("structure.divertor", "A divertor port is needed");
-        add("structure.cooling", "A cooling port is needed");
 
         // Virtual fluids do not get a name on their own
         REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".heavy_water", "Heavy Water");
@@ -94,10 +92,19 @@ public class CFLang {
         add("boiler.title", "Steam boiler:");
         add("boiler.size", "Boilers: %s, turbines: %s");
         add("boiler.hot", "Hot water: %s of %s mB");
-        add("boiler.water", "Water to boil: %s of %s mB");
-        add("boiler.cooled", "Cooled water to pump back: %s of %s mB");
         add("boiler.flow", "Hot water used: %s of %s mB/s");
         add("boiler.venting", "Steam is lost: more turbines could run");
+        add("collector.title", "Steam collector:");
+        add("collector.size", "Collectors: %s, turbines: %s");
+        add("collector.water", "Water to pump back: %s of %s mB");
+        add("collector.flow", "Steam collected: %s mB/s");
+        add("collector.full", "Full! Steam is lost");
+        add("turbine.venting", "No steam collector on top: water is lost");
+        add("reactor.water", "Water in the walls: %s mB");
+        add("reactor.overheat", "No water in the walls! Heat: %s%%");
+        add("reactor.clogged", "Hot water is not pumped out! Heat: %s%%");
+        add("jei.boiling", "Its steam drives the turbine on top");
+        add("jei.collecting", "Goes on top of a turbine. Pump the water back to the reactor");
         add("wire_drawer.sheets", "Copper sheets: %s");
         add("wire_drawer.wires", "Copper wire: %s");
         add("cask.title", "Cooling cask:");
@@ -115,7 +122,6 @@ public class CFLang {
         add("jei.breeding", "While the plasma burns");
         add("jei.fusion", "Vacuum pumps push the helium out through the divertor port");
         add("jei.heating", "While the plasma burns");
-        add("jei.boiling", "Drives the turbines on top. The hot water comes back cooled");
         add("jei.lining", "Lasts %s at nominal power");
         add("jei.cooling", "Takes %s");
         add("jei.controller", "Runs a tokamak, a ring of plasma held by magnets, 19 to 35 blocks wide. Ponder about this block to see how to build it, light it and keep it stable.");
@@ -128,10 +134,11 @@ public class CFLang {
         tooltip("fuel_injector", "Feeds the plasma with equal parts of _deuterium_ and _tritium_. Its _speed_ sets the fuel density: too slow and the plasma dies out, too fast and it collapses.");
         tooltip("breeding_blanket", "Lines the _inside_ of the vessel. Turns lithium into tritium under the neutrons of the plasma, through _blanket ports_.");
         tooltip("blanket_port", "Goes on the _belt_ of the reactor. Turns _lithium dust_ into _tritium_ while the plasma burns. _Three_ of them make as much as an injector uses.");
-        tooltip("cooling_port", "Goes on the _belt_ of the reactor. Turns _water_ into _pressurized hot water_, which takes the heat of the plasma away to a _steam boiler_. Without water, the reactor _stops_.");
+        tooltip("reactor_wall", "The _vacuum vessel_ around the plasma. Any wall takes _water_ from a pump, or gives _hot water_ to one, and passes _deuterium_ and _tritium_ on to the injectors. Use a _wrench_ to open or close a _window_.");
+        tooltip("steam_boiler", "Tank where the _hot water_ of the reactor turns into steam, to spin the _fusion turbines_ on top. Boilers _side by side_ work as one.");
+        tooltip("steam_collector", "Goes on top of a _fusion turbine_. Turns its steam back into _water_, to be pumped back to the _walls_ of the reactor. Collectors _side by side_ work as one.");
+        tooltip("fusion_turbine", "Goes between a _steam boiler_, below, and a _steam collector_, above. Steam spins its upright rotor, and the _rotation_ comes out on _two sides_: turbines in a row share one shaft.");
         tooltip("vacuum_pump", "Goes on the _belt_ of the reactor. Empties the chamber before the plasma is lit, then removes the _helium_ that smothers it.");
-        tooltip("steam_boiler", "Boils _water_ with the _hot water_ of the reactor, to spin the _fusion turbines_ on top. Boilers _side by side_ work as one.");
-        tooltip("reactor_wall", "The _vacuum vessel_ around the plasma. Use a _wrench_ to open or close a _window_.");
         tooltip("toroidal_coil", "Rings around the vessel that make the main _magnetic field_.");
         tooltip("poloidal_coil", "Horizontal rings that _shape_ the plasma and keep it from drifting.");
         tooltip("solenoid", "The column in the middle. Charged by the _coil supplies_, it starts the current in the plasma.");
@@ -144,7 +151,6 @@ public class CFLang {
         REGISTRATE.addRawLang("item.createfusion.reactor_lining.tooltip.summary", "Goes in a _divertor port_. Wears out, then comes back _activated_.");
         tooltip("wire_drawer", "Pulls _copper sheets_ into _copper wire_. The faster it spins, the faster it works.");
         tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
-        tooltip("fusion_turbine", "Goes on top of a _steam boiler_. Steam spins its upright rotor, and the _rotation_ comes out on _two sides_: turbines in a row share one shaft.");
     }
 
     /** Kept apart because Ponder only exists on the client, like the data generator. */

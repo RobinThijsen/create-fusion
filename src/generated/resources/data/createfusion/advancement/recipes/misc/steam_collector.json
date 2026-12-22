@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "createfusion:cooling_port"
+        "recipe": "createfusion:steam_collector"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "createfusion:cooling_port"
+      "createfusion:steam_collector"
     ]
   }
 }

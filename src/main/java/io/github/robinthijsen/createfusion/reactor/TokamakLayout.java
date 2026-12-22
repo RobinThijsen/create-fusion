@@ -43,8 +43,6 @@ public class TokamakLayout {
         blocks.put(controller, CFBlocks.REACTOR_CONTROLLER.getDefaultState().setValue(ReactorControllerBlock.FACING, front));
 
         List<BlockEntry<?>> needed = new ArrayList<>();
-        for (int i = 0; i < Math.max(1, size.power / 2); i++)
-            needed.add(CFBlocks.COOLING_PORT);
         for (int i = 0; i < size.machines; i++)
             needed.add(CFBlocks.PLASMA_HEATER);
         // Coil supplies all around, blanket ports in between

@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "createfusion:cooling_port"
+          "name": "createfusion:steam_collector"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "createfusion:blocks/cooling_port"
+  "random_sequence": "createfusion:blocks/steam_collector"
 }

@@ -50,11 +50,12 @@ public class CFJeiPlugin implements IModPlugin {
                 new ReactorProcess(CFBlocks.FUEL_INJECTOR.asStack(), List.of(),
                         List.of(CFFluids.stack(CFFluids.TRITIUM, 100), CFFluids.stack(CFFluids.DEUTERIUM, 100)),
                         ItemStack.EMPTY, CFFluids.stack(CFFluids.HELIUM, 40), note("fusion")),
-                new ReactorProcess(CFBlocks.COOLING_PORT.asStack(), List.of(), List.of(new FluidStack(Fluids.WATER, 1000)),
+                new ReactorProcess(CFBlocks.REACTOR_WALL.asStack(), List.of(), List.of(new FluidStack(Fluids.WATER, 1000)),
                         ItemStack.EMPTY, CFFluids.stack(CFFluids.HOT_WATER, 1000), note("heating")),
-                new ReactorProcess(CFBlocks.STEAM_BOILER.asStack(), List.of(),
-                        List.of(CFFluids.stack(CFFluids.HOT_WATER, 1000), new FluidStack(Fluids.WATER, 250)),
-                        CFBlocks.FUSION_TURBINE.asStack(), new FluidStack(Fluids.WATER, 1000), note("boiling")),
+                new ReactorProcess(CFBlocks.STEAM_BOILER.asStack(), List.of(), List.of(CFFluids.stack(CFFluids.HOT_WATER, 1000)),
+                        CFBlocks.FUSION_TURBINE.asStack(), FluidStack.EMPTY, note("boiling")),
+                new ReactorProcess(CFBlocks.STEAM_COLLECTOR.asStack(), List.of(CFBlocks.FUSION_TURBINE.asStack()), List.of(),
+                        ItemStack.EMPTY, new FluidStack(Fluids.WATER, 1000), note("collecting")),
                 new ReactorProcess(CFBlocks.DIVERTOR_PORT.asStack(), List.of(CFItems.REACTOR_LINING.asStack()), List.of(),
                         CFItems.ACTIVATED_LINING.asStack(), FluidStack.EMPTY, lifetime),
                 new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFItems.ACTIVATED_LINING.asStack()), List.of(),
@@ -70,7 +71,8 @@ public class CFJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalysts(ReactorProcessCategory.TYPE, CFBlocks.WIRE_DRAWER, CFBlocks.ELECTROLYZER, CFBlocks.BLANKET_PORT,
-                CFBlocks.FUEL_INJECTOR, CFBlocks.COOLING_PORT, CFBlocks.STEAM_BOILER, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
+                CFBlocks.FUEL_INJECTOR, CFBlocks.REACTOR_WALL,
+                CFBlocks.STEAM_BOILER, CFBlocks.STEAM_COLLECTOR, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
     }
 
     private static Component note(String key, Object... args) {

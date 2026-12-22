@@ -1,6 +1,7 @@
 package io.github.robinthijsen.createfusion.reactor;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -9,6 +10,9 @@ import java.util.Objects;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
@@ -108,6 +112,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private double overheat;
     /** Stopped by overheating, until someone starts it again. */
     private boolean tripped;
+    /** Shared by all the walls. */
+    final ReactorFluids fluids = new ReactorFluids(this);
     /** mB of water heated per second. */
     private int hotWater;
     private double hotWaterLeft;
@@ -275,22 +281,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         return vacuum >= 1;
     }
 
-    /** Gives the heat to the water of the cooling ports. Without enough of it, the reactor ends up stopping. */
+    /** Gives the heat to the water in the walls. Without enough of it, the reactor ends up stopping. */
     private void cool() {
         double wanted = plasma.output() * getSize().power * HOT_WATER_RATE + hotWaterLeft;
         int amount = (int) wanted;
         hotWaterLeft = wanted - amount;
-        List<CoolingPortBlockEntity> ports = new ArrayList<>();
-        for (BlockPos pos : structure.coolingPorts()) {
-            if (level.getBlockEntity(pos) instanceof CoolingPortBlockEntity port)
-                ports.add(port);
-        }
-        int left = amount;
-        for (int i = 0; i < ports.size(); i++)
-            left -= ports.get(i).heat(Mth.positiveCeilDiv(left, ports.size() - i));
-        // Some may have more to spare
-        for (CoolingPortBlockEntity port : ports)
-            left -= port.heat(left);
+        int left = amount - fluids.heat(amount);
         hotWater = (amount - left) * 20;
 
         double uncooled = amount == 0 || tripped ? 0 : (double) left / amount;
@@ -298,6 +294,52 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
                 : -1 / COOLDOWN_TIME), 0, 1);
         if (overheat >= 1)
             tripped = true;
+        if (overheat > OVERHEATING_ALARM)
+            burn();
+    }
+
+    /** Flames and smoke on the walls. They hold until the reactor stops. */
+    private void burn() {
+        for (int i = 0; i < 2 * getSize().machines && !structure.casing().isEmpty(); i++) {
+            BlockPos pos = Util.getRandom(structure.casing(), level.random);
+            ((ServerLevel) level).sendParticles(tripped || i % 2 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME,
+                    pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.4, 0.4, 0.4, 0.01);
+        }
+    }
+
+    /** Whether this block is one of the walls of this reactor, and the reactor is complete. */
+    boolean hasWall(BlockPos pos) {
+        if (structure == null || !structure.isComplete())
+            return false;
+        BlockPos center = center();
+        TokamakShape.Cell cell = getSize().shape.at(pos.getX() - center.getX(), pos.getY() - center.getY(), pos.getZ() - center.getZ());
+        return cell != null && (cell.part() == Part.VESSEL || cell.part() == Part.BELT);
+    }
+
+    /** Shares fuel between the injectors, starting with the emptiest one. */
+    int fillInjectors(FluidStack fuel, FluidAction action) {
+        List<IFluidHandler> injectors = new ArrayList<>();
+        for (BlockPos pos : structure.injectors()) {
+            if (level.getBlockEntity(pos) instanceof FuelInjectorBlockEntity injector)
+                injectors.add(injector.tanks);
+        }
+        injectors.sort(Comparator.comparingInt(tanks -> -tanks.fill(fuel.copyWithAmount(Integer.MAX_VALUE), FluidAction.SIMULATE)));
+        int left = fuel.getAmount();
+        for (IFluidHandler tanks : injectors) {
+            if (left > 0)
+                left -= tanks.fill(fuel.copyWithAmount(left), action);
+        }
+        return fuel.getAmount() - left;
+    }
+
+    /** The blanket ports share their lithium and their tritium: one can be loaded, and another one emptied. */
+    private void levelBlanketPorts() {
+        List<BlanketPortBlockEntity> ports = new ArrayList<>();
+        for (BlockPos pos : structure.blanketPorts()) {
+            if (level.getBlockEntity(pos) instanceof BlanketPortBlockEntity port)
+                ports.add(port);
+        }
+        BlanketPortBlockEntity.level(ports);
     }
 
     /** The pumps push the helium through the divertor ports. What does not fit is let out in the air. */
@@ -321,6 +363,14 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         ticksToScan = SCAN_INTERVAL;
         structure = TokamakStructure.scan(level, center, worldPosition, getSize());
         missing = structure.missing();
+        if (structure.isComplete()) {
+            levelBlanketPorts();
+            for (TokamakShape.Cell cell : getSize().shape.cells) {
+                if ((cell.part() == Part.VESSEL || cell.part() == Part.BELT) && level.getBlockEntity(
+                        center.offset(cell.x(), cell.y(), cell.z())) instanceof ReactorWallBlockEntity wall)
+                    wall.setController(worldPosition);
+            }
+        }
         if (!Objects.equals(problem, structure.problem())) {
             problem = structure.problem();
             notifyUpdate();
@@ -465,8 +515,9 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             gauge(tooltip, "instability", percent(plasma.instability()), ChatFormatting.RED);
         if (exposed)
             gauge(tooltip, "exposed", percent(erosion), ChatFormatting.GOLD);
+        gauge(tooltip, "water", String.format("%,d", fluids.water), fluids.water == 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
         if (overheat > 0)
-            gauge(tooltip, "overheat", percent(overheat), ChatFormatting.RED);
+            gauge(tooltip, fluids.hotWater >= fluids.capacity() ? "clogged" : "overheat", percent(overheat), ChatFormatting.RED);
         double turbines = plasma.output() * getSize().power * HOT_WATER_RATE / SteamBoilerBlockEntity.NOMINAL_RATE;
         gauge(tooltip, "hot_water", String.format("%,d", hotWater), ChatFormatting.AQUA);
         gauge(tooltip, "turbines", String.format("%.1f", turbines), ChatFormatting.AQUA);
@@ -510,6 +561,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         tag.putDouble("Overheat", overheat);
         tag.putBoolean("Tripped", tripped);
         tag.putInt("HotWater", hotWater);
+        tag.putInt("WaterInWalls", fluids.water);
+        tag.putInt("HotWaterInWalls", fluids.hotWater);
         tag.putDouble("Ash", plasma.ash);
         tag.putBoolean("PlanShown", planShown);
         tag.putDouble("Charge", charge);
@@ -542,6 +595,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         overheat = tag.getDouble("Overheat");
         tripped = tag.getBoolean("Tripped");
         hotWater = tag.getInt("HotWater");
+        fluids.water = tag.getInt("WaterInWalls");
+        fluids.hotWater = tag.getInt("HotWaterInWalls");
         plasma.ash = tag.getDouble("Ash");
         planShown = tag.getBoolean("PlanShown");
         charge = tag.getDouble("Charge");

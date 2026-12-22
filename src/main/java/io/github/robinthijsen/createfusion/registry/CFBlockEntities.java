@@ -18,7 +18,8 @@ import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
 import io.github.robinthijsen.createfusion.steam.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.steam.SteamBoilerBlockEntity;
-import io.github.robinthijsen.createfusion.reactor.CoolingPortBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.ReactorWallBlockEntity;
+import io.github.robinthijsen.createfusion.steam.SteamCollectorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlockEntity;
 
@@ -55,9 +56,13 @@ public class CFBlockEntities {
             .blockEntity("steam_boiler", SteamBoilerBlockEntity::new)
             .validBlocks(CFBlocks.STEAM_BOILER)
             .register();
-    public static final BlockEntityEntry<CoolingPortBlockEntity> COOLING_PORT = REGISTRATE
-            .blockEntity("cooling_port", CoolingPortBlockEntity::new)
-            .validBlocks(CFBlocks.COOLING_PORT)
+    public static final BlockEntityEntry<SteamCollectorBlockEntity> STEAM_COLLECTOR = REGISTRATE
+            .blockEntity("steam_collector", SteamCollectorBlockEntity::new)
+            .validBlocks(CFBlocks.STEAM_COLLECTOR)
+            .register();
+    public static final BlockEntityEntry<ReactorWallBlockEntity> REACTOR_WALL = REGISTRATE
+            .blockEntity("reactor_wall", ReactorWallBlockEntity::new)
+            .validBlocks(CFBlocks.REACTOR_WALL)
             .register();
     public static final BlockEntityEntry<BlanketPortBlockEntity> BLANKET_PORT = REGISTRATE
             .blockEntity("blanket_port", BlanketPortBlockEntity::new)

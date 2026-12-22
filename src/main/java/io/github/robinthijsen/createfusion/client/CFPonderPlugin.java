@@ -38,6 +38,7 @@ public class CFPonderPlugin implements PonderPlugin {
                 .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION)
                 .addStoryBoard("steam", CFPonderScenes::steam, FUSION);
         component(scenes, CFBlocks.REACTOR_WALL, CFPonderScenes::vessel);
+        scenes.forComponents(CFBlocks.REACTOR_WALL).addStoryBoard("steam", CFPonderScenes::steam, FUSION);
         component(scenes, CFBlocks.BREEDING_BLANKET, CFPonderScenes::blanket);
         component(scenes, CFBlocks.DIVERTOR, CFPonderScenes::divertor);
         component(scenes, CFBlocks.TOROIDAL_COIL, CFPonderScenes::toroidalCoils);
@@ -52,7 +53,7 @@ public class CFPonderPlugin implements PonderPlugin {
                 .addStoryBoard("fuel", CFPonderScenes::fuel, FUSION);
         scenes.forComponents(CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK, CFBlocks.ACTIVATED_REACTOR_WALL)
                 .addStoryBoard("maintenance", CFPonderScenes::maintenance, FUSION);
-        scenes.forComponents(CFBlocks.COOLING_PORT, CFBlocks.STEAM_BOILER, CFBlocks.FUSION_TURBINE)
+        scenes.forComponents(CFBlocks.STEAM_BOILER, CFBlocks.FUSION_TURBINE, CFBlocks.STEAM_COLLECTOR)
                 .addStoryBoard("steam", CFPonderScenes::steam, FUSION)
                 .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION);
         scenes.forComponents(CFBlocks.WIRE_DRAWER).addStoryBoard("wire", CFPonderScenes::wire, FUSION);
@@ -79,7 +80,7 @@ public class CFPonderPlugin implements PonderPlugin {
         tags.addToTag(FUSION)
                 .add(CFBlocks.REACTOR_CONTROLLER).add(CFBlocks.REACTOR_WALL).add(CFBlocks.MAGNETIC_COIL)
                 .add(CFBlocks.PLASMA_HEATER).add(CFBlocks.FUEL_INJECTOR).add(CFBlocks.VACUUM_PUMP)
-                .add(CFBlocks.COOLING_PORT).add(CFBlocks.STEAM_BOILER).add(CFBlocks.FUSION_TURBINE)
+                .add(CFBlocks.STEAM_BOILER).add(CFBlocks.FUSION_TURBINE).add(CFBlocks.STEAM_COLLECTOR)
                 .add(CFBlocks.TOROIDAL_COIL).add(CFBlocks.POLOIDAL_COIL).add(CFBlocks.SOLENOID)
                 .add(CFBlocks.BLANKET_PORT).add(CFBlocks.DIVERTOR_PORT).add(CFBlocks.WIRE_DRAWER)
                 .add(CFBlocks.ELECTROLYZER).add(CFBlocks.BREEDING_BLANKET)

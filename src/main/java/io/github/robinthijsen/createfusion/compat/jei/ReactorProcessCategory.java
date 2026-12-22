@@ -69,7 +69,7 @@ class ReactorProcessCategory implements IRecipeCategory<ReactorProcess> {
         if (!process.result().isEmpty())
             builder.addOutputSlot(103, ROW).setStandardSlotBackground().addItemStack(process.result());
         if (!process.fluidResult().isEmpty())
-            fluid(builder.addOutputSlot(process.result().isEmpty() ? 103 : 123, ROW), process.fluidResult());
+            fluid(builder.addOutputSlot(103, ROW), process.fluidResult());
     }
 
     private static void fluid(IRecipeSlotBuilder slot, FluidStack stack) {

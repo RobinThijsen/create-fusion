@@ -18,9 +18,9 @@ import io.github.robinthijsen.createfusion.reactor.BlanketPortBlock;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlock;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlock;
-import io.github.robinthijsen.createfusion.reactor.CoolingPortBlock;
 import io.github.robinthijsen.createfusion.steam.FusionTurbineBlock;
 import io.github.robinthijsen.createfusion.steam.SteamBoilerBlock;
+import io.github.robinthijsen.createfusion.steam.SteamCollectorBlock;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorWallBlock;
@@ -70,16 +70,10 @@ public class CFBlocks {
             port("vacuum_pump", MapColor.COLOR_CYAN, KineticPortBlock::new)
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 64))
                     .register();
-    /** Where the cooling water goes through the reactor. */
-    public static final BlockEntry<CoolingPortBlock> COOLING_PORT =
-            modeledPart("cooling_port", MapColor.COLOR_LIGHT_BLUE, CoolingPortBlock::new, "block")
-                    .register();
     public static final BlockEntry<SteamBoilerBlock> STEAM_BOILER =
-            reactorPart("steam_boiler", MapColor.WATER, SteamBoilerBlock::new)
-                    .blockstate((c, p) -> p.simpleBlock(c.get(), p.models().cubeBottomTop(c.getName(),
-                            p.modLoc("block/steam_boiler"), p.modLoc("block/reactor_port_side"), p.modLoc("block/steam_boiler_top"))))
-                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.sides("steam_boiler")))
-                    .register();
+            tank("steam_boiler", MapColor.WATER, SteamBoilerBlock::new).register();
+    public static final BlockEntry<SteamCollectorBlock> STEAM_COLLECTOR =
+            tank("steam_collector", MapColor.QUARTZ, SteamCollectorBlock::new).register();
     public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =
             modeledPart("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new, "item")
                     .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> ConfiguredModel.builder()
@@ -153,6 +147,15 @@ public class CFBlocks {
                         .requiresCorrectToolForDrops())
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_IRON_TOOL)
                 .simpleItem();
+    }
+
+    /** Block whose sides connect to each other, with a grating on top and a plain bottom. */
+    private static <T extends Block> BlockBuilder<T, ?> tank(String name, MapColor color,
+                                                            NonNullFunction<BlockBehaviour.Properties, T> factory) {
+        return reactorPart(name, color, factory)
+                .blockstate((c, p) -> p.simpleBlock(c.get(), p.models().cubeBottomTop(name, p.modLoc("block/" + name),
+                        p.modLoc("block/reactor_port_side"), p.modLoc("block/" + name + "_top"))))
+                .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.sides(name)));
     }
 
     /** Machine with a shaft coming out of its front, which faces up in the models. */

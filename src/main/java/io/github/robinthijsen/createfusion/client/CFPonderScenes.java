@@ -110,8 +110,13 @@ public class CFPonderScenes {
         }
 
         Selection allMachines() {
-            return machines(CFBlocks.COOLING_PORT, CFBlocks.VACUUM_PUMP, CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR,
+            return machines(CFBlocks.VACUUM_PUMP, CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR,
                     CFBlocks.MAGNETIC_COIL, CFBlocks.BLANKET_PORT, CFBlocks.DIVERTOR_PORT);
+        }
+
+        /** A wall that the coils do not hide, for the water. */
+        BlockPos wall() {
+            return CENTER.offset(-2, 0, -7);
         }
 
         Direction side(BlockPos pos) {
@@ -238,8 +243,9 @@ public class CFPonderScenes {
         point(scene, reactor, CFBlocks.PLASMA_HEATER, "...a plasma heater...");
         point(scene, reactor, CFBlocks.FUEL_INJECTOR, "...a fuel injector...");
         point(scene, reactor, CFBlocks.VACUUM_PUMP, "...a vacuum pump...");
-        point(scene, reactor, CFBlocks.DIVERTOR_PORT, "...a divertor port, where the helium comes out...");
-        point(scene, reactor, CFBlocks.COOLING_PORT, "...and a cooling port, whose water takes the heat to the turbines");
+        point(scene, reactor, CFBlocks.DIVERTOR_PORT, "...and a divertor port, where the helium comes out");
+        show(scene, util.select().position(reactor.wall()), util.vector().blockSurface(reactor.wall(), Direction.NORTH), 90,
+                "Water needs no machine: pumps can push it into any wall, and pull it out of any other");
 
         BlockPos window = CENTER.offset(-3, 1, -7);
         scene.overlay().showControls(util.vector().blockSurface(window, Direction.NORTH), Pointing.DOWN, 60).rightClick()
@@ -386,7 +392,7 @@ public class CFPonderScenes {
         scene.effects().rotationSpeedIndicator(injector);
         scene.overlay().showControls(reactor.face(injector), Pointing.DOWN, 60)
                 .withItem(CFFluids.TRITIUM.getBucket().map(ItemStack::new).orElse(ItemStack.EMPTY));
-        say(scene, reactor.face(injector), 80, "Supply the injector with deuterium and tritium. Its speed sets the density of the fuel");
+        say(scene, reactor.face(injector), 80, "Pump deuterium and tritium into any wall, or straight into the injector. Its speed sets the density of the fuel");
 
         BlockPos heater = reactor.machine(CFBlocks.PLASMA_HEATER);
         scene.world().setKineticSpeed(reactor.machines(CFBlocks.PLASMA_HEATER), 256);
@@ -394,15 +400,15 @@ public class CFPonderScenes {
         plasma(scene, reactor, 0.3, 0.5, false);
         say(scene, reactor.face(heater), 80, "The heater brings the plasma to ignition, in about half a minute");
 
-        BlockPos cooling = reactor.machine(CFBlocks.COOLING_PORT);
+        Vec3 wall = util.vector().blockSurface(reactor.wall(), Direction.NORTH);
         plasma(scene, reactor, 0.85, 0.7, false);
         scene.world().setKineticSpeed(reactor.machines(CFBlocks.PLASMA_HEATER), 0);
         say(scene, reactor.face(heater), 70, "It then burns by itself: the heater can stop");
-        scene.overlay().showControls(reactor.face(cooling), Pointing.DOWN, 80).withItem(new ItemStack(Items.WATER_BUCKET));
-        say(scene, reactor.face(cooling), 90, "Its heat goes away with the water of the cooling ports, to boilers and turbines");
+        scene.overlay().showControls(wall, Pointing.DOWN, 80).withItem(new ItemStack(Items.WATER_BUCKET));
+        say(scene, wall, 90, "Its heat goes into the water of the walls. Pump it out to the boilers, and pump water back in");
         scene.overlay().showText(100)
                 .colored(PonderPalette.RED)
-                .text("Without water, the alarm sounds, then the reactor stops by itself. Click on the controller to allow a new start, which takes a full charge")
+                .text("Without water, the walls burn and the alarm sounds, then the reactor stops by itself. Click on the controller to allow a new start, which takes a full charge")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(reactor.face(reactor.controller));
@@ -432,49 +438,53 @@ public class CFPonderScenes {
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos port = new BlockPos(5, 1, 3);
-        BlockPos hotPump = new BlockPos(4, 1, 3);
-        BlockPos returnPump = new BlockPos(4, 1, 2);
-        BlockPos feedPump = new BlockPos(1, 1, 0);
-        BlockPos boiler = new BlockPos(1, 1, 2);
-        Selection boilers = util.select().fromTo(1, 1, 2, 2, 1, 3);
-        Selection turbines = util.select().fromTo(0, 2, 2, 2, 2, 3);
+        BlockPos wall = new BlockPos(6, 1, 3);
+        BlockPos hotPump = new BlockPos(5, 1, 3);
+        BlockPos returnPump = new BlockPos(5, 3, 3);
+        BlockPos shaft = new BlockPos(1, 2, 2);
+        Selection walls = util.select().fromTo(6, 1, 2, 6, 3, 4);
+        Selection boilers = util.select().fromTo(2, 1, 2, 3, 1, 3);
+        Selection turbines = util.select().fromTo(1, 2, 2, 3, 2, 3);
+        Selection collectors = util.select().fromTo(2, 3, 2, 3, 3, 3);
 
-        scene.world().showSection(util.select().fromTo(5, 1, 3, 5, 2, 5), Direction.WEST);
+        scene.world().showSection(walls, Direction.WEST);
         scene.idle(15);
-        say(scene, util.vector().blockSurface(port, Direction.WEST), 90, "Cooling ports go on the belt of the reactor. Water goes in, and comes out burning hot, still liquid because it is under pressure");
-
-        scene.world().showSection(boilers, Direction.DOWN);
-        scene.idle(5);
-        scene.world().showSection(util.select().fromTo(3, 1, 3, 4, 1, 3), Direction.DOWN);
+        say(scene, util.vector().blockSurface(wall, Direction.WEST), 80, "The plasma heats the water inside the walls of the reactor");
+        scene.world().showSection(util.select().fromTo(4, 1, 3, 5, 1, 3), Direction.EAST);
         scene.world().setKineticSpeed(util.select().position(hotPump), 64);
         scene.idle(15);
-        say(scene, util.vector().topOf(hotPump), 90, "Pump it to steam boilers. It makes the water in there boil, without ever mixing with it");
+        say(scene, util.vector().topOf(hotPump), 80, "A pump on any wall takes the hot water out...");
 
-        scene.world().showSection(util.select().fromTo(3, 1, 2, 5, 1, 2), Direction.DOWN);
-        scene.world().setKineticSpeed(util.select().position(returnPump), -64);
+        scene.world().showSection(boilers, Direction.DOWN);
         scene.idle(15);
-        say(scene, util.vector().topOf(returnPump), 90, "Then pump the cooled water back to the reactor. The same water goes round and round");
-
-        scene.world().showSection(util.select().fromTo(1, 1, 0, 1, 1, 1), Direction.SOUTH);
-        scene.world().setKineticSpeed(util.select().position(feedPump), 64);
-        scene.idle(15);
-        say(scene, util.vector().topOf(feedPump), 90, "Boilers also need water of their own, which leaves as steam: 1 mB for every 4 mB of hot water");
+        show(scene, boilers, util.vector().blockSurface(new BlockPos(2, 1, 2), Direction.NORTH), 90,
+                "...to steam boilers, where it turns into steam. Boilers side by side work as one");
 
         scene.world().showSection(turbines, Direction.DOWN);
         scene.idle(15);
         scene.world().setKineticSpeed(turbines, 64);
-        scene.effects().rotationSpeedIndicator(new BlockPos(0, 2, 2));
-        say(scene, util.vector().blockSurface(boiler.above(), Direction.NORTH), 90, "Fusion turbines go on top of the boilers. Steam spins their upright rotor, and a gear sends the rotation out through two sides");
-        say(scene, util.vector().blockSurface(new BlockPos(0, 2, 2), Direction.WEST), 70, "Turbines in a row share the same shaft");
-        show(scene, boilers, util.vector().blockSurface(boiler, Direction.NORTH), 100,
-                "Boilers side by side work as one. A small reactor heats enough water for 4 of them, a giant one for 32, each with its turbine");
+        scene.effects().rotationSpeedIndicator(shaft);
+        say(scene, util.vector().blockSurface(new BlockPos(2, 2, 2), Direction.NORTH), 90, "Fusion turbines go on top. Steam spins their upright rotor, and a gear sends the rotation out through two sides");
+        say(scene, util.vector().blockSurface(shaft, Direction.WEST), 70, "Turbines in a row share the same shaft");
+
+        scene.world().showSection(collectors, Direction.DOWN);
+        scene.idle(15);
+        show(scene, collectors, util.vector().blockSurface(new BlockPos(2, 3, 2), Direction.NORTH), 90,
+                "Steam collectors go on top of the turbines, and turn the steam back into water. Without them, it is lost");
+        scene.world().showSection(util.select().fromTo(4, 3, 3, 5, 3, 3), Direction.DOWN);
+        scene.world().setKineticSpeed(util.select().position(returnPump), 64);
+        scene.idle(15);
+        say(scene, util.vector().topOf(returnPump), 90, "Pump it back into any wall. The same water goes round and round: fill the walls once to begin");
+
+        show(scene, boilers.copy().add(util.select().fromTo(2, 2, 2, 3, 3, 3)), util.vector().blockSurface(new BlockPos(2, 2, 2), Direction.NORTH), 100,
+                "A small reactor heats enough water for 4 turbines, a giant one for 32. Any more only share the same steam");
+        scene.world().setKineticSpeed(util.select().position(returnPump), 0);
         scene.overlay().showText(100)
                 .colored(PonderPalette.RED)
-                .text("Any more turbines only share the same heat. With too few boilers, the hot water piles up, and the reactor overheats")
+                .text("If the water does not come back, the walls burn, and the controller stops the reactor")
                 .attachKeyFrame()
                 .placeNearTarget()
-                .pointAt(util.vector().blockSurface(port, Direction.WEST));
+                .pointAt(util.vector().blockSurface(wall, Direction.WEST));
         scene.idle(110);
         scene.markAsFinished();
     }

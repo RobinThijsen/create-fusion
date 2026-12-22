@@ -31,8 +31,7 @@ public class TokamakStructure {
      */
     public record Scan(@Nullable Component problem, Map<Part, Integer> missing, List<BlockPos> casing,
                        List<BlockPos> coilSupplies, List<BlockPos> heaters, List<BlockPos> injectors,
-                       List<BlockPos> vacuumPumps, List<BlockPos> coolingPorts, List<BlockPos> blanketPorts,
-                       List<BlockPos> divertorPorts) {
+                       List<BlockPos> vacuumPumps, List<BlockPos> blanketPorts, List<BlockPos> divertorPorts) {
         public boolean isComplete() {
             return problem == null;
         }
@@ -56,7 +55,6 @@ public class TokamakStructure {
         List<BlockPos> heaters = new ArrayList<>();
         List<BlockPos> injectors = new ArrayList<>();
         List<BlockPos> vacuumPumps = new ArrayList<>();
-        List<BlockPos> coolingPorts = new ArrayList<>();
         List<BlockPos> blanketPorts = new ArrayList<>();
         List<BlockPos> divertorPorts = new ArrayList<>();
         BlockPos obstacle = null;
@@ -86,8 +84,6 @@ public class TokamakStructure {
                 injectors.add(pos.immutable());
             else if (CFBlocks.VACUUM_PUMP.has(state))
                 vacuumPumps.add(pos.immutable());
-            else if (CFBlocks.COOLING_PORT.has(state))
-                coolingPorts.add(pos.immutable());
             else if (CFBlocks.BLANKET_PORT.has(state))
                 blanketPorts.add(pos.immutable());
             else
@@ -110,9 +106,7 @@ public class TokamakStructure {
             problem = CFLang.translate("structure.pumps", vacuumPumps.size(), size.machines).component();
         else if (divertorPorts.isEmpty())
             problem = CFLang.translate("structure.divertor").component();
-        else if (coolingPorts.isEmpty())
-            problem = CFLang.translate("structure.cooling").component();
-        return new Scan(problem, missing, casing, coilSupplies, heaters, injectors, vacuumPumps, coolingPorts,
+        return new Scan(problem, missing, casing, coilSupplies, heaters, injectors, vacuumPumps,
                 blanketPorts, divertorPorts);
     }
 
@@ -124,8 +118,7 @@ public class TokamakStructure {
             case DIVERTOR -> CFBlocks.DIVERTOR.has(state);
             case VESSEL -> state.is(CFTags.REACTOR_CASING);
             case BELT -> state.is(CFTags.REACTOR_CASING) || CFBlocks.BLANKET_PORT.has(state)
-                    || CFBlocks.DIVERTOR_PORT.has(state) || CFBlocks.COOLING_PORT.has(state)
-                    || isReactorMachine(state) && hasRoomInFront(state, cell, shape);
+                    || CFBlocks.DIVERTOR_PORT.has(state) || isReactorMachine(state) && hasRoomInFront(state, cell, shape);
             case TOROIDAL_COIL -> CFBlocks.TOROIDAL_COIL.has(state);
             case POLOIDAL_COIL -> CFBlocks.POLOIDAL_COIL.has(state);
             case SOLENOID -> CFBlocks.SOLENOID.has(state);

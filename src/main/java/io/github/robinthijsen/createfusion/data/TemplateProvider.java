@@ -19,6 +19,7 @@ import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
 import io.github.robinthijsen.createfusion.reactor.TokamakLayout;
 import io.github.robinthijsen.createfusion.reactor.TokamakSize;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
+import io.github.robinthijsen.createfusion.registry.CFFluids;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -35,11 +36,16 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-/** Writes complete reactors as structures: one of each size to place with a command, and one for the Ponder scenes. */
+/**
+ * Writes complete reactors as structures: one of each size to place with a command, one with its
+ * whole power plant, and one for the Ponder scenes.
+ */
 public class TemplateProvider implements DataProvider {
     /** Position of the center of the reactor in the Ponder structure. */
     public static final BlockPos PONDER_CENTER = new BlockPos(10, 6, 10);
@@ -59,8 +65,10 @@ public class TemplateProvider implements DataProvider {
             Map<BlockPos, BlockState> blocks = new HashMap<>();
             new TokamakLayout(size, Direction.SOUTH).blocks.forEach((pos, state) -> blocks.put(pos.offset(center), state));
             files.add(save(cache, Target.DATA_PACK, "structure", "tokamak_" + size.id(), blocks,
-                    new Vec3i(2 * center.getX() + 1, 2 * center.getY() + 1, 2 * center.getZ() + 1), size));
+                    new Vec3i(2 * center.getX() + 1, 2 * center.getY() + 1, 2 * center.getZ() + 1), size, Map.of()));
         }
+
+        files.add(powerPlant(cache));
 
         Map<BlockPos, BlockState> scene = new HashMap<>();
         for (int x = 0; x < PONDER_SIZE; x++) {
@@ -79,17 +87,113 @@ public class TemplateProvider implements DataProvider {
             }
         });
         files.add(save(cache, Target.RESOURCE_PACK, "ponder", "tokamak", scene,
-                new Vec3i(PONDER_SIZE, PONDER_CENTER.getY() + TokamakSize.SMALL.shape.height + 1, PONDER_SIZE), TokamakSize.SMALL));
+                new Vec3i(PONDER_SIZE, PONDER_CENTER.getY() + TokamakSize.SMALL.shape.height + 1, PONDER_SIZE), TokamakSize.SMALL, Map.of()));
         return CompletableFuture.allOf(files.toArray(CompletableFuture[]::new));
     }
 
+    /**
+     * A small reactor with all that it takes to make rotation: water goes from its walls to boilers, and comes back from
+     * the collectors above the turbines. Creative motors and tanks only stand for the rest of a factory.
+     */
+    private CompletableFuture<?> powerPlant(CachedOutput cache) {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        Map<BlockPos, CompoundTag> settings = new HashMap<>();
+        TokamakLayout layout = new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH);
+        blocks.putAll(layout.blocks);
+        layout.blocks.forEach((pos, state) -> {
+            if (!(state.getBlock() instanceof FrontShaftBlock))
+                return;
+            Direction front = state.getValue(FrontShaftBlock.FACING);
+            motor(blocks, settings, pos.relative(front), front.getOpposite(), CFBlocks.FUEL_INJECTOR.has(state) ? 144 : 256);
+        });
+        CompoundTag water = new CompoundTag();
+        water.putInt("WaterInWalls", 8000);
+        settings.put(layout.controller, water);
+
+        // Two pairs of pumps against the walls, each with a cogwheel in the middle: water below, fuel above
+        for (int y : new int[] {-1, 1}) {
+            blocks.put(new BlockPos(0, y, -8), AllBlocks.COGWHEEL.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+            motor(blocks, settings, new BlockPos(0, y, -9), Direction.SOUTH, 128);
+            for (int x : new int[] {-1, 1}) {
+                boolean out = y == -1 && x == -1;
+                blocks.put(new BlockPos(x, y, -8), AllBlocks.MECHANICAL_PUMP.getDefaultState()
+                        .setValue(BlockStateProperties.FACING, out ? Direction.NORTH : Direction.SOUTH));
+            }
+        }
+        fuel(blocks, settings, new BlockPos(-1, 1, -9), CFFluids.DEUTERIUM.getSource());
+        fuel(blocks, settings, new BlockPos(1, 1, -9), CFFluids.TRITIUM.getSource());
+
+        for (int x = -2; x <= 1; x++) {
+            blocks.put(new BlockPos(x, -5, -12), CFBlocks.STEAM_BOILER.getDefaultState());
+            blocks.put(new BlockPos(x, -4, -12), CFBlocks.FUSION_TURBINE.getDefaultState()
+                    .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
+            blocks.put(new BlockPos(x, -3, -12), CFBlocks.STEAM_COLLECTOR.getDefaultState());
+        }
+        for (int x : new int[] {-3, 2})
+            blocks.put(new BlockPos(x, -4, -12), AllBlocks.SHAFT.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        pipe(blocks, new BlockPos(-1, -1, -8), new BlockPos(-1, -1, -10), new BlockPos(-1, -5, -10), new BlockPos(-1, -5, -12));
+        pipe(blocks, new BlockPos(1, -1, -8), new BlockPos(1, -1, -10), new BlockPos(1, -3, -10), new BlockPos(1, -3, -12));
+
+        BlockPos center = new BlockPos(9, 5, 13);
+        Map<BlockPos, BlockState> placed = new HashMap<>();
+        Map<BlockPos, CompoundTag> placedSettings = new HashMap<>();
+        blocks.forEach((pos, state) -> placed.put(pos.offset(center), state));
+        settings.forEach((pos, tag) -> placedSettings.put(pos.offset(center), tag));
+        return save(cache, Target.DATA_PACK, "structure", "power_plant", placed, new Vec3i(19, 11, 23), TokamakSize.SMALL, placedSettings);
+    }
+
+    private static void motor(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos,
+                              Direction facing, int speed) {
+        blocks.put(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, facing));
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("ScrollValue", speed);
+        settings.put(pos, tag);
+    }
+
+    private static void fuel(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos, Fluid fluid) {
+        blocks.put(pos, AllBlocks.CREATIVE_FLUID_TANK.getDefaultState());
+        CompoundTag stack = new CompoundTag();
+        stack.putString("id", BuiltInRegistries.FLUID.getKey(fluid).toString());
+        stack.putInt("amount", 8000);
+        CompoundTag content = new CompoundTag();
+        content.put("Fluid", stack);
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("Size", 1);
+        tag.putInt("Height", 1);
+        tag.put("TankContent", content);
+        settings.put(pos, tag);
+    }
+
+    /** Pipes in straight lines from one corner to the next. The first and last positions are what they connect. */
+    private static void pipe(Map<BlockPos, BlockState> blocks, BlockPos... corners) {
+        List<BlockPos> path = new ArrayList<>(List.of(corners[0]));
+        for (int i = 1; i < corners.length; i++) {
+            Vec3i way = corners[i].subtract(corners[i - 1]);
+            Direction side = Direction.getNearest(way.getX(), way.getY(), way.getZ());
+            while (!path.getLast().equals(corners[i]))
+                path.add(path.getLast().relative(side));
+        }
+        for (int i = 1; i < path.size() - 1; i++) {
+            BlockState state = AllBlocks.FLUID_PIPE.getDefaultState();
+            for (Direction side : Direction.values()) {
+                BlockPos next = path.get(i).relative(side);
+                state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side),
+                        next.equals(path.get(i - 1)) || next.equals(path.get(i + 1)));
+            }
+            blocks.put(path.get(i), state);
+        }
+    }
+
     private CompletableFuture<?> save(CachedOutput cache, Target target, String folder, String name,
-                                      Map<BlockPos, BlockState> blocks, Vec3i size, TokamakSize reactor) {
+                                      Map<BlockPos, BlockState> blocks, Vec3i size, TokamakSize reactor,
+                                      Map<BlockPos, CompoundTag> settings) {
         Path path = output.createPathProvider(target, folder).file(CreateFusion.id(name), "nbt");
         return CompletableFuture.runAsync(() -> {
             try {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                NbtIo.writeCompressed(template(target, blocks, size, reactor), bytes);
+                NbtIo.writeCompressed(template(target, blocks, size, reactor, settings), bytes);
                 cache.writeIfNeeded(path, bytes.toByteArray(), Hashing.sha256().hashBytes(bytes.toByteArray()));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -97,7 +201,8 @@ public class TemplateProvider implements DataProvider {
         }, Util.backgroundExecutor());
     }
 
-    private static CompoundTag template(Target target, Map<BlockPos, BlockState> blocks, Vec3i size, TokamakSize reactor) {
+    private static CompoundTag template(Target target, Map<BlockPos, BlockState> blocks, Vec3i size, TokamakSize reactor,
+                                        Map<BlockPos, CompoundTag> settings) {
         List<BlockState> palette = new ArrayList<>();
         ListTag blockList = new ListTag();
         blocks.entrySet().stream().sorted(Map.Entry.comparingByKey(Comparator
@@ -108,12 +213,15 @@ public class TemplateProvider implements DataProvider {
             CompoundTag block = new CompoundTag();
             block.put("pos", vector(entry.getKey()));
             block.putInt("state", palette.indexOf(state));
-            // Ponder needs to be told of every block entity. Elsewhere, only the controller is not left at its defaults.
+            // Ponder needs to be told of every block entity. Elsewhere, most of them are left at their defaults.
             if (state.getBlock() instanceof EntityBlock entityBlock
-                    && (target == Target.RESOURCE_PACK || CFBlocks.REACTOR_CONTROLLER.has(state))) {
-                CompoundTag data = new CompoundTag();
-                data.putString("id", BuiltInRegistries.BLOCK_ENTITY_TYPE
-                        .getKey(entityBlock.newBlockEntity(entry.getKey(), state).getType()).toString());
+                    && (target == Target.RESOURCE_PACK || CFBlocks.REACTOR_CONTROLLER.has(state)
+                    || settings.containsKey(entry.getKey()))) {
+                CompoundTag data = settings.getOrDefault(entry.getKey(), new CompoundTag()).copy();
+                // Structures do without, and some block entities of Create need a config that is not there yet
+                if (target == Target.RESOURCE_PACK || CFBlocks.REACTOR_CONTROLLER.has(state))
+                    data.putString("id", BuiltInRegistries.BLOCK_ENTITY_TYPE
+                            .getKey(entityBlock.newBlockEntity(entry.getKey(), state).getType()).toString());
                 // Setting on the front of the controller
                 if (CFBlocks.REACTOR_CONTROLLER.has(state))
                     data.putInt("ScrollValue", reactor.ordinal());

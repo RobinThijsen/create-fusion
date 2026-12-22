@@ -1,4 +1,4 @@
-package io.github.robinthijsen.createfusion.reactor;
+package io.github.robinthijsen.createfusion.steam;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
@@ -16,15 +16,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-public class CoolingPortBlock extends Block implements IBE<CoolingPortBlockEntity>, IWrenchable {
-    public CoolingPortBlock(Properties properties) {
+/** Goes on top of a turbine, and turns its steam back into water. The ones side by side work as one. */
+public class SteamCollectorBlock extends Block implements IBE<SteamCollectorBlockEntity>, IWrenchable {
+    public SteamCollectorBlock(Properties properties) {
         super(properties);
     }
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
-        return onBlockEntityUseItemOn(level, pos, port -> FluidInteraction.use(port, stack, level, player, hand));
+        return onBlockEntityUseItemOn(level, pos, collector -> FluidInteraction.use(collector, stack, level, player, hand));
     }
 
     @Override
@@ -33,12 +34,12 @@ public class CoolingPortBlock extends Block implements IBE<CoolingPortBlockEntit
     }
 
     @Override
-    public Class<CoolingPortBlockEntity> getBlockEntityClass() {
-        return CoolingPortBlockEntity.class;
+    public Class<SteamCollectorBlockEntity> getBlockEntityClass() {
+        return SteamCollectorBlockEntity.class;
     }
 
     @Override
-    public BlockEntityType<? extends CoolingPortBlockEntity> getBlockEntityType() {
-        return CFBlockEntities.COOLING_PORT.get();
+    public BlockEntityType<? extends SteamCollectorBlockEntity> getBlockEntityType() {
+        return CFBlockEntities.STEAM_COLLECTOR.get();
     }
 }

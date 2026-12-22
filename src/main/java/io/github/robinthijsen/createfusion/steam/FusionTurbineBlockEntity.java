@@ -10,6 +10,10 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import net.createmod.catnip.math.VecHelper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -47,7 +51,7 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
                 new SpeedBox());
         targetSpeed.between(-MAX_SPEED, MAX_SPEED);
         targetSpeed.value = DEFAULT_SPEED;
-        targetSpeed.withCallback(i -> updateGeneratedRotation());
+        targetSpeed.withCallback(this::onSpeedChanged);
         behaviours.add(targetSpeed);
     }
 
@@ -68,12 +72,39 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
             applyPower(0);
     }
 
-    /** Called every tick by the boiler, with the SU this turbine can provide. */
-    public void supply(double su) {
+    /** Called every tick by the boiler, with the SU this turbine can provide and the mB of water in its steam. */
+    void supply(double su, int steam) {
         ticksSincePowered = 0;
+        if (collector() instanceof SteamCollectorBlockEntity collector)
+            collector.collect(steam);
         int rounded = (int) (su / POWER_STEP) * POWER_STEP;
         if ((Math.abs(rounded - power) > power / 50 || rounded == 0 && power != 0) && ticksSinceUpdate >= UPDATE_INTERVAL)
             applyPower(rounded);
+    }
+
+    /** Turbines of the same boiler are set together: they usually share their shafts. */
+    private void onSpeedChanged(int speed) {
+        updateGeneratedRotation();
+        if (level != null && !level.isClientSide
+                && level.getBlockEntity(worldPosition.below()) instanceof SteamBoilerBlockEntity boiler)
+            SteamBoilerBlockEntity.turbines(boiler.shared()).forEach(turbine -> turbine.targetSpeed.setValue(speed));
+    }
+
+    private @Nullable BlockEntity collector() {
+        return level.getBlockEntity(worldPosition.above());
+    }
+
+    /** Whether steam comes out at the top, for lack of a collector. */
+    boolean isVenting() {
+        return power != 0 && !(collector() instanceof SteamCollectorBlockEntity);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        if (isVenting())
+            CFLang.translate("turbine.venting").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+        return true;
     }
 
     private void applyPower(int su) {
@@ -113,16 +144,17 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
         super.read(tag, registries, clientPacket);
     }
 
-    /** Speed setting on the top, the only side that neighbors never hide. */
+    /** Speed setting above the openings: collectors go on the top. */
     private static class SpeedBox extends ValueBoxTransform.Sided {
         @Override
         protected Vec3 getSouthLocation() {
-            return VecHelper.voxelSpace(8, 8, 16);
+            return VecHelper.voxelSpace(8, 14.25, 16);
         }
 
         @Override
         protected boolean isSideActive(BlockState state, Direction direction) {
-            return direction == Direction.UP;
+            return direction.getAxis().isHorizontal()
+                    && direction.getAxis() != state.getValue(FusionTurbineBlock.HORIZONTAL_AXIS);
         }
     }
 }

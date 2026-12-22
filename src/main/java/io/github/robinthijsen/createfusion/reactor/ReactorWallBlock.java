@@ -1,21 +1,24 @@
 package io.github.robinthijsen.createfusion.reactor;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.foundation.block.IBE;
 
+import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import io.github.robinthijsen.createfusion.registry.CFTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Vacuum vessel. A wrench opens or closes a window in it, like on Create's fluid tanks. */
-public class ReactorWallBlock extends Block implements IWrenchable {
+/** Vacuum vessel, cooled by the water that pumps push through it. A wrench opens or closes a window in it, like on Create's fluid tanks. */
+public class ReactorWallBlock extends Block implements IBE<ReactorWallBlockEntity>, IWrenchable {
     public static final BooleanProperty WINDOW = BooleanProperty.create("window");
 
     public ReactorWallBlock(Properties properties) {
@@ -51,5 +54,15 @@ public class ReactorWallBlock extends Block implements IWrenchable {
     @Override
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getValue(WINDOW);
+    }
+
+    @Override
+    public Class<ReactorWallBlockEntity> getBlockEntityClass() {
+        return ReactorWallBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends ReactorWallBlockEntity> getBlockEntityType() {
+        return CFBlockEntities.REACTOR_WALL.get();
     }
 }

@@ -19,6 +19,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -76,6 +77,37 @@ public class BlanketPortBlockEntity extends SmartBlockEntity implements IHaveGog
         }
         dustLeft--;
         tanks.output(0).fill(CFFluids.stack(CFFluids.TRITIUM, 1), FluidAction.EXECUTE);
+    }
+
+    /** Gives each of these ports the same share of the lithium and the tritium that they hold together. */
+    static void level(List<BlanketPortBlockEntity> ports) {
+        int tritium = 0;
+        int dust = 0;
+        ItemStack kind = ItemStack.EMPTY;
+        for (BlanketPortBlockEntity port : ports) {
+            ItemStack stack = port.lithium.getStackInSlot(0);
+            tritium += port.tanks.output(0).getFluidAmount();
+            dust += stack.getCount();
+            if (kind.isEmpty())
+                kind = stack.copy();
+            else if (!stack.isEmpty() && !ItemStack.isSameItemSameComponents(kind, stack))
+                return;
+        }
+        for (int i = 0; i < ports.size(); i++) {
+            BlanketPortBlockEntity port = ports.get(i);
+            int left = ports.size() - i;
+            int gas = tritium / left;
+            int solid = dust / left;
+            tritium -= gas;
+            dust -= solid;
+            if (port.tanks.output(0).getFluidAmount() == gas && port.lithium.getStackInSlot(0).getCount() == solid)
+                continue;
+            if (port.tanks.output(0).getFluidAmount() != gas)
+                port.tanks.output(0).setFluid(gas == 0 ? FluidStack.EMPTY : CFFluids.stack(CFFluids.TRITIUM, gas));
+            if (port.lithium.getStackInSlot(0).getCount() != solid)
+                port.lithium.setStackInSlot(0, kind.copyWithCount(solid));
+            port.onContentChanged();
+        }
     }
 
     @Override

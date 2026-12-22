@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.7.0.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.7.1.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -26,11 +26,11 @@ En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaq
 | Standard | 29 × 15 | 3525 | 8 | 3 | 16 | ×4 |
 | Géant | 35 × 17 | 6183 | 12 | 4 | 32 | ×8 |
 
-Il faut aussi au moins un port de refroidissement et un port de divertor. Les ports de couverture sont facultatifs.
+Il faut aussi au moins un port de divertor. Les ports de couverture sont facultatifs.
 
 | Composant | Rôle |
 |---|---|
-| Paroi de réacteur | Enceinte à vide. Le verre convient aussi |
+| Paroi de réacteur | Enceinte à vide. Toute paroi se raccorde aux pompes et aux tuyaux. Le verre convient aussi, mais sans raccord |
 | Couverture au lithium | Tapisse l'intérieur, sauf le fond |
 | Divertor | Couvre le fond de la chambre |
 | Bobines toroïdales | Entourent l'enceinte et tiennent le plasma |
@@ -47,21 +47,24 @@ Pour l'essayer : des moteurs créatifs à 256 RPM devant les alimentations, le c
 
 ## Produire de la puissance
 
-La chaleur du plasma passe par deux circuits d'eau qui ne se mélangent jamais :
+La chaleur du plasma part avec l'eau des parois. C'est une seule et même eau qui tourne en boucle :
 
-1. **Port de refroidissement** du réacteur : l'eau y entre et en ressort brûlante, sous pression.
-2. **Chaudières** : l'eau brûlante y fait bouillir une autre eau, celle d'une source. Elle en ressort refroidie, et une pompe la renvoie au réacteur.
-3. **Turbines**, posées sur les chaudières : la vapeur fait tourner leur rotor vertical, et la rotation sort par deux côtés. Des turbines alignées partagent le même arbre.
+1. **Parois** du réacteur : une pompe collée à n'importe laquelle en extrait l'eau brûlante.
+2. **Chaudières** : l'eau brûlante s'y change en vapeur.
+3. **Turbines**, posées sur les chaudières : la vapeur fait tourner leur rotor vertical, et la rotation sort par deux côtés. Des turbines alignées partagent le même arbre et se règlent ensemble.
+4. **Collecteurs de vapeur**, posés sur les turbines : ils retransforment la vapeur en eau, qu'une pompe renvoie dans n'importe quelle paroi.
 
-| Pour une turbine à puissance nominale | Quantité |
-|---|---|
-| Eau brûlante | 8 mB par tick (160 mB/s), 10 au maximum |
-| Eau à faire bouillir | le quart de l'eau brûlante |
-| Puissance | 1 million de SU, 1,3 au maximum |
+Une turbine à puissance nominale utilise 8 mB d'eau par tick (160 mB/s) et donne 1 million de SU. Elle monte à 10 mB par tick, soit 1,3 million de SU.
 
-Des chaudières côte à côte n'en font qu'une, jusqu'à 64 : un seul tuyau suffit pour chaque eau. Chacune utilise jusqu'à 10 mB d'eau brûlante par tick. Des turbines en trop se partagent la même chaleur, et la vapeur des chaudières sans turbine se perd. Une pompe mécanique débite 1 mB par tick pour 2 RPM : le géant demande donc plusieurs ports et plusieurs pompes.
+Les parois d'un petit réacteur contiennent 8 000 mB d'eau, et celles d'un géant 64 000. Il suffit de les remplir une fois : ensuite, rien ne se perd tant que chaque turbine a son collecteur. Des chaudières côte à côte n'en font qu'une, jusqu'à 64, et les collecteurs aussi : un seul tuyau suffit de chaque côté. Des turbines en trop se partagent la même vapeur, et celle des chaudières sans turbine est perdue. Une pompe mécanique débite 1 mB par tick pour 2 RPM : le géant demande donc plusieurs pompes.
 
-**Sans assez d'eau**, ou avec trop peu de chaudières, le réacteur surchauffe : l'alarme sonne, puis il s'arrête tout seul en une demi-minute à puissance nominale, sans rien casser. Il faut le laisser refroidir, puis autoriser le redémarrage par un clic droit ou un signal de redstone sur le contrôleur. Relancer un petit réacteur demande environ 280 000 SU : mieux vaut garder une source de secours.
+Une centrale complète, déjà reliée et prête à démarrer, se pose en mode créatif avec cette commande :
+
+```
+/place template createfusion:power_plant
+```
+
+**Si l'eau ne revient pas**, ou si l'eau brûlante n'est pas évacuée, les parois brûlent : l'alarme sonne, puis il s'arrête tout seul en une demi-minute à puissance nominale, sans rien casser. Il faut le laisser refroidir, puis autoriser le redémarrage par un clic droit ou un signal de redstone sur le contrôleur. Relancer un petit réacteur demande environ 280 000 SU : mieux vaut garder une source de secours.
 
 ## Matériaux
 
@@ -91,7 +94,7 @@ Les lingots deviennent des plaques sous la presse. Les parois se font par 64 dan
 
 Un injecteur à 128 RPM consomme 5 mB/s de chaque gaz. Le mixeur surchauffé ne sert qu'au démarrage : il faut environ 300 mB de tritium pour un premier allumage. Ensuite, trois ports de couverture par injecteur en produisent autant que le réacteur en brûle, et chacun au-delà donne un surplus.
 
-Les ports de couverture reçoivent le lithium par entonnoir ou tapis roulant et se vident par tuyau, de n'importe quel côté. L'injecteur et l'électrolyseur se raccordent partout sauf du côté de l'arbre.
+Une pompe peut injecter le deutérium et le tritium dans n'importe quelle paroi, qui les partage entre tous les injecteurs. Les ports de couverture d'un même réacteur partagent leur lithium et leur tritium : on peut remplir l'un et vider l'autre. Ils reçoivent le lithium par entonnoir ou tapis roulant et se vident par tuyau, de n'importe quel côté. L'injecteur et l'électrolyseur se raccordent partout sauf du côté de l'arbre.
 
 ## Entretien et déchets
 
@@ -148,7 +151,7 @@ Il faut un JDK 21.
 - [x] **0.4 Déchets** : usure du revêtement et des parois, activation, recyclage
 - [x] **0.5 Finition** : rendu du plasma, sons, Ponder, JEI
 - [x] **0.6 Grandeur nature** : vrai tore en quatre tailles, aimants, solénoïde, plan de construction, tungstène et acier
-- [x] **0.7 Vapeur** : cendres d'hélium, pompe à vide, refroidissement à l'eau, chaudières et turbines
+- [x] **0.7 Vapeur** : cendres d'hélium, pompe à vide, eau dans les parois, chaudières, turbines et collecteurs de vapeur
 - [ ] **0.8 Froid** : hélium liquide, bobines supraconductrices, cryostat
 - [ ] **1.0** : équilibrage, configuration, tests en multijoueur
 

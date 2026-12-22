@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Tank of boiling water. The ones side by side work as one, and turbines go on top. */
+/** Tank that the hot water of the reactor boils in. The ones side by side work as one, and turbines go on top. */
 public class SteamBoilerBlock extends Block implements IBE<SteamBoilerBlockEntity>, IWrenchable {
     public SteamBoilerBlock(Properties properties) {
         super(properties);

@@ -87,9 +87,10 @@ public class CFRecipes {
         shaped(provider, CFBlocks.STEAM_BOILER, 2, r -> r
                 .pattern("SCS").pattern("CTC").pattern("SCS")
                 .define('S', CFTags.STEEL_SHEETS).define('C', COPPER_SHEET).define('T', AllBlocks.FLUID_TANK));
-        shaped(provider, CFBlocks.COOLING_PORT, 1, r -> r
-                .pattern("CPC").pattern("PFP").pattern("CPC")
-                .define('C', COPPER_SHEET).define('P', AllBlocks.FLUID_PIPE).define('F', CFItems.PORT_FLANGE));
+        shaped(provider, CFBlocks.STEAM_COLLECTOR, 2, r -> r
+                .pattern("SPS").pattern("CTC").pattern("SPS")
+                .define('S', CFTags.STEEL_SHEETS).define('P', AllBlocks.FLUID_PIPE).define('C', COPPER_SHEET)
+                .define('T', AllBlocks.FLUID_TANK));
         shaped(provider, CFBlocks.VACUUM_PUMP, 1, r -> r
                 .pattern("CPC").pattern("UFU").pattern("CSC")
                 .define('C', COPPER_SHEET).define('P', AllItems.PROPELLER).define('U', AllBlocks.MECHANICAL_PUMP)
