@@ -251,6 +251,7 @@
   "createfusion.structure.missing": "Blocs restant à poser : %s",
   "createfusion.structure.pumps": "Pompes à vide : %s sur %s",
   "createfusion.structure.show_plan": "Utilisez une clé pour voir où ils vont",
+  "createfusion.turbine.idle": "À l'arrêt : pas de vapeur venant d'une chaudière en dessous",
   "createfusion.turbine.speed": "Vitesse de rotation",
   "createfusion.turbine.venting": "Pas de collecteur au-dessus : l'eau se perd",
   "createfusion.wire_drawer.sheets": "Plaques de cuivre : %s",

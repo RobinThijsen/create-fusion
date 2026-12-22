@@ -103,6 +103,7 @@ public class CFLang {
         add("collector.amount", "Water to pump back: %s of %s mB");
         add("collector.flow", "Steam collected: %s mB/s");
         add("collector.full", "Full! Steam is lost");
+        add("turbine.idle", "Stopped: no steam from a boiler below");
         add("turbine.venting", "No steam collector on top: water is lost");
         add("reactor.water", "Water in the walls: %s mB");
         add("reactor.overheat", "No water in the walls! Heat: %s%%");

@@ -101,7 +101,9 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        // Create crashes when this returns true without adding anything
+        if (!super.addToGoggleTooltip(tooltip, isPlayerSneaking))
+            CFLang.translate("turbine.idle").style(ChatFormatting.GRAY).forGoggles(tooltip);
         if (isVenting())
             CFLang.translate("turbine.venting").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
         return true;

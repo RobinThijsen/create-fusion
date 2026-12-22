@@ -251,6 +251,7 @@
   "createfusion.structure.missing": "Blocks left to place: %s",
   "createfusion.structure.pumps": "Vacuum pumps: %s of %s",
   "createfusion.structure.show_plan": "Use a wrench to see where they go",
+  "createfusion.turbine.idle": "Stopped: no steam from a boiler below",
   "createfusion.turbine.speed": "Rotation speed",
   "createfusion.turbine.venting": "No steam collector on top: water is lost",
   "createfusion.wire_drawer.sheets": "Copper sheets: %s",
