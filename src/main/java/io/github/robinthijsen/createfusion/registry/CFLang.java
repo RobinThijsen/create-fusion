@@ -87,6 +87,9 @@ public class CFLang {
         REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".hot_water", "Pressurized Hot Water");
 
         add("blanket.lithium", "Lithium dust: %s");
+        add("blanket.in_use", "Dust in use: %s%% left");
+        add("blanket.empty", "Needs lithium dust: by hand, funnel or belt");
+        add("blanket.full", "Full: pump the tritium out");
         add("reactor.exposed", "No lining! Walls worn at %s%%");
         add("divertor.title", "Divertor:");
         add("divertor.wear", "Plate in place worn at %s%%");

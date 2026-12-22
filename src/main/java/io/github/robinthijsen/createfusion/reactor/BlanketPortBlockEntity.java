@@ -131,6 +131,13 @@ public class BlanketPortBlockEntity extends SmartBlockEntity implements IHaveGog
         CFLang.translate("blanket.lithium", lithium.getStackInSlot(0).getCount())
                 .style(ChatFormatting.GRAY)
                 .forGoggles(tooltip);
+        // The dust being used has already left the slot
+        if (dustLeft > 0)
+            CFLang.translate("blanket.in_use", dustLeft * 100 / TRITIUM_PER_DUST).style(ChatFormatting.GREEN).forGoggles(tooltip, 1);
+        else if (lithium.getStackInSlot(0).isEmpty())
+            CFLang.translate("blanket.empty").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+        if (tanks.output(0).getSpace() == 0)
+            CFLang.translate("blanket.full").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
         containedFluidTooltip(tooltip, isPlayerSneaking, tanks);
         return true;
     }
