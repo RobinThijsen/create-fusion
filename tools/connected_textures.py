@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BLOCKS = ROOT / "src/main/resources/assets/createfusion/textures/block"
 FILLS = ROOT / "tools/fills"
 # Width of the frame, in sixteenths of a block
-FRAMES = {"reactor_wall": 2, "breeding_blanket": 3, "divertor": 3, "toroidal_coil": 3, "poloidal_coil": 3, "solenoid": 3,
+FRAMES = {"reactor_wall": 2, "steam_boiler": 2, "breeding_blanket": 3, "divertor": 3, "toroidal_coil": 3, "poloidal_coil": 3, "solenoid": 3,
           "toroidal_coil_end": 3, "poloidal_coil_end": 3, "solenoid_end": 3}
 COILS = ("toroidal_coil", "poloidal_coil", "solenoid")
 

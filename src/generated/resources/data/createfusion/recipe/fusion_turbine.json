@@ -5,20 +5,23 @@
     "B": {
       "tag": "c:plates/brass"
     },
-    "F": {
-      "item": "createfusion:port_flange"
+    "G": {
+      "item": "create:large_cogwheel"
     },
     "P": {
       "item": "create:propeller"
     },
     "S": {
       "item": "create:shaft"
+    },
+    "T": {
+      "tag": "c:plates/steel"
     }
   },
   "pattern": [
-    "BPB",
-    "BFB",
-    "BSB"
+    "BSB",
+    "SGS",
+    "TPT"
   ],
   "result": {
     "count": 1,

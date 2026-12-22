@@ -7,7 +7,7 @@ public class CFConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.IntValue NOMINAL_POWER = BUILDER
-            .comment("Stress capacity, in SU, of the smallest reactor at its nominal power. The others give 2, 4 and 8 times as much. Shared between the turbines.")
+            .comment("Stress capacity, in SU, that the smallest reactor gives at its nominal power through four turbines. The others give 2, 4 and 8 times as much, with as many more turbines.")
             .defineInRange("nominalPower", 4_194_304, 0, 268_435_456);
 
     public static final ModConfigSpec.IntValue DISRUPTION_DAMAGE = BUILDER

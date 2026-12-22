@@ -24,6 +24,17 @@ public class CFConnectedTextures {
         return new CoilBehaviour(name);
     }
 
+    /** Only the sides: the top and the bottom have no frame. */
+    public static ConnectedTextureBehaviour sides(String name) {
+        CTSpriteShiftEntry shift = shift(name);
+        return new ConnectedTextureBehaviour.Base() {
+            @Override
+            public CTSpriteShiftEntry getShift(BlockState state, Direction side, TextureAtlasSprite sprite) {
+                return side.getAxis().isVertical() ? null : shift;
+            }
+        };
+    }
+
     private static CTSpriteShiftEntry shift(String name) {
         return CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL, CreateFusion.id("block/" + name),
                 CreateFusion.id("block/" + name + "_connected"));

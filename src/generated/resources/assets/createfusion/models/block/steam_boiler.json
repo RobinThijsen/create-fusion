@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "createfusion:block/reactor_port_side",
+    "side": "createfusion:block/steam_boiler",
+    "top": "createfusion:block/steam_boiler_top"
+  }
+}

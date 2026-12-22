@@ -17,7 +17,7 @@ public enum TokamakSize implements INamedIconOptions {
     public final TokamakShape shape;
     /** Coil supplies needed to hold the plasma at full confinement. */
     public final int coilSupplies;
-    /** Heaters, and injectors, that do here what a single one does in the smallest reactor. */
+    /** Heaters, injectors and vacuum pumps that do here what a single one does in the smallest reactor. */
     public final int machines;
     /** Nominal power, compared to the smallest reactor. */
     public final int power;

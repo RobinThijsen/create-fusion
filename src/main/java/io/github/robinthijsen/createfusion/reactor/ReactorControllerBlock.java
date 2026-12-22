@@ -45,7 +45,10 @@ public class ReactorControllerBlock extends Block implements IBE<ReactorControll
         if (player.getMainHandItem().is(Tags.Items.TOOLS_WRENCH))
             return InteractionResult.PASS;
         if (!level.isClientSide)
-            withBlockEntityDo(level, pos, controller -> player.displayClientMessage(controller.describe(), true));
+            withBlockEntityDo(level, pos, controller -> {
+                controller.restart();
+                player.displayClientMessage(controller.describe(), true);
+            });
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

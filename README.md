@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.6.1.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.7.0.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -19,14 +19,14 @@ En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaq
 4. Placer les **machines** sur la ceinture, à la place de parois : au plus un bloc au-dessus ou en dessous du contrôleur, l'arbre tourné vers l'extérieur.
 5. Ouvrir des **hublots** : clic droit avec la clé sur une paroi.
 
-| Taille | Dimensions | Blocs | Alimentations | Chauffages et injecteurs | Puissance |
-|---|---|---|---|---|---|
-| Petit | 19 × 11 | 1401 | 4 | 1 de chaque | ×1 (4,2 millions de SU) |
-| Compact | 23 × 13 | 2151 | 6 | 2 | ×2 |
-| Standard | 29 × 15 | 3525 | 8 | 3 | ×4 |
-| Géant | 35 × 17 | 6183 | 12 | 4 | ×8 |
+| Taille | Dimensions | Blocs | Alimentations | Chauffages, injecteurs et pompes à vide | Turbines nourries | Puissance |
+|---|---|---|---|---|---|---|
+| Petit | 19 × 11 | 1401 | 4 | 1 de chaque | 4 | ×1 (4,2 millions de SU) |
+| Compact | 23 × 13 | 2151 | 6 | 2 | 8 | ×2 |
+| Standard | 29 × 15 | 3525 | 8 | 3 | 16 | ×4 |
+| Géant | 35 × 17 | 6183 | 12 | 4 | 32 | ×8 |
 
-Il faut aussi au moins une turbine. Les ports de couverture et de divertor sont facultatifs.
+Il faut aussi au moins un port de refroidissement et un port de divertor. Les ports de couverture sont facultatifs.
 
 | Composant | Rôle |
 |---|---|
@@ -43,7 +43,25 @@ En mode créatif, cette commande pose un réacteur complet (`tokamak_small`, `to
 /place template createfusion:tokamak_small
 ```
 
-Pour l'essayer : des moteurs créatifs à 256 RPM devant les alimentations et le chauffage, à 128 RPM devant l'injecteur, puis du deutérium et du tritium dans l'injecteur. Le plasma s'allume environ une minute après.
+Pour l'essayer : des moteurs créatifs à 256 RPM devant les alimentations, le chauffage et la pompe à vide, à 128 RPM devant l'injecteur, puis du deutérium et du tritium dans l'injecteur. Le plasma s'allume environ une minute après. Il lui faut ensuite de l'eau : voir ci-dessous.
+
+## Produire de la puissance
+
+La chaleur du plasma passe par deux circuits d'eau qui ne se mélangent jamais :
+
+1. **Port de refroidissement** du réacteur : l'eau y entre et en ressort brûlante, sous pression.
+2. **Chaudières** : l'eau brûlante y fait bouillir une autre eau, celle d'une source. Elle en ressort refroidie, et une pompe la renvoie au réacteur.
+3. **Turbines**, posées sur les chaudières : la vapeur fait tourner leur rotor vertical, et la rotation sort par deux côtés. Des turbines alignées partagent le même arbre.
+
+| Pour une turbine à puissance nominale | Quantité |
+|---|---|
+| Eau brûlante | 8 mB par tick (160 mB/s), 10 au maximum |
+| Eau à faire bouillir | le quart de l'eau brûlante |
+| Puissance | 1 million de SU, 1,3 au maximum |
+
+Des chaudières côte à côte n'en font qu'une, jusqu'à 64 : un seul tuyau suffit pour chaque eau. Chacune utilise jusqu'à 10 mB d'eau brûlante par tick. Des turbines en trop se partagent la même chaleur, et la vapeur des chaudières sans turbine se perd. Une pompe mécanique débite 1 mB par tick pour 2 RPM : le géant demande donc plusieurs ports et plusieurs pompes.
+
+**Sans assez d'eau**, ou avec trop peu de chaudières, le réacteur surchauffe : l'alarme sonne, puis il s'arrête tout seul en une demi-minute à puissance nominale, sans rien casser. Il faut le laisser refroidir, puis autoriser le redémarrage par un clic droit ou un signal de redstone sur le contrôleur. Relancer un petit réacteur demande environ 280 000 SU : mieux vaut garder une source de secours.
 
 ## Matériaux
 
@@ -91,18 +109,23 @@ Sans port de divertor ou sans plaque, ce sont les parois qui s'usent. Toutes les
 
 Un comparateur sur le port de divertor lit les plaques en réserve. Transporter un objet activé sur soi donne faim et affaiblit, sans tuer.
 
+### Hélium
+
+La fusion laisse de l'hélium, qui étouffe le plasma. Les **pompes à vide** font d'abord le vide dans la chambre (20 secondes à 256 RPM), puis retirent cet hélium tant qu'elles tournent. Sans elles, le plasma s'éteint en 2 à 3 minutes. L'hélium sort par les ports de divertor, où des tuyaux peuvent le récupérer. Ce qui déborde part dans l'air. Il servira à refroidir les aimants en 0.8.
+
 ### Conduite
 
 | Réglage | Effet |
 |---|---|
 | Vitesse des alimentations de bobines | Confinement. En dessous de 70 %, le plasma ne tient pas |
 | Vitesse de l'injecteur | Densité, donc puissance. Avec le nombre prévu d'injecteurs et les alimentations à fond, la plage stable va d'environ 80 à 160 RPM |
-| Redstone sur le contrôleur | Arrêt sans danger |
+| Vitesse des pompes à vide | Hélium retiré. Le quart de la vitesse suffit une fois le plasma allumé |
+| Redstone sur le contrôleur | Arrêt sans danger, et réarmement après une surchauffe |
 | Comparateur sur le contrôleur | Pression, 15 étant la limite |
 
 Trop peu de combustible, et le plasma s'éteint doucement. Au-delà de 100 % de pression, il devient instable puis s'effondre : le réacteur s'arrête et perd 3 blocs de paroi (jusqu'à 4 fois plus pour les grands), sans autre dégât.
 
-Les turbines se partagent la puissance. Sa valeur, les dégâts, la durée des plaques, le refroidissement et les radiations se règlent dans `createfusion-server.toml`.
+La puissance, les dégâts, la durée des plaques, le refroidissement et les radiations se règlent dans `createfusion-server.toml`.
 
 ## Développement
 
@@ -125,7 +148,7 @@ Il faut un JDK 21.
 - [x] **0.4 Déchets** : usure du revêtement et des parois, activation, recyclage
 - [x] **0.5 Finition** : rendu du plasma, sons, Ponder, JEI
 - [x] **0.6 Grandeur nature** : vrai tore en quatre tailles, aimants, solénoïde, plan de construction, tungstène et acier
-- [ ] **0.7 Divertor** : cendres d'hélium, refroidissement à l'eau, vapeur, pompe à vide
+- [x] **0.7 Vapeur** : cendres d'hélium, pompe à vide, refroidissement à l'eau, chaudières et turbines
 - [ ] **0.8 Froid** : hélium liquide, bobines supraconductrices, cryostat
 - [ ] **1.0** : équilibrage, configuration, tests en multijoueur
 

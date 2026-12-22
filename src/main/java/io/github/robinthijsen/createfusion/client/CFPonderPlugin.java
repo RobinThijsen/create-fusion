@@ -35,14 +35,15 @@ public class CFPonderPlugin implements PonderPlugin {
         scenes.forComponents(CFBlocks.REACTOR_CONTROLLER)
                 .addStoryBoard("tokamak", CFPonderScenes::parts, FUSION)
                 .addStoryBoard("tokamak", CFPonderScenes::building, FUSION)
-                .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION);
+                .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION)
+                .addStoryBoard("steam", CFPonderScenes::steam, FUSION);
         component(scenes, CFBlocks.REACTOR_WALL, CFPonderScenes::vessel);
         component(scenes, CFBlocks.BREEDING_BLANKET, CFPonderScenes::blanket);
         component(scenes, CFBlocks.DIVERTOR, CFPonderScenes::divertor);
         component(scenes, CFBlocks.TOROIDAL_COIL, CFPonderScenes::toroidalCoils);
         component(scenes, CFBlocks.POLOIDAL_COIL, CFPonderScenes::poloidalCoils);
         component(scenes, CFBlocks.SOLENOID, CFPonderScenes::solenoid);
-        scenes.forComponents(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.FUSION_TURBINE)
+        scenes.forComponents(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.VACUUM_PUMP)
                 .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION)
                 .addStoryBoard("tokamak", CFPonderScenes::building, FUSION);
         scenes.forComponents(CFBlocks.BLANKET_PORT).addStoryBoard("tokamak", CFPonderScenes::blanket, FUSION);
@@ -51,6 +52,9 @@ public class CFPonderPlugin implements PonderPlugin {
                 .addStoryBoard("fuel", CFPonderScenes::fuel, FUSION);
         scenes.forComponents(CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK, CFBlocks.ACTIVATED_REACTOR_WALL)
                 .addStoryBoard("maintenance", CFPonderScenes::maintenance, FUSION);
+        scenes.forComponents(CFBlocks.COOLING_PORT, CFBlocks.STEAM_BOILER, CFBlocks.FUSION_TURBINE)
+                .addStoryBoard("steam", CFPonderScenes::steam, FUSION)
+                .addStoryBoard("tokamak", CFPonderScenes::operation, FUSION);
         scenes.forComponents(CFBlocks.WIRE_DRAWER).addStoryBoard("wire", CFPonderScenes::wire, FUSION);
     }
 
@@ -74,7 +78,8 @@ public class CFPonderPlugin implements PonderPlugin {
         PonderTagRegistrationHelper<RegistryEntry<?, ?>> tags = helper.withKeyFunction(RegistryEntry::getId);
         tags.addToTag(FUSION)
                 .add(CFBlocks.REACTOR_CONTROLLER).add(CFBlocks.REACTOR_WALL).add(CFBlocks.MAGNETIC_COIL)
-                .add(CFBlocks.PLASMA_HEATER).add(CFBlocks.FUEL_INJECTOR).add(CFBlocks.FUSION_TURBINE)
+                .add(CFBlocks.PLASMA_HEATER).add(CFBlocks.FUEL_INJECTOR).add(CFBlocks.VACUUM_PUMP)
+                .add(CFBlocks.COOLING_PORT).add(CFBlocks.STEAM_BOILER).add(CFBlocks.FUSION_TURBINE)
                 .add(CFBlocks.TOROIDAL_COIL).add(CFBlocks.POLOIDAL_COIL).add(CFBlocks.SOLENOID)
                 .add(CFBlocks.BLANKET_PORT).add(CFBlocks.DIVERTOR_PORT).add(CFBlocks.WIRE_DRAWER)
                 .add(CFBlocks.ELECTROLYZER).add(CFBlocks.BREEDING_BLANKET)

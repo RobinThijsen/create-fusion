@@ -81,8 +81,18 @@ public class CFRecipes {
                 .define('C', COPPER_SHEET).define('U', AllBlocks.MECHANICAL_PUMP).define('P', AllBlocks.FLUID_PIPE)
                 .define('F', CFItems.PORT_FLANGE).define('S', AllBlocks.SHAFT));
         shaped(provider, CFBlocks.FUSION_TURBINE, 1, r -> r
-                .pattern("BPB").pattern("BFB").pattern("BSB")
-                .define('B', BRASS_SHEET).define('P', AllItems.PROPELLER)
+                .pattern("BSB").pattern("SGS").pattern("TPT")
+                .define('B', BRASS_SHEET).define('S', AllBlocks.SHAFT).define('G', AllBlocks.LARGE_COGWHEEL)
+                .define('T', CFTags.STEEL_SHEETS).define('P', AllItems.PROPELLER));
+        shaped(provider, CFBlocks.STEAM_BOILER, 2, r -> r
+                .pattern("SCS").pattern("CTC").pattern("SCS")
+                .define('S', CFTags.STEEL_SHEETS).define('C', COPPER_SHEET).define('T', AllBlocks.FLUID_TANK));
+        shaped(provider, CFBlocks.COOLING_PORT, 1, r -> r
+                .pattern("CPC").pattern("PFP").pattern("CPC")
+                .define('C', COPPER_SHEET).define('P', AllBlocks.FLUID_PIPE).define('F', CFItems.PORT_FLANGE));
+        shaped(provider, CFBlocks.VACUUM_PUMP, 1, r -> r
+                .pattern("CPC").pattern("UFU").pattern("CSC")
+                .define('C', COPPER_SHEET).define('P', AllItems.PROPELLER).define('U', AllBlocks.MECHANICAL_PUMP)
                 .define('F', CFItems.PORT_FLANGE).define('S', AllBlocks.SHAFT));
         shaped(provider, CFBlocks.BLANKET_PORT, 1, r -> r
                 .pattern("CHC").pattern("PFP").pattern("CBC")

@@ -6,7 +6,7 @@ import com.simibubi.create.content.fluids.VirtualFluid;
 
 import net.minecraft.world.item.Item;
 
-/** Fluid that only exists in tanks and pipes but, unlike Create's virtual fluids, has a bucket. */
+/** Fluid that only exists in tanks and pipes but, unlike Create's virtual fluids, can have a bucket. */
 public class StoredFluid extends VirtualFluid {
     private final Supplier<? extends Item> bucket;
 

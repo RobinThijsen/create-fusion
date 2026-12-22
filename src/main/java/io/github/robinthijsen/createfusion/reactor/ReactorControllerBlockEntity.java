@@ -26,6 +26,7 @@ import io.github.robinthijsen.createfusion.reactor.TokamakShape.Part;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import io.github.robinthijsen.createfusion.registry.CFSounds;
+import io.github.robinthijsen.createfusion.steam.SteamBoilerBlockEntity;
 import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.createmod.catnip.lang.LangBuilder;
@@ -55,15 +56,29 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private static final int ALARM_INTERVAL = 25;
     /** Seconds for the coil supplies to charge the solenoid, at full speed. */
     private static final double CHARGE_TIME = 20;
+    /** Seconds for the vacuum pumps to empty the chamber, at full speed, and for air to get back in without them. */
+    private static final double PUMPING_TIME = 20;
+    private static final double VACUUM_LEAK_TIME = 120;
+    /** mB of water heated per tick at the nominal power of the smallest reactor. */
+    public static final int HOT_WATER_RATE = 32;
+    /** Seconds without water, at nominal power, before the reactor stops by itself. */
+    private static final double OVERHEATING_TIME = 30;
+    private static final double COOLDOWN_TIME = 20;
+    private static final double OVERHEATING_ALARM = 0.1;
+    /** mB of helium for a chamber full of ash. A machine at nominal power gives about 2 mB per second. */
+    private static final int HELIUM = 500;
 
     public enum Status {
         INCOMPLETE(ChatFormatting.RED),
+        PUMPING(ChatFormatting.AQUA),
         CHARGING(ChatFormatting.AQUA),
         UNLOADED(ChatFormatting.GRAY),
         IDLE(ChatFormatting.GRAY),
         HEATING(ChatFormatting.GOLD),
         BURNING(ChatFormatting.GREEN),
         UNSTABLE(ChatFormatting.RED),
+        OVERHEATING(ChatFormatting.RED),
+        TRIPPED(ChatFormatting.RED),
         SHUTDOWN(ChatFormatting.YELLOW);
 
         private final ChatFormatting color;
@@ -87,7 +102,16 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private Status status = Status.INCOMPLETE;
     private @Nullable Component problem;
     private Map<Part, Integer> missing = Map.of();
-    private int suppliedPower;
+    /** Air taken out of the chamber, 0 to 1. The plasma needs all of it gone. */
+    private double vacuum;
+    /** Heat that the water did not take away, 0 to 1. At 1, the reactor stops. */
+    private double overheat;
+    /** Stopped by overheating, until someone starts it again. */
+    private boolean tripped;
+    /** mB of water heated per second. */
+    private int hotWater;
+    private double hotWaterLeft;
+    private double heliumLeft;
     /** Whether the plasma is wearing out the walls, for lack of lining. */
     private boolean exposed;
     /** Wear of the walls, 0 to 1. At 1, one of them is ruined. */
@@ -165,17 +189,24 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             scan(center);
         if (!structure.isComplete()) {
             plasma.reset();
-            suppliedPower = 0;
             exposed = false;
             charge = 0;
+            vacuum = 0;
+            overheat = 0;
+            tripped = false;
+            hotWater = 0;
             lit = false;
             return Status.INCOMPLETE;
         }
 
-        boolean shutdown = level.hasNeighborSignal(worldPosition);
+        boolean signal = level.hasNeighborSignal(worldPosition);
+        if (signal)
+            restart();
+        boolean shutdown = signal || tripped;
         TokamakSize size = getSize();
         double coils = Math.min(1, drive(structure.coilSupplies()) / size.coilSupplies);
-        boolean ready = chargeSolenoid(shutdown ? 0 : coils);
+        double pumping = Math.min(1, drive(structure.vacuumPumps()) / size.machines);
+        boolean ready = chargeSolenoid(shutdown ? 0 : coils) & makeVacuum(pumping);
         double heating = shutdown || !ready ? 0 : drive(structure.heaters()) / size.machines;
         double injected = 0;
         if (!shutdown && ready && plasma.density() < PlasmaModel.MAX_DENSITY) {
@@ -185,15 +216,11 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             }
         }
 
-        boolean collapsed = plasma.step(TICK, heating, coils, injected, shutdown);
+        boolean collapsed = plasma.step(TICK, heating, coils, injected, pumping, shutdown);
         setChanged();
 
-        double power = plasma.output() * size.power * CFConfig.NOMINAL_POWER.get();
-        suppliedPower = (int) power;
-        for (BlockPos pos : structure.turbines()) {
-            if (level.getBlockEntity(pos) instanceof FusionTurbineBlockEntity turbine)
-                turbine.supply(power / structure.turbines().size());
-        }
+        cool();
+        collectHelium();
 
         for (BlockPos pos : structure.blanketPorts()) {
             if (level.getBlockEntity(pos) instanceof BlanketPortBlockEntity blanket)
@@ -207,13 +234,19 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
 
         if (plasma.pressure() > 1)
             return Status.UNSTABLE;
+        if (tripped)
+            return Status.TRIPPED;
+        if (overheat > OVERHEATING_ALARM)
+            return Status.OVERHEATING;
         if (shutdown)
             return Status.SHUTDOWN;
         if (plasma.fusionPower() > 0.05)
             return Status.BURNING;
         if (plasma.temperature() > 1)
             return Status.HEATING;
-        return !ready && coils > 0 ? Status.CHARGING : Status.IDLE;
+        if (vacuum < 1 && pumping > 0)
+            return Status.PUMPING;
+        return charge < 1 && coils > 0 ? Status.CHARGING : Status.IDLE;
     }
 
     /**
@@ -232,6 +265,56 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         }
         charge = Math.min(1, charge + coils * TICK / CHARGE_TIME);
         return charge >= 1;
+    }
+
+    /** @return whether the chamber is empty enough for a plasma */
+    private boolean makeVacuum(double pumping) {
+        if (plasma.temperature() > 1)
+            return true;
+        vacuum = Mth.clamp(vacuum + TICK * (pumping > 0 ? pumping / PUMPING_TIME : -1 / VACUUM_LEAK_TIME), 0, 1);
+        return vacuum >= 1;
+    }
+
+    /** Gives the heat to the water of the cooling ports. Without enough of it, the reactor ends up stopping. */
+    private void cool() {
+        double wanted = plasma.output() * getSize().power * HOT_WATER_RATE + hotWaterLeft;
+        int amount = (int) wanted;
+        hotWaterLeft = wanted - amount;
+        List<CoolingPortBlockEntity> ports = new ArrayList<>();
+        for (BlockPos pos : structure.coolingPorts()) {
+            if (level.getBlockEntity(pos) instanceof CoolingPortBlockEntity port)
+                ports.add(port);
+        }
+        int left = amount;
+        for (int i = 0; i < ports.size(); i++)
+            left -= ports.get(i).heat(Mth.positiveCeilDiv(left, ports.size() - i));
+        // Some may have more to spare
+        for (CoolingPortBlockEntity port : ports)
+            left -= port.heat(left);
+        hotWater = (amount - left) * 20;
+
+        double uncooled = amount == 0 || tripped ? 0 : (double) left / amount;
+        overheat = Mth.clamp(overheat + TICK * (uncooled > 0.02 ? uncooled * plasma.output() / OVERHEATING_TIME
+                : -1 / COOLDOWN_TIME), 0, 1);
+        if (overheat >= 1)
+            tripped = true;
+    }
+
+    /** The pumps push the helium through the divertor ports. What does not fit is let out in the air. */
+    private void collectHelium() {
+        heliumLeft += plasma.extractedAsh() * HELIUM * getSize().machines;
+        int amount = (int) heliumLeft;
+        heliumLeft -= amount;
+        for (BlockPos pos : structure.divertorPorts()) {
+            if (amount > 0 && level.getBlockEntity(pos) instanceof DivertorPortBlockEntity divertor)
+                amount -= divertor.collect(amount);
+        }
+    }
+
+    /** Lets a reactor that stopped by itself start again. It has to cool down first. */
+    void restart() {
+        if (tripped && overheat == 0 && plasma.temperature() < 1)
+            tripped = false;
     }
 
     private void scan(BlockPos center) {
@@ -302,7 +385,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private void playSounds(Status previous) {
         if (previous == Status.HEATING && status == Status.BURNING)
             level.playSound(null, center(), CFSounds.IGNITION.get(), SoundSource.BLOCKS, 2, 1);
-        if (status != Status.UNSTABLE) {
+        if (status != Status.UNSTABLE && status != Status.OVERHEATING) {
             ticksToAlarm = 0;
         } else if (--ticksToAlarm <= 0) {
             ticksToAlarm = ALARM_INTERVAL;
@@ -338,6 +421,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
 
     /** One-line summary for players without goggles. */
     Component describe() {
+        if (status == Status.TRIPPED)
+            return CFLang.translate(tripped ? "reactor.cooling_down" : "reactor.restarted").component();
         return status == Status.INCOMPLETE && problem != null ? problem : status.text().component();
     }
 
@@ -364,10 +449,15 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         }
 
         double pressure = plasma.pressure();
-        if (!lit)
+        if (status == Status.TRIPPED)
+            CFLang.translate("reactor.restart").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+        if (!lit) {
+            gauge(tooltip, "vacuum", percent(vacuum), ChatFormatting.AQUA);
             gauge(tooltip, "charge", percent(charge), ChatFormatting.AQUA);
+        }
         gauge(tooltip, "temperature", (int) plasma.temperature(), ChatFormatting.GRAY);
         gauge(tooltip, "density", percent(plasma.density()), ChatFormatting.GRAY);
+        gauge(tooltip, "ash", percent(plasma.ash()), plasma.ash() > 0.12 ? ChatFormatting.GOLD : ChatFormatting.GRAY);
         gauge(tooltip, "confinement", percent(plasma.confinement()), ChatFormatting.GRAY);
         gauge(tooltip, "pressure", percent(pressure),
                 pressure > 1 ? ChatFormatting.RED : pressure > 0.85 ? ChatFormatting.GOLD : ChatFormatting.GRAY);
@@ -375,7 +465,11 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             gauge(tooltip, "instability", percent(plasma.instability()), ChatFormatting.RED);
         if (exposed)
             gauge(tooltip, "exposed", percent(erosion), ChatFormatting.GOLD);
-        gauge(tooltip, "power", String.format("%,d", suppliedPower), ChatFormatting.AQUA);
+        if (overheat > 0)
+            gauge(tooltip, "overheat", percent(overheat), ChatFormatting.RED);
+        double turbines = plasma.output() * getSize().power * HOT_WATER_RATE / SteamBoilerBlockEntity.NOMINAL_RATE;
+        gauge(tooltip, "hot_water", String.format("%,d", hotWater), ChatFormatting.AQUA);
+        gauge(tooltip, "turbines", String.format("%.1f", turbines), ChatFormatting.AQUA);
         return true;
     }
 
@@ -412,7 +506,11 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.putString("Status", status.name());
-        tag.putInt("SuppliedPower", suppliedPower);
+        tag.putDouble("Vacuum", vacuum);
+        tag.putDouble("Overheat", overheat);
+        tag.putBoolean("Tripped", tripped);
+        tag.putInt("HotWater", hotWater);
+        tag.putDouble("Ash", plasma.ash);
         tag.putBoolean("PlanShown", planShown);
         tag.putDouble("Charge", charge);
         tag.putBoolean("Lit", lit);
@@ -440,7 +538,11 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             if (candidate.name().equals(tag.getString("Status")))
                 status = candidate;
         }
-        suppliedPower = tag.getInt("SuppliedPower");
+        vacuum = tag.getDouble("Vacuum");
+        overheat = tag.getDouble("Overheat");
+        tripped = tag.getBoolean("Tripped");
+        hotWater = tag.getInt("HotWater");
+        plasma.ash = tag.getDouble("Ash");
         planShown = tag.getBoolean("PlanShown");
         charge = tag.getDouble("Charge");
         lit = tag.getBoolean("Lit");

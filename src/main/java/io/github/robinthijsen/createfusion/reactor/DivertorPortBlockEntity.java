@@ -6,7 +6,10 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
+import io.github.robinthijsen.createfusion.fuel.MachineTanks;
+import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -44,6 +47,10 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
     };
+
+    /** Ash of the plasma, on its way out. */
+    public final MachineTanks helium = new MachineTanks(4000, this::onHeliumChanged, List.of(), List.of(CFFluids.HELIUM::getSource));
+    private boolean unsynced;
 
     /** Whether a plate is in place, on top of those in stock. */
     private boolean lined;
@@ -86,11 +93,23 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
         return true;
     }
 
+    private void onHeliumChanged() {
+        setChanged();
+        unsynced = true;
+    }
+
+    /** @return mB of helium that fit */
+    int collect(int amount) {
+        return helium.output(0).fill(CFFluids.stack(CFFluids.HELIUM, amount), FluidAction.EXECUTE);
+    }
+
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (lined && !level.isClientSide)
+        if ((lined || unsynced) && !level.isClientSide) {
+            unsynced = false;
             sendData();
+        }
     }
 
     /** Plates left, 0 to 15. Meant to warn before the walls are exposed. */
@@ -126,12 +145,14 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
                 .style(stock == 0 ? ChatFormatting.RED : ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CFLang.translate("divertor.waste", items.getStackInSlot(WASTE).getCount())
                 .style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+        containedFluidTooltip(tooltip, isPlayerSneaking, helium);
         return true;
     }
 
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         tag.put("Items", items.serializeNBT(registries));
+        tag.put("Helium", helium.write(registries));
         tag.putBoolean("Lined", lined);
         tag.putDouble("Wear", wear);
         super.write(tag, registries, clientPacket);
@@ -140,6 +161,7 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         items.deserializeNBT(registries, tag.getCompound("Items"));
+        helium.read(registries, tag, "Helium");
         lined = tag.getBoolean("Lined");
         wear = tag.getDouble("Wear");
         super.read(tag, registries, clientPacket);

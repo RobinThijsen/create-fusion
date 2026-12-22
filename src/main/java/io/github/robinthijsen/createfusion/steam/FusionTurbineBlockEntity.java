@@ -1,4 +1,4 @@
-package io.github.robinthijsen.createfusion.reactor;
+package io.github.robinthijsen.createfusion.steam;
 
 import java.util.List;
 
@@ -19,16 +19,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Generator whose stress capacity is set by the reactor. The player picks the speed: the total capacity stays
+ * Generator whose stress capacity is set by the boiler below. The player picks the speed: the total capacity stays
  * the same, whatever the speed.
  */
 public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
     private static final int DEFAULT_SPEED = 64;
     private static final int MAX_SPEED = 256;
-    /** Power is rounded to this many SU, so that the network is not updated for nothing. */
+    /** Power is rounded to this many SU, and small changes ignored, so that the network is not updated for nothing. */
     private static final int POWER_STEP = 1024;
     private static final int UPDATE_INTERVAL = 20;
-    /** Ticks without news from the controller before the turbine stops. */
+    /** Ticks without news from the boiler before the turbine stops. */
     private static final int TIMEOUT = 40;
 
     private ScrollValueBehaviour targetSpeed;
@@ -68,11 +68,11 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
             applyPower(0);
     }
 
-    /** Called every tick by the controller, with the SU this turbine can provide. */
+    /** Called every tick by the boiler, with the SU this turbine can provide. */
     public void supply(double su) {
         ticksSincePowered = 0;
         int rounded = (int) (su / POWER_STEP) * POWER_STEP;
-        if (rounded != power && ticksSinceUpdate >= UPDATE_INTERVAL)
+        if ((Math.abs(rounded - power) > power / 50 || rounded == 0 && power != 0) && ticksSinceUpdate >= UPDATE_INTERVAL)
             applyPower(rounded);
     }
 
@@ -91,7 +91,7 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
     public float getGeneratedSpeed() {
         if (power == 0 || !(getBlockState().getBlock() instanceof FusionTurbineBlock))
             return 0;
-        return convertToDirection(targetSpeed.getValue(), getBlockState().getValue(FusionTurbineBlock.FACING));
+        return targetSpeed.getValue();
     }
 
     @Override
@@ -113,16 +113,16 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity {
         super.read(tag, registries, clientPacket);
     }
 
-    /** Speed setting on the front, above the shaft: the other sides are usually hidden by the reactor. */
+    /** Speed setting on the top, the only side that neighbors never hide. */
     private static class SpeedBox extends ValueBoxTransform.Sided {
         @Override
         protected Vec3 getSouthLocation() {
-            return VecHelper.voxelSpace(8, 13.5, 16);
+            return VecHelper.voxelSpace(8, 8, 16);
         }
 
         @Override
         protected boolean isSideActive(BlockState state, Direction direction) {
-            return direction == state.getValue(FusionTurbineBlock.FACING);
+            return direction == Direction.UP;
         }
     }
 }

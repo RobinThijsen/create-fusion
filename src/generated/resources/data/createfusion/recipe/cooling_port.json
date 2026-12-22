@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "F": {
+      "item": "createfusion:port_flange"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    }
+  },
+  "pattern": [
+    "CPC",
+    "PFP",
+    "CPC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:cooling_port"
+  }
+}

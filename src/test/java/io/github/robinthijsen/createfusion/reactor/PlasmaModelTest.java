@@ -11,12 +11,13 @@ class PlasmaModelTest {
     /** Density per second injected at 128 RPM. */
     private static final double NORMAL_FEED = 0.05;
 
+    private double pumping = 1;
     private final PlasmaModel plasma = new PlasmaModel();
 
     /** @return whether the plasma collapsed */
     private boolean run(double seconds, double heating, double coils, double feed, boolean shutdown) {
         for (double t = 0; t < seconds; t += DT) {
-            if (plasma.step(DT, heating, coils, feed * DT, shutdown))
+            if (plasma.step(DT, heating, coils, feed * DT, pumping, shutdown))
                 return true;
         }
         return false;
@@ -84,7 +85,27 @@ class PlasmaModelTest {
     @Test
     void shutdownIsSafe() {
         ignite();
-        assertFalse(run(60, 0, 1, 0, true));
+        assertFalse(run(15, 0, 1, 0, true));
+        assertEquals(0, plasma.temperature());
+        assertFalse(run(45, 0, 1, 0, true));
         assertEquals(0, plasma.output());
+    }
+
+    @Test
+    void ashSmothersThePlasmaWithoutPumps() {
+        ignite();
+        pumping = 0;
+        assertFalse(run(30, 0, 1, NORMAL_FEED, false));
+        assertTrue(plasma.fusionPower() > 0.6, "too fast: " + plasma.fusionPower());
+        assertFalse(run(270, 0, 1, NORMAL_FEED, false));
+        assertEquals(0, plasma.output(), 0.01);
+    }
+
+    @Test
+    void slowPumpsAreNotMuchWorse() {
+        ignite();
+        pumping = 0.25;
+        assertFalse(run(600, 0, 1, NORMAL_FEED, false));
+        assertTrue(plasma.fusionPower() > 0.8);
     }
 }

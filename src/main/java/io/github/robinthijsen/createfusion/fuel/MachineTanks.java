@@ -23,15 +23,22 @@ public class MachineTanks implements IFluidHandler {
     private final List<FluidTank> inputs;
     private final List<FluidTank> outputs;
     private final List<FluidTank> all;
+    private final int capacity;
 
     public MachineTanks(Runnable onChange, List<Supplier<? extends Fluid>> inputs, List<Supplier<? extends Fluid>> outputs) {
+        this(CAPACITY, onChange, inputs, outputs);
+    }
+
+    public MachineTanks(int capacity, Runnable onChange, List<Supplier<? extends Fluid>> inputs,
+                        List<Supplier<? extends Fluid>> outputs) {
+        this.capacity = capacity;
         this.inputs = inputs.stream().map(fluid -> tank(fluid, onChange)).toList();
         this.outputs = outputs.stream().map(fluid -> tank(fluid, onChange)).toList();
         this.all = Stream.concat(this.inputs.stream(), this.outputs.stream()).toList();
     }
 
-    private static FluidTank tank(Supplier<? extends Fluid> fluid, Runnable onChange) {
-        return new FluidTank(CAPACITY, stack -> stack.is(fluid.get())) {
+    private FluidTank tank(Supplier<? extends Fluid> fluid, Runnable onChange) {
+        return new FluidTank(capacity, stack -> stack.is(fluid.get())) {
             @Override
             protected void onContentsChanged() {
                 onChange.run();
@@ -90,7 +97,7 @@ public class MachineTanks implements IFluidHandler {
 
     @Override
     public int getTankCapacity(int tank) {
-        return CAPACITY;
+        return capacity;
     }
 
     @Override

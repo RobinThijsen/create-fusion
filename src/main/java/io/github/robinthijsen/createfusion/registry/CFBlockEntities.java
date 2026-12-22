@@ -7,16 +7,18 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
-import io.github.robinthijsen.createfusion.client.CFPartialModels;
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
 import io.github.robinthijsen.createfusion.client.TurbineRenderer;
+import io.github.robinthijsen.createfusion.client.TurbineVisual;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
 import io.github.robinthijsen.createfusion.material.WireDrawerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.BlanketPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
-import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
+import io.github.robinthijsen.createfusion.steam.FusionTurbineBlockEntity;
+import io.github.robinthijsen.createfusion.steam.SteamBoilerBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.CoolingPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlockEntity;
 
@@ -31,7 +33,7 @@ public class CFBlockEntities {
     public static final BlockEntityEntry<KineticBlockEntity> KINETIC_PORT = REGISTRATE
             .blockEntity("kinetic_port", KineticBlockEntity::new)
             .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
-            .validBlocks(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER)
+            .validBlocks(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER, CFBlocks.VACUUM_PUMP)
             .renderer(() -> HalfShaftRenderer::new)
             .register();
 
@@ -44,11 +46,19 @@ public class CFBlockEntities {
 
     public static final BlockEntityEntry<FusionTurbineBlockEntity> FUSION_TURBINE = REGISTRATE
             .blockEntity("fusion_turbine", FusionTurbineBlockEntity::new)
-            .visual(() -> OrientedRotatingVisual.of(CFPartialModels.TURBINE_ROTOR))
+            .visual(() -> TurbineVisual::new)
             .validBlocks(CFBlocks.FUSION_TURBINE)
             .renderer(() -> TurbineRenderer::new)
             .register();
 
+    public static final BlockEntityEntry<SteamBoilerBlockEntity> STEAM_BOILER = REGISTRATE
+            .blockEntity("steam_boiler", SteamBoilerBlockEntity::new)
+            .validBlocks(CFBlocks.STEAM_BOILER)
+            .register();
+    public static final BlockEntityEntry<CoolingPortBlockEntity> COOLING_PORT = REGISTRATE
+            .blockEntity("cooling_port", CoolingPortBlockEntity::new)
+            .validBlocks(CFBlocks.COOLING_PORT)
+            .register();
     public static final BlockEntityEntry<BlanketPortBlockEntity> BLANKET_PORT = REGISTRATE
             .blockEntity("blanket_port", BlanketPortBlockEntity::new)
             .validBlocks(CFBlocks.BLANKET_PORT)

@@ -16,6 +16,12 @@ public class CFCapabilities {
                 (be, side) -> isShaft(be.getBlockState(), side) ? null : be.tanks);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.BLANKET_PORT.get(),
                 (be, side) -> be.tanks);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.DIVERTOR_PORT.get(),
+                (be, side) -> be.helium);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.COOLING_PORT.get(),
+                (be, side) -> be.tanks);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.STEAM_BOILER.get(),
+                (be, side) -> be.tanks);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.BLANKET_PORT.get(),
                 (be, side) -> be.lithium);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.DIVERTOR_PORT.get(),

@@ -18,7 +18,9 @@ import io.github.robinthijsen.createfusion.reactor.BlanketPortBlock;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlock;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlock;
-import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlock;
+import io.github.robinthijsen.createfusion.reactor.CoolingPortBlock;
+import io.github.robinthijsen.createfusion.steam.FusionTurbineBlock;
+import io.github.robinthijsen.createfusion.steam.SteamBoilerBlock;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorWallBlock;
@@ -64,8 +66,26 @@ public class CFBlocks {
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 8))
                     .register();
 
+    public static final BlockEntry<KineticPortBlock> VACUUM_PUMP =
+            port("vacuum_pump", MapColor.COLOR_CYAN, KineticPortBlock::new)
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 64))
+                    .register();
+    /** Where the cooling water goes through the reactor. */
+    public static final BlockEntry<CoolingPortBlock> COOLING_PORT =
+            modeledPart("cooling_port", MapColor.COLOR_LIGHT_BLUE, CoolingPortBlock::new, "block")
+                    .register();
+    public static final BlockEntry<SteamBoilerBlock> STEAM_BOILER =
+            reactorPart("steam_boiler", MapColor.WATER, SteamBoilerBlock::new)
+                    .blockstate((c, p) -> p.simpleBlock(c.get(), p.models().cubeBottomTop(c.getName(),
+                            p.modLoc("block/steam_boiler"), p.modLoc("block/reactor_port_side"), p.modLoc("block/steam_boiler_top"))))
+                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.sides("steam_boiler")))
+                    .register();
     public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =
-            port("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
+            modeledPart("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new, "item")
+                    .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> ConfiguredModel.builder()
+                            .modelFile(model(p, "fusion_turbine"))
+                            .rotationY(state.getValue(FusionTurbineBlock.HORIZONTAL_AXIS) == Direction.Axis.X ? 90 : 0)
+                            .build()))
                     .register();
 
     /** Gives the breeding blanket its lithium, and takes the tritium out. */
