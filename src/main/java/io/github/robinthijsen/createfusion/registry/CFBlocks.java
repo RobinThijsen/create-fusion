@@ -164,13 +164,18 @@ public class CFBlocks {
     /** Heavy metal block, mined with an iron pickaxe, dropping itself. */
     private static <T extends Block> BlockBuilder<T, ?> reactorPart(String name, MapColor color,
                                                                   NonNullFunction<BlockBehaviour.Properties, T> factory) {
+        return heavyMetal(name, color, factory).simpleItem();
+    }
+
+    /** Without an item. A block that declares it twice does not show up in the creative tab. */
+    private static <T extends Block> BlockBuilder<T, ?> heavyMetal(String name, MapColor color,
+                                                                 NonNullFunction<BlockBehaviour.Properties, T> factory) {
         return REGISTRATE.block(name, factory)
                 .properties(p -> p.mapColor(color)
                         .strength(5.0F, 6.0F)
                         .sound(SoundType.NETHERITE_BLOCK)
                         .requiresCorrectToolForDrops())
-                .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_IRON_TOOL)
-                .simpleItem();
+                .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_IRON_TOOL);
     }
 
     /** Block whose sides connect to each other, with a grating on top and a plain bottom. */
@@ -193,7 +198,7 @@ public class CFBlocks {
     private static <T extends Block> BlockBuilder<T, ?> modeledPart(String name, MapColor color,
                                                                    NonNullFunction<BlockBehaviour.Properties, T> factory,
                                                                    String itemModel) {
-        return reactorPart(name, color, factory)
+        return heavyMetal(name, color, factory)
                 // Not a full cube: what is behind has to be drawn, and light has to get in
                 .properties(BlockBehaviour.Properties::noOcclusion)
                 .blockstate((c, p) -> p.simpleBlock(c.get(), model(p, name)))

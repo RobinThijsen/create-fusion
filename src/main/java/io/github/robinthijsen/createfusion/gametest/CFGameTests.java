@@ -16,6 +16,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 
+import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.fuel.SealedBucketItem;
 import io.github.robinthijsen.createfusion.reactor.BlanketPortBlockEntity;
@@ -33,6 +34,8 @@ import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
 import io.github.robinthijsen.createfusion.steam.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.waste.Radiation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -536,6 +539,21 @@ public class CFGameTests {
                 .thenIdle(1000)
                 .thenExecute(() -> assertStatus(helper, Status.BURNING))
                 .thenSucceed();
+    }
+
+    /** Everything that a player can hold is in the creative tab, once. */
+    @GameTest(template = "empty")
+    public static void creativeTabHasEverything(GameTestHelper helper) {
+        CreativeModeTab tab = CFCreativeTabs.MAIN.get();
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(helper.getLevel().enabledFeatures(), true,
+                helper.getLevel().registryAccess()));
+        List<Item> shown = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+        List<Item> missing = BuiltInRegistries.ITEM.stream()
+                .filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(CreateFusion.ID))
+                .filter(item -> !shown.contains(item))
+                .toList();
+        helper.assertTrue(missing.isEmpty(), "Not in the creative tab: " + missing);
+        helper.succeed();
     }
 
     @GameTest(template = "empty")
