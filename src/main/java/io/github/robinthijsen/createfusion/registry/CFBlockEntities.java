@@ -10,9 +10,11 @@ import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.DivertorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
+import io.github.robinthijsen.createfusion.waste.CoolingCaskBlockEntity;
 
 public class CFBlockEntities {
     public static final BlockEntityEntry<ReactorControllerBlockEntity> REACTOR_CONTROLLER = REGISTRATE
@@ -45,6 +47,16 @@ public class CFBlockEntities {
     public static final BlockEntityEntry<BreedingBlanketBlockEntity> BREEDING_BLANKET = REGISTRATE
             .blockEntity("breeding_blanket", BreedingBlanketBlockEntity::new)
             .validBlocks(CFBlocks.BREEDING_BLANKET)
+            .register();
+
+    public static final BlockEntityEntry<DivertorBlockEntity> DIVERTOR = REGISTRATE
+            .blockEntity("divertor", DivertorBlockEntity::new)
+            .validBlocks(CFBlocks.DIVERTOR)
+            .register();
+
+    public static final BlockEntityEntry<CoolingCaskBlockEntity> COOLING_CASK = REGISTRATE
+            .blockEntity("cooling_cask", CoolingCaskBlockEntity::new)
+            .validBlocks(CFBlocks.COOLING_CASK)
             .register();
 
     public static final BlockEntityEntry<ElectrolyzerBlockEntity> ELECTROLYZER = REGISTRATE

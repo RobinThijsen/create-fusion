@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *     # # # # #         o           o
  *                       . o o C o o .
  * </pre>
- * Breeding blankets can replace any casing. The top and bottom of the middle ring stay free, for pipes and belts.
+ * Breeding blankets and divertors can replace any casing. The top and bottom of the middle ring stay free, for pipes and belts.
  */
 public class TokamakStructure {
     public static final int RADIUS = 3;
@@ -39,13 +39,14 @@ public class TokamakStructure {
      */
     public record Scan(@Nullable Component problem, List<BlockPos> casing, List<BlockPos> coils,
                        List<BlockPos> heaters, List<BlockPos> injectors, List<BlockPos> turbines,
-                       List<BlockPos> blankets) {
+                       List<BlockPos> blankets, List<BlockPos> divertors) {
         public boolean isComplete() {
             return problem == null;
         }
 
         private static Scan incomplete(Component problem) {
-            return new Scan(problem, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+            return new Scan(problem, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+                    List.of());
         }
     }
 
@@ -69,6 +70,7 @@ public class TokamakStructure {
         List<BlockPos> injectors = new ArrayList<>();
         List<BlockPos> turbines = new ArrayList<>();
         List<BlockPos> blankets = new ArrayList<>();
+        List<BlockPos> divertors = new ArrayList<>();
 
         for (int y = -1; y <= 1; y++) {
             for (int x = -RADIUS; x <= RADIUS; x++) {
@@ -91,6 +93,10 @@ public class TokamakStructure {
                     }
                     if (CFBlocks.BREEDING_BLANKET.has(state)) {
                         blankets.add(pos);
+                        continue;
+                    }
+                    if (CFBlocks.DIVERTOR.has(state)) {
+                        divertors.add(pos);
                         continue;
                     }
                     if (!edgeX && !edgeZ)
@@ -126,7 +132,7 @@ public class TokamakStructure {
             problem = CFLang.translate("structure.injector").component();
         else if (turbines.isEmpty())
             problem = CFLang.translate("structure.turbine").component();
-        return new Scan(problem, casing, coils, heaters, injectors, turbines, blankets);
+        return new Scan(problem, casing, coils, heaters, injectors, turbines, blankets, divertors);
     }
 
     private static Component problem(String key, BlockPos pos) {

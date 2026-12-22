@@ -15,6 +15,12 @@ public class CFItems {
             .tag(CFTags.LITHIUM_DUSTS)
             .register();
 
+    /** Worn in a divertor, in place of the walls. */
+    public static final ItemEntry<Item> REACTOR_LINING = REGISTRATE.item("reactor_lining", Item::new).register();
+    public static final ItemEntry<Item> ACTIVATED_LINING = REGISTRATE.item("activated_lining", Item::new).register();
+    /** No longer radioactive, ready to be crushed. */
+    public static final ItemEntry<Item> SPENT_LINING = REGISTRATE.item("spent_lining", Item::new).register();
+
     public static final ItemEntry<SealedBucketItem> HEAVY_WATER_BUCKET = bucket("heavy_water", CFFluids.HEAVY_WATER);
     public static final ItemEntry<SealedBucketItem> DEUTERIUM_BUCKET = bucket("deuterium", CFFluids.DEUTERIUM);
     public static final ItemEntry<SealedBucketItem> TRITIUM_BUCKET = bucket("tritium", CFFluids.TRITIUM);

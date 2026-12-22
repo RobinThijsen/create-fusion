@@ -18,6 +18,10 @@ public class CFCapabilities {
                 (be, side) -> be.tanks);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.BREEDING_BLANKET.get(),
                 (be, side) -> be.lithium);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.DIVERTOR.get(),
+                (be, side) -> be.items);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.COOLING_CASK.get(),
+                (be, side) -> be.items);
 
         // NeoForge only does it for plain BucketItems
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FluidBucketWrapper(stack),

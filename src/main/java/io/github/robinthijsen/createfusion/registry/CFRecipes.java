@@ -19,7 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
 
-/** Crafting recipes of the blocks. The fuel recipes, for the mechanical mixer, are in data/createfusion/recipe. */
+/** Crafting recipes of the blocks. The recipes for Create's machines are in data/createfusion/recipe. */
 public class CFRecipes {
     private static final TagKey<Item> IRON_SHEET = plate("iron");
     private static final TagKey<Item> COPPER_SHEET = plate("copper");
@@ -57,6 +57,12 @@ public class CFRecipes {
         shaped(provider, CFBlocks.BREEDING_BLANKET, 1, r -> r
                 .pattern("LPL").pattern("LWL").pattern("LPL")
                 .define('L', CFTags.LITHIUM_DUSTS).define('P', AllBlocks.FLUID_PIPE).define('W', CFBlocks.REACTOR_WALL));
+        shaped(provider, CFBlocks.DIVERTOR, 1, r -> r
+                .pattern("IHI").pattern("IWI").pattern("IHI")
+                .define('I', IRON_SHEET).define('H', AllBlocks.CHUTE).define('W', CFBlocks.REACTOR_WALL));
+        shaped(provider, CFBlocks.COOLING_CASK, 1, r -> r
+                .pattern("SIS").pattern("IVI").pattern("SIS")
+                .define('S', STURDY_SHEET).define('I', IRON_SHEET).define('V', AllBlocks.ITEM_VAULT));
         shaped(provider, CFBlocks.ELECTROLYZER, 1, r -> r
                 .pattern("CEC").pattern("PKP").pattern("CSC")
                 .define('C', COPPER_SHEET).define('E', AllItems.ELECTRON_TUBE).define('P', AllBlocks.FLUID_PIPE)

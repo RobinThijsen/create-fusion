@@ -7,6 +7,9 @@
     "createfusion:fuel_injector",
     "createfusion:fusion_turbine",
     "createfusion:breeding_blanket",
+    "createfusion:divertor",
+    "createfusion:activated_reactor_wall",
+    "createfusion:cooling_cask",
     "createfusion:electrolyzer"
   ]
 }

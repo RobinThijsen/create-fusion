@@ -14,6 +14,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import io.github.robinthijsen.createfusion.CFConfig;
+import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import net.createmod.catnip.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
@@ -65,6 +66,10 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private Status status = Status.INCOMPLETE;
     private @Nullable Component problem;
     private int suppliedPower;
+    /** Whether the plasma is wearing out the walls, for lack of lining. */
+    private boolean exposed;
+    /** Wear of the walls, 0 to 1. At 1, one of them is ruined. */
+    private double erosion;
     private int pressureSignal;
 
     private @Nullable TokamakStructure.Scan structure;
@@ -106,6 +111,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         if (!structure.isComplete()) {
             plasma.reset();
             suppliedPower = 0;
+            exposed = false;
             return Status.INCOMPLETE;
         }
 
@@ -137,6 +143,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
 
         if (collapsed)
             disrupt(center);
+        else
+            wearOut();
 
         if (plasma.pressure() > 1)
             return Status.UNSTABLE;
@@ -164,6 +172,36 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
                 sum += Math.min(1, Math.abs(part.getSpeed()) / FULL_SPEED);
         }
         return sum;
+    }
+
+    /** The neutrons wear out the lining of a divertor or, failing that, the walls. */
+    private void wearOut() {
+        double wear = plasma.fusionPower() * TICK / CFConfig.LINING_LIFETIME.get();
+        // Too cold to matter: do not take a new plate for it
+        if (plasma.fusionPower() < 0.01) {
+            exposed = false;
+            return;
+        }
+        for (BlockPos pos : structure.divertors()) {
+            if (level.getBlockEntity(pos) instanceof DivertorBlockEntity divertor && divertor.absorb(wear)) {
+                exposed = false;
+                return;
+            }
+        }
+
+        exposed = true;
+        erosion += wear;
+        if (erosion < 1 || structure.casing().isEmpty())
+            return;
+        erosion = 0;
+        ticksToScan = 0;
+        BlockPos pos = Util.getRandom(structure.casing(), level.random);
+        if (CFBlocks.REACTOR_WALL.has(level.getBlockState(pos))) {
+            level.setBlockAndUpdate(pos, CFBlocks.ACTIVATED_REACTOR_WALL.getDefaultState());
+            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 2, 0.6F);
+        } else {
+            level.destroyBlock(pos, false);
+        }
     }
 
     /** The plasma hits the walls: loud, and some of them have to be replaced. */
@@ -229,6 +267,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
                 pressure > 1 ? ChatFormatting.RED : pressure > 0.85 ? ChatFormatting.GOLD : ChatFormatting.GRAY);
         if (plasma.instability() > 0)
             gauge(tooltip, "instability", percent(plasma.instability()), ChatFormatting.RED);
+        if (exposed)
+            gauge(tooltip, "exposed", percent(erosion), ChatFormatting.GOLD);
         gauge(tooltip, "power", String.format("%,d", suppliedPower), ChatFormatting.AQUA);
         return true;
     }
@@ -269,6 +309,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         super.write(tag, registries, clientPacket);
         tag.putString("Status", status.name());
         tag.putInt("SuppliedPower", suppliedPower);
+        tag.putBoolean("Exposed", exposed);
+        tag.putDouble("Erosion", erosion);
         tag.putDouble("Temperature", plasma.temperature);
         tag.putDouble("Density", plasma.density);
         tag.putDouble("Confinement", plasma.confinement);
@@ -287,6 +329,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
                 status = candidate;
         }
         suppliedPower = tag.getInt("SuppliedPower");
+        exposed = tag.getBoolean("Exposed");
+        erosion = tag.getDouble("Erosion");
         plasma.temperature = tag.getDouble("Temperature");
         plasma.density = tag.getDouble("Density");
         plasma.confinement = tag.getDouble("Confinement");

@@ -3,6 +3,7 @@ package io.github.robinthijsen.createfusion.gametest;
 import java.util.List;
 
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
@@ -13,12 +14,14 @@ import com.tterrag.registrate.util.entry.RegistryEntry;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.DivertorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity.Status;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
+import io.github.robinthijsen.createfusion.waste.Radiation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -26,9 +29,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -42,7 +48,9 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /** Run with {@code ./gradlew runGameTestServer}. */
 @GameTestHolder(CreateFusion.ID)
@@ -55,6 +63,7 @@ public class CFGameTests {
     private static final BlockPos TURBINE = new BlockPos(5, 2, 6);
     private static final BlockPos INJECTOR = new BlockPos(2, 2, 0);
     private static final BlockPos HEATER = new BlockPos(4, 2, 0);
+    private static final BlockPos DIVERTOR = new BlockPos(1, 2, 6);
     private static final List<BlockPos> COILS = List.of(
             new BlockPos(0, 2, 2), new BlockPos(0, 2, 4), new BlockPos(6, 2, 2), new BlockPos(6, 2, 4));
     private static final List<BlockPos> BLANKETS = List.of(
@@ -66,7 +75,8 @@ public class CFGameTests {
         ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
         List<BlockEntry<?>> parts = List.of(CFBlocks.REACTOR_CONTROLLER, CFBlocks.REACTOR_WALL, CFBlocks.MAGNETIC_COIL,
                 CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.FUSION_TURBINE,
-                CFBlocks.BREEDING_BLANKET, CFBlocks.ELECTROLYZER);
+                CFBlocks.BREEDING_BLANKET, CFBlocks.ELECTROLYZER, CFBlocks.DIVERTOR, CFBlocks.ACTIVATED_REACTOR_WALL,
+                CFBlocks.COOLING_CASK);
         for (BlockEntry<?> part : parts) {
             helper.setBlock(CENTER, part.get());
             BlockState state = helper.getBlockState(CENTER);
@@ -186,6 +196,8 @@ public class CFGameTests {
     @GameTest(template = "empty")
     public static void everyBlockCanBeCrafted(GameTestHelper helper) {
         for (RegistryEntry<Block, ?> block : CreateFusion.REGISTRATE.getAll(Registries.BLOCK)) {
+            if (block.getId().equals(CFBlocks.ACTIVATED_REACTOR_WALL.getId()))
+                continue;
             var recipe = helper.getLevel().getRecipeManager().byKey(block.getId());
             helper.assertTrue(recipe.isPresent()
                     && recipe.get().value().getIngredients().stream().noneMatch(Ingredient::hasNoItems),
@@ -257,6 +269,134 @@ public class CFGameTests {
             helper.assertTrue(bucket.isIn(empty.getContainer()), "Cannot fill " + bucket.getId());
         }
         helper.succeed();
+    }
+
+    /** About 6 minutes at nominal power: the walls start to go, one at a time, and the reactor stops cleanly. */
+    @GameTest(template = "tokamak", timeoutTicks = 12000)
+    public static void withoutLiningAWallIsRuined(GameTestHelper helper) {
+        int before = countCasing(helper);
+        power(helper, 256, 256, 128);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    refuel(helper);
+                    helper.assertTrue(countCasing(helper) < before, "No wall was ruined");
+                })
+                .thenExecuteAfter(25, () -> {
+                    helper.assertTrue(countCasing(helper) == before - 1, "Only one wall should be ruined");
+                    assertStatus(helper, Status.INCOMPLETE);
+                })
+                .thenSucceed();
+    }
+
+    /** Same thing with two plates: one is used up, the walls are intact. */
+    @GameTest(template = "tokamak", timeoutTicks = 12000)
+    public static void liningProtectsTheWalls(GameTestHelper helper) {
+        int before = countCasing(helper);
+        power(helper, 256, 256, 128);
+        IItemHandler divertor = items(helper, DIVERTOR);
+        helper.assertTrue(divertor.insertItem(0, CFItems.REACTOR_LINING.asStack(2), false).isEmpty(), "Divertor should take lining");
+        helper.assertTrue(divertor.extractItem(0, 1, true).isEmpty(), "Fresh lining should stay in the divertor");
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    refuel(helper);
+                    helper.assertTrue(CFItems.ACTIVATED_LINING.isIn(divertor.extractItem(1, 1, true)), "No activated lining");
+                })
+                .thenExecuteAfter(200, () -> {
+                    assertStatus(helper, Status.BURNING);
+                    helper.assertTrue(countCasing(helper) == before, "Walls should be intact");
+                })
+                .thenSucceed();
+    }
+
+    /** Divertor, hopper, cask, hopper, chest: nothing is moved by hand, and nothing leaves the cask too early. */
+    @GameTest(template = "empty", timeoutTicks = 12200)
+    public static void wasteCoolsDownInTheCask(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(1, 1, 1);
+        BlockPos cask = chest.above(2);
+        BlockPos divertorPos = cask.above(2);
+        helper.setBlock(chest, Blocks.CHEST);
+        helper.setBlock(chest.above(), Blocks.HOPPER);
+        helper.setBlock(cask, CFBlocks.COOLING_CASK.get());
+        helper.setBlock(cask.above(), Blocks.HOPPER);
+        helper.setBlock(divertorPos, CFBlocks.DIVERTOR.get());
+
+        DivertorBlockEntity divertor = helper.getBlockEntity(divertorPos);
+        helper.assertFalse(divertor.absorb(0.1), "An empty divertor should not protect anything");
+        items(helper, divertorPos).insertItem(0, CFItems.REACTOR_LINING.asStack(1), false);
+        helper.assertTrue(divertor.absorb(1), "The plate should take the wear");
+        helper.assertFalse(divertor.absorb(0.1), "The plate should be used up");
+
+        helper.startSequence()
+                .thenExecuteAfter(100, () -> helper.assertTrue(
+                        CFItems.ACTIVATED_LINING.isIn(items(helper, cask).getStackInSlot(0)), "Waste should be in the cask"))
+                .thenExecute(() -> helper.assertTrue(items(helper, cask)
+                        .insertItem(1, CFBlocks.ACTIVATED_REACTOR_WALL.asStack(), false).isEmpty(), "Cask should take ruined walls"))
+                .thenIdle(11000)
+                .thenExecute(() -> helper.assertTrue(items(helper, chest).getStackInSlot(0).isEmpty(), "Waste left too early"))
+                // One for the plate, two for the wall
+                .thenWaitUntil(() -> helper.assertTrue(CFItems.SPENT_LINING.isIn(items(helper, chest).getStackInSlot(0))
+                        && items(helper, chest).getStackInSlot(0).getCount() == 3, "Cooled lining should come out"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void sheetsMakeLining(GameTestHelper helper) {
+        BlockPos basin = new BlockPos(1, 1, 1);
+        BlockPos press = basin.above(2);
+        helper.setBlock(basin, AllBlocks.BASIN.get());
+        helper.setBlock(press, AllBlocks.MECHANICAL_PRESS.getDefaultState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        motor(helper, press.east(), Direction.WEST, 128);
+        IItemHandler items = items(helper, basin);
+        ItemHandlerHelper.insertItem(items, AllItems.IRON_SHEET.asStack(2), false);
+        ItemHandlerHelper.insertItem(items, AllItems.STURDY_SHEET.asStack(), false);
+        helper.succeedWhen(() -> {
+            int count = 0;
+            for (int i = 0; i < items.getSlots(); i++) {
+                if (CFItems.REACTOR_LINING.isIn(items.getStackInSlot(i)))
+                    count += items.getStackInSlot(i).getCount();
+            }
+            helper.assertTrue(count == 2, "Expected 2 plates, got " + count);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void spentLiningIsRecycled(GameTestHelper helper) {
+        for (int x : new int[] {0, 2}) {
+            BlockPos wheel = new BlockPos(x, 2, 1);
+            helper.setBlock(wheel, AllBlocks.CRUSHING_WHEEL.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+            motor(helper, wheel.north(), Direction.SOUTH, x == 0 ? -128 : 128);
+        }
+        helper.startSequence()
+                .thenExecuteAfter(20, () -> helper.spawnItem(CFItems.SPENT_LINING.get(), 1.5F, 3.3F, 1.5F))
+                .thenWaitUntil(() -> helper.assertItemEntityPresent(Items.IRON_NUGGET))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void activatedItemsMakePlayersSick(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.tickCount = 40;
+        Radiation.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertFalse(player.hasEffect(MobEffects.HUNGER), "Player should be fine");
+        player.getInventory().add(CFItems.ACTIVATED_LINING.asStack());
+        Radiation.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertTrue(player.hasEffect(MobEffects.HUNGER), "Player should be sick");
+        helper.succeed();
+    }
+
+    private static IItemHandler items(GameTestHelper helper, BlockPos pos) {
+        IItemHandler handler = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null);
+        helper.assertTrue(handler != null, "No item access at " + pos);
+        return handler;
+    }
+
+    /** Tops up the injector. */
+    private static void refuel(GameTestHelper helper) {
+        IFluidHandler tanks = fluids(helper, INJECTOR, Direction.UP);
+        tanks.fill(CFFluids.stack(CFFluids.DEUTERIUM, 1000), FluidAction.EXECUTE);
+        tanks.fill(CFFluids.stack(CFFluids.TRITIUM, 1000), FluidAction.EXECUTE);
     }
 
     /** Spins the parts with creative motors, at these speeds and fills the injector. */

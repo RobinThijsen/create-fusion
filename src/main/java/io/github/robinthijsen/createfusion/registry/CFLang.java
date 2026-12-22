@@ -47,6 +47,15 @@ public class CFLang {
         REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".tritium", "Tritium");
 
         add("blanket.lithium", "Lithium dust: %s");
+        add("reactor.exposed", "No lining! Walls worn at %s%%");
+        add("divertor.title", "Divertor:");
+        add("divertor.wear", "Plate in place worn at %s%%");
+        add("divertor.stock", "Plates in stock: %s");
+        add("divertor.waste", "Activated plates to remove: %s");
+        add("cask.title", "Cooling cask:");
+        add("cask.cooling", "Cooling: %s of %s");
+        add("cask.ready", "Ready: %s");
+        add("cask.next", "Next one in %s");
         add("turbine.speed", "Rotation speed");
 
         tooltip("reactor_controller", "Runs a tokamak: a ring 7 blocks wide and 3 high. _Right-click_ it to see what is missing. A _redstone signal_ puts the plasma out safely; a _comparator_ reads its pressure.");
@@ -54,6 +63,10 @@ public class CFLang {
         tooltip("plasma_heater", "Heats the plasma up to ignition. Can be _stopped_ once the plasma burns by itself.");
         tooltip("fuel_injector", "Feeds the plasma with equal parts of _deuterium_ and _tritium_. Its _speed_ sets the fuel density: too slow and the plasma dies out, too fast and it collapses.");
         tooltip("breeding_blanket", "Replaces a reactor wall. Turns _lithium dust_ into _tritium_ while the plasma burns. _Six_ of them make as much as a reactor uses.");
+        tooltip("divertor", "Replaces a reactor wall. Takes the wear of the plasma on _reactor lining_, and hands back _activated lining_. Without lining, the _walls_ are damaged instead.");
+        tooltip("activated_reactor_wall", "A wall ruined by neutrons. _Radioactive_: let it cool in a _cooling cask_.");
+        tooltip("cooling_cask", "Holds up to 9 _activated_ items until they are safe. Only gives them back once they have _cooled down_.");
+        REGISTRATE.addRawLang("item.createfusion.activated_lining.tooltip.summary", "_Radioactive_: carrying it makes you sick. Let it cool in a _cooling cask_.");
         tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
         tooltip("fusion_turbine", "Turns the heat of the plasma into _rotation_.");
     }

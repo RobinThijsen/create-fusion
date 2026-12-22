@@ -11,10 +11,12 @@ import com.tterrag.registrate.util.nullness.NonNullFunction;
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlock;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
+import io.github.robinthijsen.createfusion.reactor.DivertorBlock;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlock;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlock;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
+import io.github.robinthijsen.createfusion.waste.CoolingCaskBlock;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -56,6 +58,20 @@ public class CFBlocks {
 
     public static final BlockEntry<BreedingBlanketBlock> BREEDING_BLANKET =
             reactorPart("breeding_blanket", MapColor.COLOR_GREEN, BreedingBlanketBlock::new)
+                    .register();
+
+    public static final BlockEntry<DivertorBlock> DIVERTOR =
+            reactorPart("divertor", MapColor.COLOR_GRAY, DivertorBlock::new)
+                    .register();
+
+    /** What is left of a wall that took the neutrons itself. Not a casing any more: it has to be replaced. */
+    public static final BlockEntry<Block> ACTIVATED_REACTOR_WALL =
+            reactorPart("activated_reactor_wall", MapColor.COLOR_YELLOW, Block::new)
+                    .properties(p -> p.lightLevel(state -> 5))
+                    .register();
+
+    public static final BlockEntry<CoolingCaskBlock> COOLING_CASK =
+            reactorPart("cooling_cask", MapColor.COLOR_BLUE, CoolingCaskBlock::new)
                     .register();
 
     public static final BlockEntry<ElectrolyzerBlock> ELECTROLYZER =

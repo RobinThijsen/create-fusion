@@ -14,5 +14,17 @@ public class CFConfig {
             .comment("Number of casing blocks destroyed when the plasma collapses.")
             .defineInRange("disruptionDamage", 3, 0, 20);
 
+    public static final ModConfigSpec.IntValue LINING_LIFETIME = BUILDER
+            .comment("Seconds a lining plate, or a wall without lining, lasts at nominal power.")
+            .defineInRange("liningLifetime", 300, 1, 86_400);
+
+    public static final ModConfigSpec.IntValue COOLING_TIME = BUILDER
+            .comment("Seconds an activated item has to spend in a cooling cask.")
+            .defineInRange("coolingTime", 600, 1, 86_400);
+
+    public static final ModConfigSpec.BooleanValue RADIATION = BUILDER
+            .comment("Whether carrying activated items makes players sick.")
+            .define("radiation", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 }

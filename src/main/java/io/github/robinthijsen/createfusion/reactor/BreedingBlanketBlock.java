@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.block.IBE;
 import io.github.robinthijsen.createfusion.fuel.FluidInteraction;
 import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import io.github.robinthijsen.createfusion.registry.CFTags;
+import io.github.robinthijsen.createfusion.waste.ItemInteraction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -28,12 +29,7 @@ public class BreedingBlanketBlock extends Block implements IBE<BreedingBlanketBl
         return onBlockEntityUseItemOn(level, pos, blanket -> {
             if (!stack.is(CFTags.LITHIUM_DUSTS))
                 return FluidInteraction.use(blanket, stack, level, player, hand);
-            if (!level.isClientSide) {
-                ItemStack rest = blanket.lithium.insertItem(0, stack.copy(), false);
-                if (!player.hasInfiniteMaterials())
-                    player.setItemInHand(hand, rest);
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteraction.insert(blanket.lithium, stack, level, player, hand);
         });
     }
 

@@ -14,12 +14,14 @@ import io.github.robinthijsen.createfusion.registry.CFItems;
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import io.github.robinthijsen.createfusion.registry.CFRecipes;
 import io.github.robinthijsen.createfusion.registry.CFTags;
+import io.github.robinthijsen.createfusion.waste.Radiation;
 import net.createmod.catnip.lang.FontHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(CreateFusion.ID)
 public class CreateFusion {
@@ -45,6 +47,7 @@ public class CreateFusion {
 
         container.registerConfig(ModConfig.Type.SERVER, CFConfig.SPEC);
         modBus.addListener(CFCapabilities::register);
+        NeoForge.EVENT_BUS.addListener(Radiation::onPlayerTick);
     }
 
     public static ResourceLocation id(String path) {

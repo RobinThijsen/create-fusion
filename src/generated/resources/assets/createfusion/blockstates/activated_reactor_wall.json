@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "createfusion:block/activated_reactor_wall"
+    }
+  }
+}

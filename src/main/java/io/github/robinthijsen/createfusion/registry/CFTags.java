@@ -21,8 +21,14 @@ public class CFTags {
     public static final TagKey<Item> LITHIUM_DUSTS =
             TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "dusts/lithium"));
 
+    /** Makes players sick, and has to go through a cooling cask. */
+    public static final TagKey<Item> RADIOACTIVE =
+            TagKey.create(Registries.ITEM, CreateFusion.id("radioactive"));
+
     public static void register() {
         REGISTRATE.addDataGenerator(ProviderType.BLOCK_TAGS,
                 tags -> tags.addTag(REACTOR_CASING).addTag(Tags.Blocks.GLASS_BLOCKS));
+        REGISTRATE.addDataGenerator(ProviderType.ITEM_TAGS, tags -> tags.addTag(RADIOACTIVE)
+                .add(CFItems.ACTIVATED_LINING.get(), CFBlocks.ACTIVATED_REACTOR_WALL.asItem()));
     }
 }
