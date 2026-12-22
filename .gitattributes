@@ -1,7 +1,9 @@
 * text=auto
 gradlew text eol=lf
 *.bat text eol=crlf
+src/generated/** text eol=lf linguist-generated
+# Last, so that nothing above applies to them
 *.jar binary
 *.png binary
+*.ogg binary
 *.nbt binary
-src/generated/** text eol=lf linguist-generated
