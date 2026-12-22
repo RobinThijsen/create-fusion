@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "W": {
+      "item": "createfusion:reactor_wall"
+    }
+  },
+  "pattern": [
+    "CCC",
+    "CWC",
+    "CSC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:magnetic_coil"
+  }
+}

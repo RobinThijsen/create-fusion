@@ -8,6 +8,8 @@ import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
+import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
@@ -37,6 +39,18 @@ public class CFBlockEntities {
             .blockEntity("fusion_turbine", FusionTurbineBlockEntity::new)
             .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
             .validBlocks(CFBlocks.FUSION_TURBINE)
+            .renderer(() -> HalfShaftRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<BreedingBlanketBlockEntity> BREEDING_BLANKET = REGISTRATE
+            .blockEntity("breeding_blanket", BreedingBlanketBlockEntity::new)
+            .validBlocks(CFBlocks.BREEDING_BLANKET)
+            .register();
+
+    public static final BlockEntityEntry<ElectrolyzerBlockEntity> ELECTROLYZER = REGISTRATE
+            .blockEntity("electrolyzer", ElectrolyzerBlockEntity::new)
+            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .validBlocks(CFBlocks.ELECTROLYZER)
             .renderer(() -> HalfShaftRenderer::new)
             .register();
 

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "U": {
+      "item": "create:mechanical_pump"
+    },
+    "W": {
+      "item": "createfusion:reactor_wall"
+    }
+  },
+  "pattern": [
+    "CUC",
+    "PWP",
+    "CSC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:fuel_injector"
+  }
+}

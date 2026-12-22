@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "tag": "c:plates/gold"
+    },
+    "R": {
+      "tag": "c:rods/blaze"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "W": {
+      "item": "createfusion:reactor_wall"
+    }
+  },
+  "pattern": [
+    "GRG",
+    "RWR",
+    "GSG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:plasma_heater"
+  }
+}

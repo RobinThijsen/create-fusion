@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "tag": "c:dusts/lithium"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "W": {
+      "item": "createfusion:reactor_wall"
+    }
+  },
+  "pattern": [
+    "LPL",
+    "LWL",
+    "LPL"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:breeding_blanket"
+  }
+}

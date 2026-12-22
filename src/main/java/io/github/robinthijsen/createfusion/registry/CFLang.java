@@ -41,13 +41,20 @@ public class CFLang {
         add("structure.injector", "A fuel injector is needed");
         add("structure.turbine", "A fusion turbine is needed");
 
-        add("injector.fuel", "Fuel capsules: %s");
+        // Virtual fluids do not get a name on their own
+        REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".heavy_water", "Heavy Water");
+        REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".deuterium", "Deuterium");
+        REGISTRATE.addRawLang("fluid." + CreateFusion.ID + ".tritium", "Tritium");
+
+        add("blanket.lithium", "Lithium dust: %s");
         add("turbine.speed", "Rotation speed");
 
         tooltip("reactor_controller", "Runs a tokamak: a ring 7 blocks wide and 3 high. _Right-click_ it to see what is missing. A _redstone signal_ puts the plasma out safely; a _comparator_ reads its pressure.");
         tooltip("magnetic_coil", "Holds the plasma in place. The reactor needs _4_, spun as _fast_ as possible.");
         tooltip("plasma_heater", "Heats the plasma up to ignition. Can be _stopped_ once the plasma burns by itself.");
-        tooltip("fuel_injector", "Feeds _fuel capsules_ to the plasma. Its _speed_ sets the fuel density: too slow and the plasma dies out, too fast and it collapses.");
+        tooltip("fuel_injector", "Feeds the plasma with equal parts of _deuterium_ and _tritium_. Its _speed_ sets the fuel density: too slow and the plasma dies out, too fast and it collapses.");
+        tooltip("breeding_blanket", "Replaces a reactor wall. Turns _lithium dust_ into _tritium_ while the plasma burns. _Six_ of them make as much as a reactor uses.");
+        tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
         tooltip("fusion_turbine", "Turns the heat of the plasma into _rotation_.");
     }
 

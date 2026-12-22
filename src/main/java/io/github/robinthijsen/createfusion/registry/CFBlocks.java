@@ -9,6 +9,8 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlock;
+import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlock;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlock;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
@@ -52,6 +54,15 @@ public class CFBlocks {
             port("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new)
                     .register();
 
+    public static final BlockEntry<BreedingBlanketBlock> BREEDING_BLANKET =
+            reactorPart("breeding_blanket", MapColor.COLOR_GREEN, BreedingBlanketBlock::new)
+                    .register();
+
+    public static final BlockEntry<ElectrolyzerBlock> ELECTROLYZER =
+            port("electrolyzer", MapColor.COLOR_BLUE, ElectrolyzerBlock::new)
+                    .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 16))
+                    .register();
+
     /** Heavy metal block, mined with an iron pickaxe, dropping itself. */
     private static <T extends Block> BlockBuilder<T, ?> reactorPart(String name, MapColor color,
                                                                   NonNullFunction<BlockBehaviour.Properties, T> factory) {
@@ -64,7 +75,7 @@ public class CFBlocks {
                 .simpleItem();
     }
 
-    /** Reactor part with a shaft coming out of a recess in its front. */
+    /** Machine with a shaft coming out of a recess in its front. */
     private static <T extends DirectionalKineticBlock> BlockBuilder<T, ?> port(String name, MapColor color,
                                                                               NonNullFunction<BlockBehaviour.Properties, T> factory) {
         return reactorPart(name, color, factory)

@@ -1,0 +1,6 @@
+{
+  "parent": "createfusion:block/reactor_port",
+  "textures": {
+    "front": "createfusion:block/electrolyzer"
+  }
+}

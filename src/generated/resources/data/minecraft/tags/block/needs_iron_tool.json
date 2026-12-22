@@ -5,6 +5,8 @@
     "createfusion:magnetic_coil",
     "createfusion:plasma_heater",
     "createfusion:fuel_injector",
-    "createfusion:fusion_turbine"
+    "createfusion:fusion_turbine",
+    "createfusion:breeding_blanket",
+    "createfusion:electrolyzer"
   ]
 }

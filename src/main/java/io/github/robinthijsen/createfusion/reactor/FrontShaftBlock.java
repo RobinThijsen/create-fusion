@@ -9,9 +9,9 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Reactor part with a shaft on its front, which has to face away from the reactor. */
-public abstract class ReactorPortBlock extends DirectionalKineticBlock {
-    protected ReactorPortBlock(Properties properties) {
+/** Machine with a shaft on its front. On a reactor, the front has to face away from it. */
+public abstract class FrontShaftBlock extends DirectionalKineticBlock {
+    protected FrontShaftBlock(Properties properties) {
         super(properties);
     }
 

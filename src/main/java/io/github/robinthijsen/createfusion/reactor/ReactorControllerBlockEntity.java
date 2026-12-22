@@ -130,6 +130,11 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
                 turbine.supply(power / structure.turbines().size());
         }
 
+        for (BlockPos pos : structure.blankets()) {
+            if (level.getBlockEntity(pos) instanceof BreedingBlanketBlockEntity blanket)
+                blanket.irradiate(plasma.fusionPower(), TICK);
+        }
+
         if (collapsed)
             disrupt(center);
 

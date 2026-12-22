@@ -7,7 +7,7 @@ import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** Magnetic coil or plasma heater. */
-public class KineticPortBlock extends ReactorPortBlock implements IBE<KineticBlockEntity> {
+public class KineticPortBlock extends FrontShaftBlock implements IBE<KineticBlockEntity> {
     public KineticPortBlock(Properties properties) {
         super(properties);
     }

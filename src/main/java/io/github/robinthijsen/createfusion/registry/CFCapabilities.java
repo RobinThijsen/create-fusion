@@ -1,0 +1,30 @@
+package io.github.robinthijsen.createfusion.registry;
+
+import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
+
+/** What pipes, belts and funnels can access. */
+public class CFCapabilities {
+    public static void register(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.FUEL_INJECTOR.get(),
+                (be, side) -> isShaft(be.getBlockState(), side) ? null : be.tanks);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.ELECTROLYZER.get(),
+                (be, side) -> isShaft(be.getBlockState(), side) ? null : be.tanks);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.BREEDING_BLANKET.get(),
+                (be, side) -> be.tanks);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.BREEDING_BLANKET.get(),
+                (be, side) -> be.lithium);
+
+        // NeoForge only does it for plain BucketItems
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FluidBucketWrapper(stack),
+                CFItems.HEAVY_WATER_BUCKET, CFItems.DEUTERIUM_BUCKET, CFItems.TRITIUM_BUCKET);
+    }
+
+    private static boolean isShaft(BlockState state, Direction side) {
+        return state.getValue(FrontShaftBlock.FACING) == side;
+    }
+}

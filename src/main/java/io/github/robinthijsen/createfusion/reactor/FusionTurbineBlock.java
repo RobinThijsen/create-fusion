@@ -5,7 +5,7 @@ import com.simibubi.create.foundation.block.IBE;
 import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
-public class FusionTurbineBlock extends ReactorPortBlock implements IBE<FusionTurbineBlockEntity> {
+public class FusionTurbineBlock extends FrontShaftBlock implements IBE<FusionTurbineBlockEntity> {
     public FusionTurbineBlock(Properties properties) {
         super(properties);
     }

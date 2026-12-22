@@ -1,0 +1,35 @@
+package io.github.robinthijsen.createfusion.registry;
+
+import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
+
+import java.util.function.Supplier;
+
+import com.simibubi.create.foundation.data.CreateRegistrate;
+import com.tterrag.registrate.util.entry.FluidEntry;
+
+import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.fuel.StoredFluid;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+public class CFFluids {
+    public static final FluidEntry<StoredFluid> HEAVY_WATER = fluid("heavy_water", () -> CFItems.HEAVY_WATER_BUCKET.get());
+    public static final FluidEntry<StoredFluid> DEUTERIUM = fluid("deuterium", () -> CFItems.DEUTERIUM_BUCKET.get());
+    public static final FluidEntry<StoredFluid> TRITIUM = fluid("tritium", () -> CFItems.TRITIUM_BUCKET.get());
+
+    private static FluidEntry<StoredFluid> fluid(String name, Supplier<? extends Item> bucket) {
+        ResourceLocation texture = CreateFusion.id("block/" + name);
+        return REGISTRATE.virtualFluid(name, texture, texture, CreateRegistrate::defaultFluidType,
+                        p -> new StoredFluid(p, true, bucket), p -> new StoredFluid(p, false, bucket))
+                .register();
+    }
+
+    /** The entries themselves point to the flowing variant, which must not end up in tanks. */
+    public static FluidStack stack(FluidEntry<StoredFluid> fluid, int amount) {
+        return new FluidStack(fluid.<StoredFluid>getSource(), amount);
+    }
+
+    /** Loads the class, which declares the entries above. */
+    public static void register() {}
+}

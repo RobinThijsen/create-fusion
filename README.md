@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.2, prototype jouable.** On peut allumer un tokamak, le stabiliser, l'éteindre et en tirer de la rotation. Il n'y a pas encore de recettes : tout se prend en mode créatif. Les textures sont provisoires.
+**État : 0.3.** Le tokamak fonctionne, tout se fabrique en survie et la chaîne de combustible est automatisable. Les textures sont provisoires.
 
 ## Prérequis
 
@@ -18,9 +18,24 @@ En mode créatif, cette commande pose un tokamak complet, prêt à être raccord
 ```
 
 1. Placer des moteurs créatifs de Create devant les quatre bobines et le chauffage, à 256 RPM, et devant l'injecteur, à 128 RPM.
-2. Mettre des capsules de combustible dans l'injecteur, à la main ou avec un entonnoir. Une capsule dure environ une minute à cette vitesse.
-3. Regarder le contrôleur avec les lunettes d'ingénieur. Le plasma s'allume en 30 à 40 secondes.
-4. Une fois l'état « En fusion » stable, le chauffage peut être arrêté.
+2. Remplir l'injecteur de deutérium et de tritium, avec les seaux ou par des tuyaux. À cette vitesse, un seau de chaque dure un peu plus de 3 minutes.
+3. Mettre de la poudre de lithium dans les couvertures, sur les côtés.
+4. Regarder le contrôleur avec les lunettes d'ingénieur. Le plasma s'allume en 30 à 40 secondes.
+5. Une fois l'état « En fusion » stable, le chauffage peut être arrêté.
+
+## Combustible
+
+| Produit | Fabrication |
+|---|---|
+| Eau lourde | Mixeur chauffé : 1000 mB d'eau → 100 mB |
+| Deutérium | Électrolyseur : eau lourde → autant de deutérium, jusqu'à 20 mB/s à 256 RPM |
+| Poudre de lithium | Mixeur chauffé : 1 bloc d'argile et 250 mB d'eau → 1 poudre |
+| Premier tritium | Mixeur surchauffé : 1 poudre de lithium et 100 mB de deutérium → 25 mB |
+| Tritium | Couvertures au lithium du réacteur : 1 poudre → 100 mB |
+
+Un réacteur à 128 RPM consomme 5 mB/s de chaque gaz. Le mixeur surchauffé ne sert qu'au démarrage : il faut environ 300 mB de tritium pour un premier allumage. Ensuite, six couvertures en produisent autant que le réacteur en brûle, et chacune au-delà donne un surplus.
+
+Les couvertures reçoivent le lithium par entonnoir ou tapis roulant et se vident par tuyau, de n'importe quel côté. L'injecteur et l'électrolyseur se raccordent partout sauf du côté de l'arbre.
 
 ### Structure
 
@@ -36,6 +51,8 @@ sol et toit        étage du milieu
   # # # # #         o           o
                     . o o C o o .
 ```
+
+Une couverture au lithium peut remplacer n'importe quelle paroi. Le dessus et le dessous de l'anneau du milieu restent libres pour les tuyaux.
 
 Il faut au moins 4 bobines, 1 chauffage, 1 injecteur et 1 turbine, l'arbre tourné vers l'extérieur.
 
@@ -68,7 +85,7 @@ Il faut un JDK 21.
 
 - [x] **0.1 Socle** : projet Gradle, blocs, tests, CI
 - [x] **0.2 Prototype** : tokamak de taille fixe, combustible simplifié, sortie en SU
-- [ ] **0.3 Combustible** : deutérium, lithium, tritium
+- [x] **0.3 Combustible** : deutérium, lithium, tritium
 - [ ] **0.4 Déchets** : usure des parois, activation, recyclage
 - [ ] **0.5 Finition** : rendu du plasma, sons, Ponder, JEI
 - [ ] **1.0** : équilibrage, configuration, tests en multijoueur

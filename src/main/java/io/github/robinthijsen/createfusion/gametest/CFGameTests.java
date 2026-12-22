@@ -4,28 +4,42 @@ import java.util.List;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.tterrag.registrate.util.entry.BlockEntry;
+import com.tterrag.registrate.util.entry.RegistryEntry;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FusionTurbineBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity.Status;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
+import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -43,12 +57,16 @@ public class CFGameTests {
     private static final BlockPos HEATER = new BlockPos(4, 2, 0);
     private static final List<BlockPos> COILS = List.of(
             new BlockPos(0, 2, 2), new BlockPos(0, 2, 4), new BlockPos(6, 2, 2), new BlockPos(6, 2, 4));
+    private static final List<BlockPos> BLANKETS = List.of(
+            new BlockPos(0, 2, 1), new BlockPos(0, 2, 3), new BlockPos(0, 2, 5),
+            new BlockPos(6, 2, 1), new BlockPos(6, 2, 3), new BlockPos(6, 2, 5));
 
     @GameTest(template = "empty")
     public static void reactorPartsDropThemselves(GameTestHelper helper) {
         ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
         List<BlockEntry<?>> parts = List.of(CFBlocks.REACTOR_CONTROLLER, CFBlocks.REACTOR_WALL, CFBlocks.MAGNETIC_COIL,
-                CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.FUSION_TURBINE);
+                CFBlocks.PLASMA_HEATER, CFBlocks.FUEL_INJECTOR, CFBlocks.FUSION_TURBINE,
+                CFBlocks.BREEDING_BLANKET, CFBlocks.ELECTROLYZER);
         for (BlockEntry<?> part : parts) {
             helper.setBlock(CENTER, part.get());
             BlockState state = helper.getBlockState(CENTER);
@@ -81,6 +99,15 @@ public class CFGameTests {
     @GameTest(template = "tokamak", timeoutTicks = 4000)
     public static void reactorIgnitesAndSustainsItself(GameTestHelper helper) {
         power(helper, 256, 256, 128);
+        int[] tritium = {0};
+        for (BlockPos blanket : BLANKETS) {
+            IItemHandler inventory = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
+                    helper.absolutePos(blanket), Direction.DOWN);
+            helper.assertTrue(inventory != null
+                    && inventory.insertItem(0, CFItems.LITHIUM_DUST.asStack(64), false).isEmpty()
+                    && !inventory.insertItem(0, new ItemStack(Items.DIRT), true).isEmpty(),
+                    "Blanket should take lithium, and nothing else");
+        }
         // The turbine turns whatever is attached to it
         BlockPos shaft = TURBINE.south();
         helper.setBlock(shaft, AllBlocks.SHAFT.getDefaultState()
@@ -90,9 +117,17 @@ public class CFGameTests {
                 .thenWaitUntil(() -> assertStatus(helper, Status.BURNING))
                 .thenIdle(400)
                 .thenExecute(() -> helper.setBlock(HEATER.north(), Blocks.AIR))
-                .thenIdle(1200)
+                .thenIdle(200)
+                .thenExecute(() -> tritium[0] = totalTritium(helper))
+                .thenIdle(1000)
                 .thenExecute(() -> {
                     assertStatus(helper, Status.BURNING);
+                    helper.assertTrue(totalTritium(helper) >= tritium[0],
+                            "Six blankets should make up for the tritium burned: " + tritium[0] + " mB, then "
+                                    + totalTritium(helper));
+                    helper.assertTrue(helper.<BreedingBlanketBlockEntity>getBlockEntity(BLANKETS.getFirst())
+                            .lithium.getStackInSlot(0).getCount() < 64, "Lithium should be used");
+
                     FusionTurbineBlockEntity turbine = helper.getBlockEntity(TURBINE);
                     helper.assertTrue(turbine.getPower() > 3_000_000, "Turbine only provides " + turbine.getPower() + " SU");
 
@@ -148,26 +183,153 @@ public class CFGameTests {
                 .thenSucceed();
     }
 
-    /** Spins the parts with creative motors, at these speeds, and fills the injector. */
+    @GameTest(template = "empty")
+    public static void everyBlockCanBeCrafted(GameTestHelper helper) {
+        for (RegistryEntry<Block, ?> block : CreateFusion.REGISTRATE.getAll(Registries.BLOCK)) {
+            var recipe = helper.getLevel().getRecipeManager().byKey(block.getId());
+            helper.assertTrue(recipe.isPresent()
+                    && recipe.get().value().getIngredients().stream().noneMatch(Ingredient::hasNoItems),
+                    "No usable recipe for " + block.getId());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void waterMakesHeavyWater(GameTestHelper helper) {
+        IFluidHandler basin = mixer(helper, HeatLevel.KINDLED, new FluidStack(Fluids.WATER, 1000), ItemStack.EMPTY);
+        helper.succeedWhen(() -> helper.assertTrue(amount(basin, CFFluids.HEAVY_WATER.getSource()) == 100, "No heavy water"));
+    }
+
+    /** With enough water for heavy water as well: clay has to take over. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void clayMakesLithium(GameTestHelper helper) {
+        mixer(helper, HeatLevel.KINDLED, new FluidStack(Fluids.WATER, 1000), new ItemStack(Items.CLAY));
+        IItemHandler basin = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
+                helper.absolutePos(new BlockPos(1, 2, 1)), null);
+        helper.succeedWhen(() -> {
+            boolean found = false;
+            for (int i = 0; i < basin.getSlots(); i++)
+                found |= CFItems.LITHIUM_DUST.isIn(basin.getStackInSlot(i));
+            helper.assertTrue(found, "No lithium");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void lithiumMakesTheFirstTritium(GameTestHelper helper) {
+        IFluidHandler basin = mixer(helper, HeatLevel.SEETHING, CFFluids.stack(CFFluids.DEUTERIUM, 100),
+                CFItems.LITHIUM_DUST.asStack());
+        helper.succeedWhen(() -> helper.assertTrue(amount(basin, CFFluids.TRITIUM.getSource()) == 25, "No tritium"));
+    }
+
+    /** Electrolyzer, pump, injector: nothing is moved by hand. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void deuteriumIsPumpedToTheInjector(GameTestHelper helper) {
+        BlockPos electrolyzer = new BlockPos(1, 1, 1);
+        BlockPos pump = electrolyzer.east();
+        BlockPos injector = pump.east();
+        helper.setBlock(electrolyzer, CFBlocks.ELECTROLYZER.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.WEST));
+        addMotor(helper, electrolyzer, 256);
+        helper.setBlock(injector, CFBlocks.FUEL_INJECTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.NORTH));
+        helper.setBlock(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        BlockPos cog = pump.above();
+        helper.setBlock(cog, AllBlocks.COGWHEEL.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        motor(helper, cog.east(), Direction.WEST, 128);
+
+        fluids(helper, electrolyzer, Direction.UP).fill(CFFluids.stack(CFFluids.HEAVY_WATER, 200), FluidAction.EXECUTE);
+        helper.succeedWhen(() -> helper.assertTrue(
+                amount(fluids(helper, injector, Direction.UP), CFFluids.DEUTERIUM.getSource()) == 200
+                        && amount(fluids(helper, electrolyzer, Direction.UP), CFFluids.HEAVY_WATER.getSource()) == 0,
+                "Not all the deuterium arrived"));
+    }
+
+    @GameTest(template = "empty")
+    public static void bucketsHoldTheFluids(GameTestHelper helper) {
+        for (var bucket : List.of(CFItems.HEAVY_WATER_BUCKET, CFItems.DEUTERIUM_BUCKET, CFItems.TRITIUM_BUCKET)) {
+            var full = bucket.asStack().getCapability(Capabilities.FluidHandler.ITEM);
+            FluidStack content = full.drain(1000, FluidAction.EXECUTE);
+            helper.assertTrue(Language.getInstance().has(content.getDescriptionId()), "No name for " + content);
+            helper.assertTrue(content.getAmount() == 1000 && full.getContainer().is(Items.BUCKET), "Cannot empty " + bucket.getId());
+            var empty = new ItemStack(Items.BUCKET).getCapability(Capabilities.FluidHandler.ITEM);
+            empty.fill(content, FluidAction.EXECUTE);
+            helper.assertTrue(bucket.isIn(empty.getContainer()), "Cannot fill " + bucket.getId());
+        }
+        helper.succeed();
+    }
+
+    /** Spins the parts with creative motors, at these speeds and fills the injector. */
     private static void power(GameTestHelper helper, int coils, int heater, int injector) {
         for (BlockPos coil : COILS)
             addMotor(helper, coil, coils);
         addMotor(helper, HEATER, heater);
         addMotor(helper, INJECTOR, injector);
 
-        IItemHandler inventory = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
-                helper.absolutePos(INJECTOR), Direction.UP);
-        helper.assertTrue(inventory != null
-                && inventory.insertItem(0, CFItems.FUEL_CAPSULE.asStack(64), false).isEmpty()
-                && !inventory.insertItem(0, new ItemStack(Items.DIRT), true).isEmpty(),
-                "Injector should take fuel capsules, and nothing else");
+        IFluidHandler tanks = fluids(helper, INJECTOR, Direction.UP);
+        helper.assertTrue(tanks.fill(CFFluids.stack(CFFluids.DEUTERIUM, 1000), FluidAction.EXECUTE) == 1000
+                && tanks.fill(CFFluids.stack(CFFluids.TRITIUM, 1000), FluidAction.EXECUTE) == 1000
+                && tanks.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE) == 0,
+                "Injector should take deuterium and tritium, and nothing else");
+    }
+
+    private static IFluidHandler fluids(GameTestHelper helper, BlockPos pos, Direction side) {
+        IFluidHandler handler = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
+                helper.absolutePos(pos), side);
+        helper.assertTrue(handler != null, "No fluid access at " + pos);
+        return handler;
+    }
+
+    private static int amount(IFluidHandler handler, Fluid fluid) {
+        int sum = 0;
+        for (int i = 0; i < handler.getTanks(); i++) {
+            if (handler.getFluidInTank(i).is(fluid))
+                sum += handler.getFluidInTank(i).getAmount();
+        }
+        return sum;
+    }
+
+    /** In the injector and the blankets. */
+    private static int totalTritium(GameTestHelper helper) {
+        int sum = amount(fluids(helper, INJECTOR, Direction.UP), CFFluids.TRITIUM.getSource());
+        for (BlockPos blanket : BLANKETS)
+            sum += amount(fluids(helper, blanket, Direction.UP), CFFluids.TRITIUM.getSource());
+        return sum;
+    }
+
+    /** Mixer above a basin and a burner, the way a player would build it. */
+    private static IFluidHandler mixer(GameTestHelper helper, HeatLevel heat, FluidStack fluid, ItemStack item) {
+        BlockPos burner = new BlockPos(1, 1, 1);
+        BlockPos basin = burner.above();
+        helper.setBlock(burner, AllBlocks.BLAZE_BURNER.getDefaultState().setValue(BlazeBurnerBlock.HEAT_LEVEL, heat));
+        // Keeps its heat without fuel
+        BlockEntity burnerEntity = helper.getBlockEntity(burner);
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag tag = burnerEntity.saveWithoutMetadata(registries);
+        tag.putBoolean("isCreative", true);
+        burnerEntity.loadWithComponents(tag, registries);
+
+        helper.setBlock(basin, AllBlocks.BASIN.get());
+        helper.setBlock(basin.above(2), AllBlocks.MECHANICAL_MIXER.get());
+        BlockPos cog = basin.above(2).east();
+        helper.setBlock(cog, AllBlocks.COGWHEEL.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
+        motor(helper, cog.above(), Direction.DOWN, 128);
+
+        IFluidHandler tanks = fluids(helper, basin, null);
+        helper.assertTrue(tanks.fill(fluid.copy(), FluidAction.EXECUTE) == fluid.getAmount(), "Basin should take the fluid");
+        if (!item.isEmpty())
+            helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(basin), null)
+                    .insertItem(0, item, false);
+        return tanks;
     }
 
     private static void addMotor(GameTestHelper helper, BlockPos part, int speed) {
         Direction outward = helper.getBlockState(part).getValue(BlockStateProperties.FACING);
-        BlockPos pos = part.relative(outward);
-        helper.setBlock(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState()
-                .setValue(BlockStateProperties.FACING, outward.getOpposite()));
+        motor(helper, part.relative(outward), outward.getOpposite(), speed);
+    }
+
+    private static void motor(GameTestHelper helper, BlockPos pos, Direction facing, int speed) {
+        helper.setBlock(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, facing));
         SmartBlockEntity motor = helper.getBlockEntity(pos);
         motor.getBehaviour(ScrollValueBehaviour.TYPE).setValue(speed);
     }

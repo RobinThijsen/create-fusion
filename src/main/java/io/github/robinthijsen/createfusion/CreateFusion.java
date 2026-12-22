@@ -5,12 +5,14 @@ import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.KineticStats;
 import com.simibubi.create.foundation.item.TooltipModifier;
 
-import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
 import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
+import io.github.robinthijsen.createfusion.registry.CFCapabilities;
 import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
+import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
 import io.github.robinthijsen.createfusion.registry.CFLang;
+import io.github.robinthijsen.createfusion.registry.CFRecipes;
 import io.github.robinthijsen.createfusion.registry.CFTags;
 import net.createmod.catnip.lang.FontHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -34,13 +36,15 @@ public class CreateFusion {
         // The tab comes first: blocks and items are added to the current default tab.
         CFCreativeTabs.register();
         CFBlocks.register();
+        CFFluids.register();
         CFItems.register();
         CFBlockEntities.register();
         CFTags.register();
+        CFRecipes.register();
         CFLang.register();
 
         container.registerConfig(ModConfig.Type.SERVER, CFConfig.SPEC);
-        modBus.addListener(FuelInjectorBlockEntity::registerCapabilities);
+        modBus.addListener(CFCapabilities::register);
     }
 
     public static ResourceLocation id(String path) {
