@@ -8,6 +8,7 @@ import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
+import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.DivertorBlockEntity;
@@ -20,6 +21,7 @@ public class CFBlockEntities {
     public static final BlockEntityEntry<ReactorControllerBlockEntity> REACTOR_CONTROLLER = REGISTRATE
             .blockEntity("reactor_controller", ReactorControllerBlockEntity::new)
             .validBlocks(CFBlocks.REACTOR_CONTROLLER)
+            .renderer(() -> PlasmaRenderer::new)
             .register();
 
     /** Parts that only need to be spun: the controller reads their speed. */

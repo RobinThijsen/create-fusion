@@ -2,7 +2,11 @@ package io.github.robinthijsen.createfusion.registry;
 
 import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 
+import com.tterrag.registrate.providers.ProviderType;
+import com.tterrag.registrate.providers.RegistrateLangProvider;
+
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.client.CFPonderPlugin;
 import net.createmod.catnip.lang.LangBuilder;
 
 /** English texts, exported to en_us.json by the data generator. Keep fr_fr.json in step. */
@@ -17,6 +21,8 @@ public class CFLang {
     }
 
     public static void register() {
+        REGISTRATE.addDataGenerator(ProviderType.LANG, CFLang::addPonderTexts);
+
         add("reactor.title", "Fusion reactor:");
         add("reactor.temperature", "Temperature: %s M°C");
         add("reactor.density", "Fuel density: %s%%");
@@ -56,6 +62,17 @@ public class CFLang {
         add("cask.cooling", "Cooling: %s of %s");
         add("cask.ready", "Ready: %s");
         add("cask.next", "Next one in %s");
+        add("sound.plasma_hum", "Plasma hums");
+        add("sound.ignition", "Plasma ignites");
+        add("sound.alarm", "Reactor alarm sounds");
+        add("jei.title", "Fusion Reactor");
+        add("jei.electrolysis", "Needs rotation: the faster, the better");
+        add("jei.breeding", "While the plasma burns");
+        add("jei.fusion", "The turbine gives the heat back as rotation");
+        add("jei.lining", "Lasts %s at nominal power");
+        add("jei.cooling", "Takes %s");
+        add("jei.controller", "Runs a tokamak, a ring 7 blocks wide and 3 high. Ponder about this block to see how to build it, light it and keep it stable.");
+        add("jei.activated_wall", "What is left of a reactor wall when the plasma burns without lining in a divertor. Replace it, then let it cool in a cooling cask.");
         add("turbine.speed", "Rotation speed");
 
         tooltip("reactor_controller", "Runs a tokamak: a ring 7 blocks wide and 3 high. _Right-click_ it to see what is missing. A _redstone signal_ puts the plasma out safely; a _comparator_ reads its pressure.");
@@ -69,6 +86,11 @@ public class CFLang {
         REGISTRATE.addRawLang("item.createfusion.activated_lining.tooltip.summary", "_Radioactive_: carrying it makes you sick. Let it cool in a _cooling cask_.");
         tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
         tooltip("fusion_turbine", "Turns the heat of the plasma into _rotation_.");
+    }
+
+    /** Kept apart because Ponder only exists on the client, like the data generator. */
+    private static void addPonderTexts(RegistrateLangProvider provider) {
+        CFPonderPlugin.provideLang(provider::add);
     }
 
     private static void add(String key, String text) {

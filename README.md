@@ -2,7 +2,9 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.4.** Le tokamak fonctionne, tout se fabrique en survie, et le combustible comme l'entretien sont automatisables. Les textures sont provisoires.
+**État : 0.5.** Le tokamak fonctionne, tout se fabrique en survie, et le combustible comme l'entretien sont automatisables. Les textures sont provisoires.
+
+En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
 ## Prérequis
 
@@ -101,7 +103,7 @@ Il faut un JDK 21.
 - [x] **0.2 Prototype** : tokamak de taille fixe, combustible simplifié, sortie en SU
 - [x] **0.3 Combustible** : deutérium, lithium, tritium
 - [x] **0.4 Déchets** : usure du revêtement et des parois, activation, recyclage
-- [ ] **0.5 Finition** : rendu du plasma, sons, Ponder, JEI
+- [x] **0.5 Finition** : rendu du plasma, sons, Ponder, JEI
 - [ ] **1.0** : équilibrage, configuration, tests en multijoueur
 
 ## Licence

@@ -1,0 +1,28 @@
+{
+  "plasma_hum": {
+    "subtitle": "createfusion.sound.plasma_hum",
+    "sounds": [
+      {
+        "name": "createfusion:plasma_hum"
+      }
+    ]
+  },
+  "ignition": {
+    "subtitle": "createfusion.sound.ignition",
+    "sounds": [
+      {
+        "name": "createfusion:ignition",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "alarm": {
+    "subtitle": "createfusion.sound.alarm",
+    "sounds": [
+      {
+        "name": "createfusion:alarm",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

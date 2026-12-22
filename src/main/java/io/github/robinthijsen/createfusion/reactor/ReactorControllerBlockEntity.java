@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.Objects;
 
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -14,14 +13,18 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import io.github.robinthijsen.createfusion.CFConfig;
+import io.github.robinthijsen.createfusion.client.PlasmaHum;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFLang;
+import io.github.robinthijsen.createfusion.registry.CFSounds;
+import net.createmod.catnip.animation.LerpedFloat;
+import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.createmod.catnip.lang.LangBuilder;
+import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -29,7 +32,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -41,6 +43,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private static final double TICK = 1 / 20.0;
     private static final int SCAN_INTERVAL = 20;
     private static final int SYNC_INTERVAL = 10;
+    private static final int ALARM_INTERVAL = 25;
 
     public enum Status {
         INCOMPLETE(ChatFormatting.RED),
@@ -75,6 +78,14 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private @Nullable TokamakStructure.Scan structure;
     private int ticksToScan;
     private int ticksToSync;
+    private int ticksToAlarm;
+
+    // Client only, 0 to 1
+    public final LerpedFloat heat = LerpedFloat.linear().chase(0, 0.1, Chaser.EXP);
+    public final LerpedFloat fill = LerpedFloat.linear().chase(0, 0.1, Chaser.EXP);
+    /** How close the plasma is to collapsing. */
+    public final LerpedFloat strain = LerpedFloat.linear().chase(0, 0.1, Chaser.EXP);
+    private int ticksToHum;
 
     public ReactorControllerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -87,13 +98,14 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     public void tick() {
         super.tick();
         if (level.isClientSide) {
-            spawnPlasmaParticles();
+            animate();
             return;
         }
 
         Status previous = status;
         status = run();
         updateSignal();
+        playSounds(previous);
         if (--ticksToSync <= 0 && status != Status.IDLE && status != Status.INCOMPLETE || status != previous) {
             ticksToSync = SYNC_INTERVAL;
             notifyUpdate();
@@ -219,6 +231,17 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         ticksToScan = 0;
     }
 
+    private void playSounds(Status previous) {
+        if (previous == Status.HEATING && status == Status.BURNING)
+            level.playSound(null, center(), CFSounds.IGNITION.get(), SoundSource.BLOCKS, 2, 1);
+        if (status != Status.UNSTABLE) {
+            ticksToAlarm = 0;
+        } else if (--ticksToAlarm <= 0) {
+            ticksToAlarm = ALARM_INTERVAL;
+            level.playSound(null, worldPosition, CFSounds.ALARM.get(), SoundSource.BLOCKS, 2, 1);
+        }
+    }
+
     private void updateSignal() {
         int signal = status == Status.INCOMPLETE ? 0 : Mth.clamp((int) (plasma.pressure() * 15), 0, 15);
         if (signal != pressureSignal) {
@@ -227,7 +250,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         }
     }
 
-    private BlockPos center() {
+    public BlockPos center() {
         return TokamakStructure.center(worldPosition, getBlockState().getValue(ReactorControllerBlock.FACING));
     }
 
@@ -281,27 +304,23 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         return (int) Math.round(value * 100);
     }
 
-    /** Placeholder for the real rendering of the plasma (0.5): glowing dust going round the chamber. */
-    private void spawnPlasmaParticles() {
-        float heat = (float) Mth.clamp(plasma.temperature() / PlasmaModel.PEAK_TEMPERATURE, 0, 1);
-        if (heat < 0.05F || plasma.density() < 0.05)
-            return;
-        RandomSource random = level.random;
-        BlockPos center = center();
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(0.6F + 0.4F * heat, 0.3F + 0.4F * heat, 1), 1.5F);
-        for (int i = 0; i < 1 + (int) (heat * 5); i++) {
-            // Walk along the square ring: one side, then the next
-            double along = random.nextDouble() * 4 - 2;
-            double x = random.nextBoolean() ? 2 : -2;
-            double z = along;
-            if (random.nextBoolean()) {
-                z = x;
-                x = along;
-            }
-            level.addParticle(dust, center.getX() + 0.5 + x + random.nextGaussian() * 0.1,
-                    center.getY() + 0.5 + random.nextGaussian() * 0.1,
-                    center.getZ() + 0.5 + z + random.nextGaussian() * 0.1, 0, 0, 0);
+    /** Smooths out what the server sends twice a second, for the renderer and the sound. */
+    private void animate() {
+        double pressure = plasma.pressure();
+        heat.updateChaseTarget((float) Mth.clamp(plasma.temperature() / PlasmaModel.PEAK_TEMPERATURE, 0, 1));
+        fill.updateChaseTarget((float) Mth.clamp(plasma.density(), 0, 1));
+        strain.updateChaseTarget(plasma.instability() > 0 ? 1 : (float) Mth.clamp((pressure - 0.85) / 0.3, 0, 0.5));
+        heat.tickChaser();
+        fill.tickChaser();
+        strain.tickChaser();
+        if (hasVisiblePlasma() && --ticksToHum <= 0) {
+            ticksToHum = 20;
+            CatnipServices.PLATFORM.executeOnClientOnly(() -> () -> PlasmaHum.ensurePlaying(this));
         }
+    }
+
+    public boolean hasVisiblePlasma() {
+        return heat.getValue() > 0.02F;
     }
 
     @Override

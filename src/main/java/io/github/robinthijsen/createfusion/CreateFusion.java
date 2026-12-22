@@ -13,6 +13,7 @@ import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
 import io.github.robinthijsen.createfusion.registry.CFLang;
 import io.github.robinthijsen.createfusion.registry.CFRecipes;
+import io.github.robinthijsen.createfusion.registry.CFSounds;
 import io.github.robinthijsen.createfusion.registry.CFTags;
 import io.github.robinthijsen.createfusion.waste.Radiation;
 import net.createmod.catnip.lang.FontHelper;
@@ -41,6 +42,7 @@ public class CreateFusion {
         CFFluids.register();
         CFItems.register();
         CFBlockEntities.register();
+        CFSounds.register();
         CFTags.register();
         CFRecipes.register();
         CFLang.register();
