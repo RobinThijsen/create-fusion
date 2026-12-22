@@ -424,6 +424,46 @@ public class CFGameTests {
                 .thenSucceed();
     }
 
+    /** Another source on the same shaft starts the reactor. Once there is steam, it can go without any interruption. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void turbinesTakeOverFromAnotherSource(GameTestHelper helper) {
+        BlockPos shaft = new BlockPos(2, 2, 1);
+        BlockPos clutch = shaft.east();
+        BlockPos motor = clutch.east();
+        helper.setBlock(new BlockPos(1, 1, 1), CFBlocks.STEAM_BOILER.get());
+        helper.setBlock(new BlockPos(1, 2, 1), CFBlocks.FUSION_TURBINE.getDefaultState()
+                .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
+        helper.setBlock(shaft, AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        helper.setBlock(clutch, AllBlocks.CLUTCH.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        // Same way round as the turbine
+        motor(helper, motor, Direction.WEST, -64);
+        boolean[] steam = {false};
+        helper.onEachTick(() -> {
+            if (steam[0])
+                fluids(helper, new BlockPos(1, 1, 1), Direction.WEST)
+                        .fill(CFFluids.stack(CFFluids.HOT_WATER, 10), FluidAction.EXECUTE);
+            if (helper.getTick() > 20)
+                assertSpeed(helper, shaft, 64);
+        });
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> steam[0] = true)
+                .thenIdle(100)
+                .thenExecute(() -> helper.setBlock(clutch.above(), Blocks.REDSTONE_BLOCK))
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    assertSpeed(helper, shaft, 64);
+                    helper.assertTrue(helper.<KineticBlockEntity>getBlockEntity(shaft).getOrCreateNetwork().calculateCapacity()
+                            > 1_000_000, "Only the turbine should be left");
+                })
+                .thenSucceed();
+    }
+
+    private static void assertSpeed(GameTestHelper helper, BlockPos pos, float expected) {
+        float speed = helper.<KineticBlockEntity>getBlockEntity(pos).getSpeed();
+        helper.assertTrue(speed == expected, "Speed is " + speed + ", not " + expected);
+    }
+
     /** Nothing is moved by hand: pumps and pipes bring the fuel, and take the same water round and round. */
     @GameTest(template = "power_plant", timeoutTicks = 8000)
     public static void powerPlantRunsOnItsOwn(GameTestHelper helper) {
