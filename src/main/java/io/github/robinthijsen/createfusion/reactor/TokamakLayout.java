@@ -34,7 +34,7 @@ public class TokamakLayout {
         // A band of windows above the machines
         for (Cell cell : shape.cells) {
             if (cell.part() == Part.BELT && cell.y() == 1)
-                blocks.put(pos(cell), CFBlocks.REACTOR_WALL.getDefaultState().setValue(ReactorWallBlock.WINDOW, true));
+                blocks.put(pos(cell), CFBlocks.TUNGSTEN_CASING.getDefaultState().setValue(TungstenCasingBlock.WINDOW, true));
         }
         blocks.replaceAll((pos, state) -> CFBlocks.BREEDING_BLANKET.has(state)
                 ? state.setValue(BreedingBlanketBlock.OPEN, isBehindWindow(pos)) : state);
@@ -91,7 +91,7 @@ public class TokamakLayout {
     private boolean isBehindWindow(BlockPos pos) {
         for (Direction side : Direction.values()) {
             BlockState neighbor = blocks.get(pos.relative(side));
-            if (neighbor != null && CFBlocks.REACTOR_WALL.has(neighbor) && neighbor.getValue(ReactorWallBlock.WINDOW))
+            if (neighbor != null && CFBlocks.TUNGSTEN_CASING.has(neighbor) && neighbor.getValue(TungstenCasingBlock.WINDOW))
                 return true;
         }
         return false;

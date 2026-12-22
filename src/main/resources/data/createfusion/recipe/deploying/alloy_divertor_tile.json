@@ -1,0 +1,16 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    {
+      "tag": "c:plates/copper"
+    },
+    {
+      "item": "createfusion:tungsten_alloy_sheet"
+    }
+  ],
+  "results": [
+    {
+      "id": "createfusion:alloy_divertor_tile"
+    }
+  ]
+}

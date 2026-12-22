@@ -1,11 +1,49 @@
 {
-  "variants": {
-    "axis=x": {
-      "model": "createfusion:block/fusion_turbine/block",
-      "y": 90
+  "multipart": [
+    {
+      "apply": {
+        "model": "createfusion:block/fusion_turbine/floor"
+      }
     },
-    "axis=z": {
-      "model": "createfusion:block/fusion_turbine/block"
+    {
+      "apply": {
+        "model": "createfusion:block/fusion_turbine/roof"
+      },
+      "when": {
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "createfusion:block/fusion_turbine/wall_north"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "createfusion:block/fusion_turbine/wall_south"
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "createfusion:block/fusion_turbine/wall_west"
+      },
+      "when": {
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "createfusion:block/fusion_turbine/wall_east"
+      },
+      "when": {
+        "east": "true"
+      }
     }
-  }
+  ]
 }

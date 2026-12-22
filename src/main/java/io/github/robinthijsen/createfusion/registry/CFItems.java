@@ -18,12 +18,10 @@ public class CFItems {
             .tag(CFTags.LITHIUM_DUSTS)
             .register();
 
-    public static final ItemEntry<Item> STEEL_INGOT = tagged("reactor_steel_ingot", CFTags.STEEL_INGOTS);
-    public static final ItemEntry<Item> STEEL_SHEET = tagged("reactor_steel_sheet", CFTags.STEEL_SHEETS);
     public static final ItemEntry<Item> RAW_TUNGSTEN = tagged("raw_tungsten", CFTags.RAW_TUNGSTEN);
     public static final ItemEntry<Item> TUNGSTEN_INGOT = tagged("tungsten_ingot", CFTags.TUNGSTEN_INGOTS);
     public static final ItemEntry<Item> TUNGSTEN_SHEET = tagged("tungsten_sheet", CFTags.TUNGSTEN_SHEETS);
-    /** Made without any ore. Good enough for the divertor, but its lining wears out. */
+    /** Made without any ore. Good enough for the divertor, but it wears out. */
     public static final ItemEntry<Item> TUNGSTEN_ALLOY_INGOT = REGISTRATE.item("tungsten_alloy_ingot", Item::new).register();
     public static final ItemEntry<Item> TUNGSTEN_ALLOY_SHEET = REGISTRATE.item("tungsten_alloy_sheet", Item::new).register();
     public static final ItemEntry<Item> COPPER_WIRE = tagged("copper_wire", CFTags.COPPER_WIRES);
@@ -32,19 +30,19 @@ public class CFItems {
     public static final ItemEntry<SuperconductingTapeItem> SUPERCONDUCTING_TAPE =
             REGISTRATE.item("superconducting_tape", SuperconductingTapeItem::new).register();
     public static final ItemEntry<Item> LITHIUM_CERAMIC = REGISTRATE.item("lithium_ceramic", Item::new).register();
+    /** Never wears out. */
     public static final ItemEntry<Item> DIVERTOR_TILE = REGISTRATE.item("divertor_tile", Item::new).register();
+    /** Also repairs the divertors made of it, through a divertor port. */
+    public static final ItemEntry<Item> ALLOY_DIVERTOR_TILE = REGISTRATE.item("alloy_divertor_tile", Item::new).register();
     public static final ItemEntry<Item> PORT_FLANGE = REGISTRATE.item("port_flange", Item::new).register();
     public static final ItemEntry<Item> CONTROL_MODULE = REGISTRATE.item("control_module", Item::new).register();
     public static final ItemEntry<SequencedAssemblyItem> INCOMPLETE_CONTROL_MODULE =
             REGISTRATE.item("incomplete_control_module", SequencedAssemblyItem::new).register();
 
-    /** Never wears out. */
-    public static final ItemEntry<Item> PURE_LINING = REGISTRATE.item("pure_lining", Item::new).register();
-    /** Worn in a divertor, in place of the walls. */
-    public static final ItemEntry<Item> REACTOR_LINING = REGISTRATE.item("reactor_lining", Item::new).register();
-    public static final ItemEntry<Item> ACTIVATED_LINING = REGISTRATE.item("activated_lining", Item::new).register();
+    /** Taken out of a divertor that was repaired. */
+    public static final ItemEntry<Item> ACTIVATED_TILE = REGISTRATE.item("activated_tile", Item::new).register();
     /** No longer radioactive, ready to be crushed. */
-    public static final ItemEntry<Item> SPENT_LINING = REGISTRATE.item("spent_lining", Item::new).register();
+    public static final ItemEntry<Item> SPENT_TILE = REGISTRATE.item("spent_tile", Item::new).register();
 
     public static final ItemEntry<SealedBucketItem> HEAVY_WATER_BUCKET = bucket("heavy_water", CFFluids.HEAVY_WATER);
     public static final ItemEntry<SealedBucketItem> DEUTERIUM_BUCKET = bucket("deuterium", CFFluids.DEUTERIUM);

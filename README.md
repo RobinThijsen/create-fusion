@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.8.4.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.0.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -16,23 +16,23 @@ En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaq
 1. Poser le **contrôleur**, à mi-hauteur du futur réacteur.
 2. Régler la **taille** sur sa façade (maintenir le clic droit).
 3. Clic droit avec la **clé** : le plan montre en fantôme les blocs à poser, une couche à la fois, et encadre en rouge ce qui gêne. Les lunettes d'ingénieur comptent ce qui reste.
-4. Placer les **machines** sur la ceinture, à la place de parois : au plus un bloc au-dessus ou en dessous du contrôleur, l'arbre tourné vers l'extérieur.
-5. Ouvrir des **hublots** : clic droit avec la clé sur une paroi.
+4. Placer les **machines** sur la ceinture, à la place de boîtiers en tungstène : au plus un bloc au-dessus ou en dessous du contrôleur, l'arbre tourné vers l'extérieur.
+5. Ouvrir des **hublots** : clic droit avec la clé sur un boîtier en tungstène.
 
-| Taille | Dimensions | Blocs | Alimentations | Chauffages, injecteurs et pompes à vide | Turbines nourries | Puissance |
+| Taille | Dimensions | Blocs | Alimentations | Chauffages, injecteurs et pompes à vide | Blocs de turbine nourris | Puissance |
 |---|---|---|---|---|---|---|
 | Petit | 19 × 11 | 1401 | 4 | 1 de chaque | 4 | ×1 (4,2 millions de SU) |
 | Compact | 23 × 13 | 2151 | 6 | 2 | 8 | ×2 |
 | Standard | 29 × 15 | 3525 | 8 | 3 | 16 | ×4 |
 | Géant | 35 × 17 | 6183 | 12 | 4 | 32 | ×8 |
 
-Il faut aussi au moins un port de divertor. Les ports de couverture sont facultatifs.
+Des divertors en alliage demandent aussi au moins un port de divertor. Les ports de couverture sont facultatifs.
 
 | Composant | Rôle |
 |---|---|
-| Paroi de réacteur | Enceinte à vide. Toute paroi se raccorde aux pompes et aux tuyaux. Le verre convient aussi, mais sans raccord |
+| Boîtier en tungstène | Parois de l'enceinte à vide. N'importe lequel se raccorde aux pompes et aux tuyaux. Le verre convient aussi, mais sans raccord |
 | Couverture au lithium | Tapisse l'intérieur, sauf le fond |
-| Divertor | Couvre le fond de la chambre |
+| Divertor, pur ou en alliage | Couvre le fond de la chambre. Les purs ne s'usent jamais |
 | Bobines toroïdales | Entourent l'enceinte et tiennent le plasma |
 | Bobines poloïdales | Quatre anneaux à plat qui façonnent le plasma |
 | Solénoïde | Colonne centrale. Se charge en 20 secondes avant chaque allumage |
@@ -50,13 +50,17 @@ Pour l'essayer : des moteurs créatifs à 256 RPM devant les alimentations, le c
 La chaleur du plasma part avec l'eau des parois. C'est une seule et même eau qui tourne en boucle :
 
 1. **Parois** du réacteur : une pompe collée à n'importe laquelle en extrait l'eau brûlante.
-2. **Chaudières** : l'eau brûlante s'y change en vapeur.
-3. **Turbines**, posées sur les chaudières : la vapeur fait tourner leur rotor vertical, et la rotation sort par deux côtés. Des turbines alignées partagent le même arbre et se règlent ensemble.
-4. **Collecteurs de vapeur**, posés sur les turbines : ils retransforment la vapeur en eau, qu'une pompe renvoie dans n'importe quelle paroi.
+2. **Échangeurs de chaleur** : ils prennent la chaleur de l'eau, qu'une pompe renvoie dans n'importe quelle paroi.
+3. **Chaudière** : un réservoir à fluide de Create posé sur les échangeurs, rempli d'eau. Cette eau n'est pas consommée.
+4. **Turbine**, posée sur le réservoir : la vapeur fait tourner son rotor.
 
-Une turbine à puissance nominale utilise 8 mB d'eau par tick (160 mB/s) et donne 1 million de SU. Elle monte à 10 mB par tick, soit 1,3 million de SU.
+Comme les réservoirs, les turbines s'assemblent en 2×2 ou en 3×3 pour n'en faire qu'une, qui additionne la puissance de ses blocs. Un arbre posé dessus ouvre le toit et récupère la rotation : au milieu sur une turbine de 3×3, au-dessus de n'importe quel bloc sur une de 2×2, où un engrenage le relie au rotor. La turbine tourne d'elle-même dans le sens de ce qui entraîne déjà l'arbre.
 
-Les parois d'un petit réacteur contiennent 8 000 mB d'eau, et celles d'un géant 64 000. Il suffit de les remplir une fois : ensuite, rien ne se perd tant que chaque turbine a son collecteur. Des chaudières côte à côte n'en font qu'une, jusqu'à 64, et les collecteurs aussi : un seul tuyau suffit de chaque côté. Des turbines en trop se partagent la même vapeur, et celle des chaudières sans turbine est perdue. Une pompe mécanique débite 1 mB par tick pour 2 RPM : le géant demande donc plusieurs pompes.
+Il faut un échangeur et une colonne de réservoir haute de 4 blocs par bloc de turbine. À puissance nominale, un bloc de turbine utilise 8 mB d'eau brûlante par tick (160 mB/s) et donne 1 million de SU. Il monte à 10 mB par tick, soit 1,3 million de SU.
+
+Les échangeurs chauffent aussi les **moteurs à vapeur** de Create, comme des brûleurs à Blaze : à partir de 4 mB par tick, chacun vaut un brûleur surchauffé. Le réservoir consomme alors de l'eau, comme d'habitude.
+
+Les parois d'un petit réacteur contiennent 8 000 mB d'eau, et celles d'un géant 64 000. Il suffit de les remplir une fois : ensuite, rien ne se perd. Des échangeurs côte à côte n'en font qu'un, jusqu'à 64 : un seul tuyau suffit à l'aller et un au retour. Des blocs de turbine en trop se partagent la même vapeur, et celle qui ne sert pas est perdue. Une pompe mécanique débite 1 mB par tick pour 2 RPM : le géant demande donc plusieurs pompes.
 
 Une centrale complète, déjà reliée et prête à démarrer, se pose en mode créatif avec cette commande :
 
@@ -70,18 +74,20 @@ Une centrale complète, déjà reliée et prête à démarrer, se pose en mode c
 
 | Produit | Fabrication |
 |---|---|
-| Acier de réacteur | Mixeur chauffé : 3 lingots de fer, 1 charbon et 1 obsidienne en poudre → 3 lingots |
+| Boîtier en tungstène | Clic droit avec une plaque de tungstène sur un bloc de fer industriel (ou déployeur) |
 | Fil de cuivre | Tréfileuse : 1 plaque de cuivre → 8 fils |
 | Bobinage de cuivre | 9 fils |
 | Argile | Mixeur : 1 boue et 1 sable → 1 bloc |
 | Céramique de lithium | Presse et bassin chauffé : 1 poudre de lithium et 2 boules d'argile → 2 |
 | Tungstène pur | Minerai du Nether (pioche en diamant). Presse et bassin : 1 brut et 250 mB de lave → 1 lingot |
-| Ruban supraconducteur | Presse et bassin chauffé : 1 bobinage de cuivre, 1 plaque d'acier et 1 quartz rose → 16 rubans |
+| Ruban supraconducteur | Presse et bassin chauffé : 1 bobinage de cuivre, 1 plaque de fer et 1 quartz rose → 16 rubans |
 | Alliage de tungstène | Mixeur : 2 lingots de fer, 1 netherrack et 250 mB de lave → 1 lingot |
-| Tuile de divertor | Déployeur : une plaque de tungstène, pur ou allié, sur une plaque de cuivre |
+| Tuile de divertor | Déployeur : une plaque de tungstène sur une plaque de cuivre |
+| Tuile de divertor en alliage | Déployeur : une plaque d'alliage de tungstène sur une plaque de cuivre |
+| Divertor, pur ou en alliage | 7 tuiles identiques, 1 tuyau et 1 boîtier en tungstène → 4 |
 | Module de contrôle | Assemblage séquentiel à partir d'un mécanisme de précision |
 
-Les lingots deviennent des plaques sous la presse. Les parois se font par 64 dans 21 établis mécaniques. L'acier, le tungstène et le fil de cuivre des autres mods conviennent aussi.
+Les lingots deviennent des plaques sous la presse. Le tungstène et le fil de cuivre des autres mods conviennent aussi.
 
 ## Combustible
 
@@ -99,19 +105,21 @@ Une pompe peut injecter le deutérium et le tritium dans n'importe quelle paroi,
 
 ## Entretien et déchets
 
-Les neutrons usent le réacteur. Le **port de divertor** encaisse cette usure sur des plaques remplaçables :
+Le plasma use les divertors. Il y a deux façons de s'en occuper :
 
-1. **Fabriquer** des plaques de revêtement : presse et bassin, 2 plaques d'alliage de tungstène et 1 plaque de cuivre → 2 plaques de revêtement.
-2. **Alimenter** le port par entonnoir ou tapis roulant. Une plaque dure 5 minutes à puissance nominale dans un petit réacteur, moins dans les grands.
-3. **Évacuer** les plaques activées, que le port rend de la même façon. S'il en contient 64, il ne protège plus rien.
-4. **Refroidir** : le château de refroidissement garde 9 objets, 10 minutes chacun, et ne les rend qu'une fois inoffensifs.
-5. **Recycler** : roues de concassage, 1 plaque usée → 6 pépites de fer et 35 % de chances d'obtenir 3 pépites de cuivre.
+- **Divertors purs** : ils demandent beaucoup de tungstène, mais ne s'usent jamais et se passent de port de divertor.
+- **Divertors en alliage** : ils s'usent, et un **port de divertor** les répare. Sa jauge montre leur usure.
 
-Une **plaque pure** (4 plaques de tungstène pur et 1 de cuivre) ne s'use jamais : une seule suffit, sans aucun déchet.
+On peut mélanger les deux : l'usure est proportionnelle au nombre de divertors en alliage. Avec de l'alliage partout :
 
-Sans port de divertor ou sans plaque, ce sont les parois qui s'usent. Toutes les 5 minutes à puissance nominale, l'une d'elles devient une paroi activée et le réacteur s'arrête proprement jusqu'à son remplacement. Une paroi activée se refroidit aussi dans le château et rend 2 plaques usées. Si le verre est touché, il est détruit.
+1. **Alimenter** le port en tuiles de divertor en alliage, par entonnoir ou tapis roulant. Dès que l'usure atteint 50 %, il en utilise une, qui répare 25 %. Il en faut une toutes les 5 minutes à puissance nominale dans un petit réacteur, plus souvent dans les grands.
+2. **Évacuer** les tuiles activées, que le port rend de la même façon. S'il en contient 64, il ne répare plus rien.
+3. **Refroidir** : le château de refroidissement garde 9 objets, 10 minutes chacun, et ne les rend qu'une fois inoffensifs.
+4. **Recycler** : roues de concassage, 1 tuile usée → 6 pépites de fer et 35 % de chances d'obtenir 3 pépites de cuivre.
 
-Un comparateur sur le port de divertor lit les plaques en réserve. Transporter un objet activé sur soi donne faim et affaiblit, sans tuer.
+À 100 % d'usure, ce sont les parois qui s'abîment. Toutes les 5 minutes à puissance nominale, l'une d'elles devient un boîtier activé et le réacteur s'arrête proprement jusqu'à son remplacement. Un boîtier activé se refroidit aussi dans le château et rend 2 tuiles usées. Si le verre est touché, il est détruit.
+
+Un comparateur sur le port de divertor lit l'usure. Transporter un objet activé sur soi donne faim et affaiblit, sans tuer.
 
 ### Hélium
 
@@ -127,7 +135,7 @@ Une amélioration facultative, pour **plus que doubler la puissance** d'un réac
 
 Un petit réacteur utilise 2 mB d'hélium par tick, et un géant 16. Un liquéfacteur en traite 4 à 256 RPM.
 
-Une fois froids, en 40 secondes, les aimants retiennent 80 % de pression en plus : l'injecteur peut tourner à 256 RPM. Un petit réacteur nourrit alors 9 turbines, et les alimentations de bobines demandent 8 fois moins de SU. Sans hélium, ces aimants valent ceux en cuivre : on peut donc les poser avant d'avoir de quoi les refroidir, en laissant l'injecteur sous 160 RPM.
+Une fois froids, en 40 secondes, les aimants retiennent 80 % de pression en plus : l'injecteur peut tourner à 256 RPM. Un petit réacteur nourrit alors 9 blocs de turbine, soit une de 3×3, et les alimentations de bobines demandent 8 fois moins de SU. Sans hélium, ces aimants valent ceux en cuivre : on peut donc les poser avant d'avoir de quoi les refroidir, en laissant l'injecteur sous 160 RPM.
 
 **Si le froid manque** en marche, l'alarme sonne, puis le réacteur s'arrête tout seul en une demi-minute, sans rien casser.
 
@@ -149,7 +157,7 @@ Pour l'essayer en mode créatif :
 
 Trop peu de combustible, et le plasma s'éteint doucement. Au-delà de 100 % de pression, il devient instable puis s'effondre : le réacteur s'arrête et perd 3 blocs de paroi (jusqu'à 4 fois plus pour les grands), sans autre dégât.
 
-La puissance, les dégâts, la durée des plaques, le refroidissement et les radiations se règlent dans `createfusion-server.toml`.
+La puissance, les dégâts, la durée des tuiles, le refroidissement et les radiations se règlent dans `createfusion-server.toml`.
 
 ## Développement
 
@@ -161,6 +169,8 @@ Il faut un JDK 21.
 | `./gradlew build` | Produit le `.jar` dans `build/libs/` |
 | `./gradlew runGameTestServer` | Lance les tests en jeu |
 | `./gradlew test` | Lance les tests de la simulation du plasma |
+| `python3 tools/create_look.py` | Redessine les blocs dans le style de Create |
+| `python3 tools/turbine_models.py` | Refait les modèles de la turbine, de l'échangeur et du port de divertor |
 | `python3 tools/connected_textures.py` | Refait les textures connectées (à relancer après un changement de tuile) |
 | `./gradlew runData` | Régénère `src/generated/resources` (à relancer après l'ajout d'un bloc) |
 
@@ -174,6 +184,7 @@ Il faut un JDK 21.
 - [x] **0.6 Grandeur nature** : vrai tore en quatre tailles, aimants, solénoïde, plan de construction, tungstène et acier
 - [x] **0.7 Vapeur** : cendres d'hélium, pompe à vide, eau dans les parois, chaudières, turbines et collecteurs de vapeur
 - [x] **0.8 Froid** : hélium liquide, bobines supraconductrices, cryostat
+- [x] **0.9 Refonte** : chaudière de Create et échangeurs, grandes turbines, divertors purs ou en alliage, textures dans le style de Create
 - [ ] **1.0** : équilibrage, configuration, tests en multijoueur
 
 ## Licence

@@ -43,7 +43,7 @@ public class BreedingBlanketBlock extends Block implements IWrenchable {
 
     private static boolean isBehindWindow(LevelReader level, BlockPos pos) {
         for (Direction side : Direction.values()) {
-            if (ReactorWallBlock.isWindow(level.getBlockState(pos.relative(side))))
+            if (TungstenCasingBlock.isWindow(level.getBlockState(pos.relative(side))))
                 return true;
         }
         return false;

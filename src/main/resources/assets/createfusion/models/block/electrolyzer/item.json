@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "createfusion:block/reactor_port_side",
-    "side": "createfusion:block/reactor_port_side",
+    "particle": "createfusion:block/machine_side",
+    "side": "createfusion:block/machine_side",
     "inner": "createfusion:block/reactor_port_inner",
     "screw": "createfusion:block/screw",
     "axis": "create:block/axis",

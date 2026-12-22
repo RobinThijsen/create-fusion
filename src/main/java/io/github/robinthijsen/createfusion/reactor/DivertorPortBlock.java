@@ -41,7 +41,7 @@ public class DivertorPortBlock extends Block implements IBE<DivertorPortBlockEnt
 
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
-        return getBlockEntityOptional(level, pos).map(DivertorPortBlockEntity::getStockSignal).orElse(0);
+        return getBlockEntityOptional(level, pos).map(DivertorPortBlockEntity::getWearSignal).orElse(0);
     }
 
     @Override

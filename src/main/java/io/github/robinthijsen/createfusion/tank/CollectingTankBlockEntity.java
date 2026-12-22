@@ -23,18 +23,13 @@ public abstract class CollectingTankBlockEntity extends SharedTankBlockEntity {
     /** Whether there is a machine that fills this block. */
     protected abstract boolean hasMachine();
 
-    @Override
-    protected boolean takesFluid() {
-        return false;
-    }
-
     /**
      * Called by the machine.
      *
      * @return mB that fit
      */
     public int collect(int amount) {
-        int added = shared().add(amount);
+        int added = shared().addOutput(amount);
         collected += added;
         return added;
     }
@@ -55,17 +50,17 @@ public abstract class CollectingTankBlockEntity extends SharedTankBlockEntity {
         int machines = (int) tank.members.stream()
                 .filter(member -> ((CollectingTankBlockEntity) member).hasMachine())
                 .count();
-        return new Status(tank.members.size(), machines, tank.stored(), (int) Math.round(tank.flow * 20),
-                tank.stored() >= tank.capacity());
+        return new Status(tank.members.size(), machines, 0, tank.output(), (int) Math.round(tank.flow * 20),
+                tank.output() >= tank.capacity() ? 1 : 0);
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         CFLang.translate(name + ".title").forGoggles(tooltip);
         CFLang.translate(name + ".size", status.blocks(), status.machines()).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-        CFLang.translate(name + ".amount", status.amount(), status.blocks() * CAPACITY).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CFLang.translate(name + ".amount", status.output(), status.blocks() * CAPACITY).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CFLang.translate(name + ".flow", status.flow()).style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
-        if (status.venting())
+        if (status.note() == 1)
             CFLang.translate(name + ".full").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
         return true;
     }

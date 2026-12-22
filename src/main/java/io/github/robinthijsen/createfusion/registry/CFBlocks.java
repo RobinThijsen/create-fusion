@@ -2,10 +2,12 @@ package io.github.robinthijsen.createfusion.registry;
 
 import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 
+import com.simibubi.create.api.boiler.BoilerHeater;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.builders.BlockBuilder;
+import com.tterrag.registrate.providers.DataGenContext;
 import com.tterrag.registrate.providers.RegistrateBlockstateProvider;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
@@ -21,11 +23,11 @@ import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlock;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlock;
 import io.github.robinthijsen.createfusion.steam.FusionTurbineBlock;
-import io.github.robinthijsen.createfusion.steam.SteamBoilerBlock;
-import io.github.robinthijsen.createfusion.steam.SteamCollectorBlock;
+import io.github.robinthijsen.createfusion.steam.HeatExchangerBlock;
+import io.github.robinthijsen.createfusion.steam.HeatExchangerBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlock;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
-import io.github.robinthijsen.createfusion.reactor.ReactorWallBlock;
+import io.github.robinthijsen.createfusion.reactor.TungstenCasingBlock;
 import io.github.robinthijsen.createfusion.reactor.SuperconductingCoilBlock;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlock;
 import net.minecraft.core.Direction;
@@ -38,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
 
 public class CFBlocks {
     public static final BlockEntry<ReactorControllerBlock> REACTOR_CONTROLLER =
@@ -45,12 +48,12 @@ public class CFBlocks {
                     .blockstate((c, p) -> p.horizontalBlock(c.get(), model(p, "reactor_controller")))
                     .register();
 
-    public static final BlockEntry<ReactorWallBlock> REACTOR_WALL =
-            reactorPart("reactor_wall", MapColor.METAL, ReactorWallBlock::new)
+    public static final BlockEntry<TungstenCasingBlock> TUNGSTEN_CASING =
+            reactorPart("tungsten_casing", MapColor.METAL, TungstenCasingBlock::new)
                     .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> variant(
-                            state.getValue(ReactorWallBlock.WINDOW) ? model(p, "reactor_wall", "window") : p.cubeAll(c.get()))))
+                            state.getValue(TungstenCasingBlock.WINDOW) ? model(p, "tungsten_casing", "window") : p.cubeAll(c.get()))))
                     .tag(CFTags.REACTOR_CASING)
-                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("reactor_wall")))
+                    .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::casing))
                     .register();
 
     public static final BlockEntry<KineticPortBlock> MAGNETIC_COIL =
@@ -73,16 +76,16 @@ public class CFBlocks {
             port("vacuum_pump", MapColor.COLOR_CYAN, KineticPortBlock::new)
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 64))
                     .register();
-    public static final BlockEntry<SteamBoilerBlock> STEAM_BOILER =
-            tank("steam_boiler", MapColor.WATER, SteamBoilerBlock::new).register();
-    public static final BlockEntry<SteamCollectorBlock> STEAM_COLLECTOR =
-            tank("steam_collector", MapColor.QUARTZ, SteamCollectorBlock::new).register();
+
+    /** Between the reactor and the boilers. */
+    public static final BlockEntry<HeatExchangerBlock> HEAT_EXCHANGER =
+            modeledPart("heat_exchanger", MapColor.COLOR_ORANGE, HeatExchangerBlock::new, "block")
+                    .onRegister(b -> BoilerHeater.REGISTRY.register(b, HeatExchangerBlockEntity::getHeat))
+                    .register();
     public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =
-            modeledPart("fusion_turbine", MapColor.COLOR_LIGHT_BLUE, FusionTurbineBlock::new, "item")
-                    .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> ConfiguredModel.builder()
-                            .modelFile(model(p, "fusion_turbine"))
-                            .rotationY(state.getValue(FusionTurbineBlock.HORIZONTAL_AXIS) == Direction.Axis.X ? 90 : 0)
-                            .build()))
+            modeledPart("fusion_turbine", MapColor.METAL, FusionTurbineBlock::new, "item")
+                    .blockstate(CFBlocks::turbine)
+                    .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::turbine))
                     .register();
 
     /** Gives the breeding blanket its lithium, and takes the tritium out. */
@@ -90,9 +93,10 @@ public class CFBlocks {
             modeledPart("blanket_port", MapColor.COLOR_GREEN, BlanketPortBlock::new, "block")
                     .register();
 
-    /** Changes the plates of the divertor. */
+    /** Repairs the divertors made of alloy, and lets the helium out. Its gauge shows how worn they are. */
     public static final BlockEntry<DivertorPortBlock> DIVERTOR_PORT =
-            modeledPart("divertor_port", MapColor.COLOR_GRAY, DivertorPortBlock::new, "block")
+            modeledPart("divertor_port", MapColor.METAL, DivertorPortBlock::new, "block")
+                    .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::casing))
                     .register();
 
     public static final BlockEntry<BreedingBlanketBlock> BREEDING_BLANKET =
@@ -102,10 +106,9 @@ public class CFBlocks {
                     .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("breeding_blanket")))
                     .register();
 
-    public static final BlockEntry<Block> DIVERTOR =
-            reactorPart("divertor", MapColor.COLOR_LIGHT_GRAY, Block::new)
-                    .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube("divertor")))
-                    .register();
+    /** Made of pure tungsten: never wears out. */
+    public static final BlockEntry<Block> DIVERTOR = divertor("divertor");
+    public static final BlockEntry<Block> ALLOY_DIVERTOR = divertor("alloy_divertor");
 
     public static final BlockEntry<RotatedPillarBlock> TOROIDAL_COIL =
             magnet("toroidal_coil", MapColor.COLOR_ORANGE, RotatedPillarBlock::new);
@@ -133,8 +136,8 @@ public class CFBlocks {
             tank("cryostat", MapColor.METAL, CryostatBlock::new).register();
 
     /** What is left of a wall that took the neutrons itself. Not a casing any more: it has to be replaced. */
-    public static final BlockEntry<Block> ACTIVATED_REACTOR_WALL =
-            reactorPart("activated_reactor_wall", MapColor.COLOR_YELLOW, Block::new)
+    public static final BlockEntry<Block> ACTIVATED_TUNGSTEN_CASING =
+            reactorPart("activated_tungsten_casing", MapColor.COLOR_YELLOW, Block::new)
                     .properties(p -> p.lightLevel(state -> 5))
                     .register();
 
@@ -176,6 +179,21 @@ public class CFBlocks {
                         .sound(SoundType.NETHERITE_BLOCK)
                         .requiresCorrectToolForDrops())
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_IRON_TOOL);
+    }
+
+    private static BlockEntry<Block> divertor(String name) {
+        return reactorPart(name, MapColor.METAL, Block::new)
+                .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.cube(name)))
+                .register();
+    }
+
+    /** A floor, a roof that can open, and walls on the outside only. */
+    private static void turbine(DataGenContext<Block, FusionTurbineBlock> context, RegistrateBlockstateProvider provider) {
+        MultiPartBlockStateBuilder builder = provider.getMultipartBuilder(context.get())
+                .part().modelFile(model(provider, "fusion_turbine", "floor")).addModel().end()
+                .part().modelFile(model(provider, "fusion_turbine", "roof")).addModel().condition(FusionTurbineBlock.OPEN, false).end();
+        FusionTurbineBlock.WALLS.forEach((side, wall) -> builder.part()
+                .modelFile(model(provider, "fusion_turbine", "wall_" + side.getName())).addModel().condition(wall, true).end());
     }
 
     /** Block whose sides connect to each other, with a grating on top and a plain bottom. */

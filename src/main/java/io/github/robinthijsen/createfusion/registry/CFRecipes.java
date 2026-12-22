@@ -6,7 +6,6 @@ import java.util.function.UnaryOperator;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
-import com.simibubi.create.api.data.recipe.MechanicalCraftingRecipeBuilder;
 import com.tterrag.registrate.providers.ProviderType;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 
@@ -36,40 +35,32 @@ public class CFRecipes {
     }
 
     private static void generate(RegistrateRecipeProvider provider) {
-        // Laid out like crushing wheels. Nine batches are enough for the smallest reactor
-        MechanicalCraftingRecipeBuilder.shapedRecipe(CFBlocks.REACTOR_WALL, 64)
-                .patternLine(" SSS ").patternLine("SSBSS").patternLine("SBBBS").patternLine("SSBSS").patternLine(" SSS ")
-                .key('S', CFTags.STEEL_SHEETS).key('B', AllBlocks.INDUSTRIAL_IRON_BLOCK)
-                .build(provider, CreateFusion.id("mechanical_crafting/reactor_wall"));
-        MechanicalCraftingRecipeBuilder.shapedRecipe(CFBlocks.REACTOR_CONTROLLER)
-                .patternLine(" SSS ").patternLine("SETES").patternLine("BTMTB").patternLine("SEFES").patternLine(" SCS ")
-                .key('S', CFTags.STEEL_SHEETS).key('B', BRASS_SHEET).key('E', AllItems.ELECTRON_TUBE)
-                .key('T', AllItems.TRANSMITTER).key('M', CFItems.CONTROL_MODULE).key('F', CFItems.PORT_FLANGE)
-                .key('C', Items.COMPARATOR)
-                .build(provider, CreateFusion.id("mechanical_crafting/reactor_controller"));
+        shaped(provider, CFBlocks.REACTOR_CONTROLLER, 1, r -> r
+                .pattern("GGG").pattern("RCR").pattern("BBB")
+                .define('G', Tags.Items.GLASS_BLOCKS_CHEAP).define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('C', CFItems.CONTROL_MODULE).define('B', AllBlocks.BRASS_CASING));
 
         // Placed by the hundred
         shaped(provider, CFBlocks.TOROIDAL_COIL, 16, r -> r
                 .pattern("ICI").pattern("CSC").pattern("ICI")
-                .define('I', IRON_SHEET).define('C', CFItems.COPPER_WINDING).define('S', CFTags.STEEL_SHEETS));
+                .define('I', IRON_SHEET).define('C', CFItems.COPPER_WINDING).define('S', IRON_SHEET));
         shaped(provider, CFBlocks.POLOIDAL_COIL, 16, r -> r
                 .pattern("ZCZ").pattern("CSC").pattern("ZCZ")
-                .define('Z', ZINC_INGOT).define('C', CFItems.COPPER_WINDING).define('S', CFTags.STEEL_SHEETS));
+                .define('Z', ZINC_INGOT).define('C', CFItems.COPPER_WINDING).define('S', IRON_SHEET));
         shaped(provider, CFBlocks.SOLENOID, 8, r -> r
                 .pattern("GCG").pattern("CSC").pattern("GCG")
-                .define('G', GOLD_SHEET).define('C', CFItems.COPPER_WINDING).define('S', CFTags.STEEL_SHEETS));
+                .define('G', GOLD_SHEET).define('C', CFItems.COPPER_WINDING).define('S', IRON_SHEET));
         shaped(provider, CFBlocks.BREEDING_BLANKET, 16, r -> r
                 .pattern("SLS").pattern("LPL").pattern("SLS")
-                .define('S', CFTags.STEEL_SHEETS).define('L', CFItems.LITHIUM_CERAMIC).define('P', AllBlocks.FLUID_PIPE));
-        shaped(provider, CFBlocks.DIVERTOR, 8, r -> r
-                .pattern("STS").pattern("TPT").pattern("STS")
-                .define('S', CFTags.STEEL_SHEETS).define('T', CFItems.DIVERTOR_TILE).define('P', AllBlocks.FLUID_PIPE));
+                .define('S', IRON_SHEET).define('L', CFItems.LITHIUM_CERAMIC).define('P', AllBlocks.FLUID_PIPE));
+        divertor(provider, CFBlocks.DIVERTOR, CFItems.DIVERTOR_TILE);
+        divertor(provider, CFBlocks.ALLOY_DIVERTOR, CFItems.ALLOY_DIVERTOR_TILE);
 
         // Machines of the belt: a flange, and what makes each of them different
         shaped(provider, CFItems.PORT_FLANGE, 1, r -> r
                 .pattern("SGS").pattern("PWP").pattern("SGS")
-                .define('S', CFTags.STEEL_SHEETS).define('G', Tags.Items.SLIMEBALLS).define('P', AllBlocks.FLUID_PIPE)
-                .define('W', CFBlocks.REACTOR_WALL));
+                .define('S', IRON_SHEET).define('G', Tags.Items.SLIMEBALLS).define('P', AllBlocks.FLUID_PIPE)
+                .define('W', CFBlocks.TUNGSTEN_CASING));
         shaped(provider, CFBlocks.MAGNETIC_COIL, 1, r -> r
                 .pattern("CCC").pattern("CFC").pattern("CSC")
                 .define('C', CFItems.COPPER_WINDING).define('F', CFItems.PORT_FLANGE).define('S', AllBlocks.SHAFT));
@@ -84,22 +75,19 @@ public class CFRecipes {
         shaped(provider, CFBlocks.FUSION_TURBINE, 1, r -> r
                 .pattern("BSB").pattern("SGS").pattern("TPT")
                 .define('B', BRASS_SHEET).define('S', AllBlocks.SHAFT).define('G', AllBlocks.LARGE_COGWHEEL)
-                .define('T', CFTags.STEEL_SHEETS).define('P', AllItems.PROPELLER));
-        shaped(provider, CFBlocks.STEAM_BOILER, 2, r -> r
-                .pattern("SCS").pattern("CTC").pattern("SCS")
-                .define('S', CFTags.STEEL_SHEETS).define('C', COPPER_SHEET).define('T', AllBlocks.FLUID_TANK));
-        shaped(provider, CFBlocks.STEAM_COLLECTOR, 2, r -> r
-                .pattern("SPS").pattern("CTC").pattern("SPS")
-                .define('S', CFTags.STEEL_SHEETS).define('P', AllBlocks.FLUID_PIPE).define('C', COPPER_SHEET)
+                .define('T', IRON_SHEET).define('P', AllItems.PROPELLER));
+        shaped(provider, CFBlocks.HEAT_EXCHANGER, 2, r -> r
+                .pattern("ICI").pattern("PTP").pattern("ICI")
+                .define('I', IRON_SHEET).define('C', COPPER_SHEET).define('P', AllBlocks.FLUID_PIPE)
                 .define('T', AllBlocks.FLUID_TANK));
         shaped(provider, CFBlocks.HELIUM_LIQUEFIER, 1, r -> r
                 .pattern("CPC").pattern("SRS").pattern("TUT")
                 .define('C', COPPER_SHEET).define('P', AllBlocks.FLUID_PIPE).define('S', AllBlocks.SHAFT)
-                .define('R', AllItems.PRECISION_MECHANISM).define('T', CFTags.STEEL_SHEETS).define('U', AllBlocks.MECHANICAL_PISTON));
+                .define('R', AllItems.PRECISION_MECHANISM).define('T', IRON_SHEET).define('U', AllBlocks.MECHANICAL_PISTON));
         // Two shells, with nothing but wool in between
         shaped(provider, CFBlocks.CRYOSTAT, 2, r -> r
                 .pattern("SWS").pattern("WTW").pattern("SWS")
-                .define('S', CFTags.STEEL_SHEETS).define('W', ItemTags.WOOL).define('T', AllBlocks.FLUID_TANK));
+                .define('S', IRON_SHEET).define('W', ItemTags.WOOL).define('T', AllBlocks.FLUID_TANK));
         superconducting(provider, CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL, CFBlocks.TOROIDAL_COIL);
         superconducting(provider, CFBlocks.SUPERCONDUCTING_POLOIDAL_COIL, CFBlocks.POLOIDAL_COIL);
         superconducting(provider, CFBlocks.SUPERCONDUCTING_SOLENOID, CFBlocks.SOLENOID);
@@ -112,9 +100,9 @@ public class CFRecipes {
                 .define('C', COPPER_SHEET).define('H', AllBlocks.CHUTE).define('P', AllBlocks.FLUID_PIPE)
                 .define('F', CFItems.PORT_FLANGE).define('B', CFBlocks.BREEDING_BLANKET));
         shaped(provider, CFBlocks.DIVERTOR_PORT, 1, r -> r
-                .pattern("CHC").pattern("CFC").pattern("CDC")
-                .define('C', COPPER_SHEET).define('H', AllBlocks.CHUTE)
-                .define('F', CFItems.PORT_FLANGE).define('D', CFBlocks.DIVERTOR));
+                .pattern("SBS").pattern("SFS").pattern("STS")
+                .define('S', COPPER_SHEET).define('B', Items.COMPASS)
+                .define('F', CFItems.PORT_FLANGE).define('T', CFBlocks.TUNGSTEN_CASING));
 
         // Workshop
         shaped(provider, CFItems.COPPER_WINDING, 1, r -> r
@@ -126,11 +114,18 @@ public class CFRecipes {
                 .define('S', AllBlocks.SHAFT));
         shaped(provider, CFBlocks.COOLING_CASK, 1, r -> r
                 .pattern("SIS").pattern("IVI").pattern("SIS")
-                .define('S', STURDY_SHEET).define('I', CFTags.STEEL_SHEETS).define('V', AllBlocks.ITEM_VAULT));
+                .define('S', STURDY_SHEET).define('I', IRON_SHEET).define('V', AllBlocks.ITEM_VAULT));
         shaped(provider, CFBlocks.ELECTROLYZER, 1, r -> r
                 .pattern("CEC").pattern("PKP").pattern("CSC")
                 .define('C', COPPER_SHEET).define('E', AllItems.ELECTRON_TUBE).define('P', AllBlocks.FLUID_PIPE)
                 .define('K', AllBlocks.COPPER_CASING).define('S', AllBlocks.SHAFT));
+    }
+
+    /** All of its tiles have to be the same. */
+    private static void divertor(RegistrateRecipeProvider provider, ItemLike result, ItemLike tile) {
+        shaped(provider, result, 4, r -> r
+                .pattern("TTT").pattern("TPT").pattern("TCT")
+                .define('T', tile).define('P', AllBlocks.FLUID_PIPE).define('C', CFBlocks.TUNGSTEN_CASING));
     }
 
     /** The same as using the tape on a coil. */
@@ -143,9 +138,8 @@ public class CFRecipes {
 
     private static void shaped(RegistrateRecipeProvider provider, ItemLike result, int count,
                                UnaryOperator<ShapedRecipeBuilder> recipe) {
-        // Steel is the gate to all of this: show the recipes once the player has some
         recipe.apply(ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result, count))
-                .unlockedBy("has_steel", RegistrateRecipeProvider.has(CFTags.STEEL_INGOTS))
+                .unlockedBy("has_iron_sheet", RegistrateRecipeProvider.has(IRON_SHEET))
                 .save(provider);
     }
 

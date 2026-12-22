@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "createfusion:tungsten_casing"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "T": {
+      "item": "createfusion:alloy_divertor_tile"
+    }
+  },
+  "pattern": [
+    "TTT",
+    "TPT",
+    "TCT"
+  ],
+  "result": {
+    "count": 4,
+    "id": "createfusion:alloy_divertor"
+  }
+}

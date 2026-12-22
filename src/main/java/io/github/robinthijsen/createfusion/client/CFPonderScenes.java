@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import com.tterrag.registrate.util.entry.BlockEntry;
@@ -23,6 +24,7 @@ import io.github.robinthijsen.createfusion.reactor.TokamakSize;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
+import io.github.robinthijsen.createfusion.steam.FusionTurbineBlock;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.scene.SceneBuilder;
@@ -34,7 +36,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** The texts are exported to en_us.json by the data generator. Keep fr_fr.json in step. */
 public class CFPonderScenes {
@@ -196,7 +201,7 @@ public class CFPonderScenes {
     public static void building(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = tokamak(builder, "tokamak_building", "Building a tokamak");
         Reactor reactor = new Reactor(util);
-        BlockState wall = CFBlocks.REACTOR_WALL.getDefaultState();
+        BlockState wall = CFBlocks.TUNGSTEN_CASING.getDefaultState();
         Selection machines = null;
         for (BlockPos pos : reactor.layout.blocks.keySet()) {
             Cell cell = SHAPE.at(pos.getX(), pos.getY(), pos.getZ());
@@ -239,12 +244,12 @@ public class CFPonderScenes {
         scene.world().restoreBlocks(reactor.allMachines());
         scene.world().showSection(reactor.allMachines(), Direction.DOWN);
         scene.idle(15);
-        say(scene, reactor.face(controller), 80, "Machines replace walls of the belt, up to one block above or below the controller. Their shaft faces outwards");
+        say(scene, reactor.face(controller), 80, "Machines replace the casing of the belt, up to one block above or below the controller. Their shaft faces outwards");
         point(scene, reactor, CFBlocks.MAGNETIC_COIL, "A small tokamak takes 4 coil supplies, which power every magnet...");
         point(scene, reactor, CFBlocks.PLASMA_HEATER, "...a plasma heater...");
         point(scene, reactor, CFBlocks.FUEL_INJECTOR, "...a fuel injector...");
         point(scene, reactor, CFBlocks.VACUUM_PUMP, "...a vacuum pump...");
-        point(scene, reactor, CFBlocks.DIVERTOR_PORT, "...and a divertor port, where the helium comes out");
+        point(scene, reactor, CFBlocks.DIVERTOR_PORT, "...and, for divertors made of alloy, a divertor port");
         show(scene, util.select().position(reactor.wall()), util.vector().blockSurface(reactor.wall(), Direction.NORTH), 90,
                 "Water needs no machine: pumps can push it into any wall, and pull it out of any other");
 
@@ -281,9 +286,9 @@ public class CFPonderScenes {
         Reactor reactor = new Reactor(util);
         CreateSceneBuilder scene = component(builder, reactor, "vessel", "The vacuum vessel", Part.VESSEL, Part.BELT);
         show(scene, reactor.cut(Part.VESSEL, Part.BELT), cutFace(-2, 0), 80,
-                "Reactor walls make the vacuum vessel. It is one block thick, and has to be closed on all sides");
+                "Tungsten casing makes the vacuum vessel. It is one block thick, and has to be closed on all sides");
         say(scene, cutFace(-2, 1), 80, "Glass works too, and windows opened with a wrench show the plasma");
-        say(scene, cutFace(-2, -1), 90, "When a plasma collapses, or burns without lining in a divertor port, walls on the outside are the ones that break");
+        say(scene, cutFace(-2, -1), 90, "When a plasma collapses, or burns above worn out divertors, walls on the outside are the ones that break");
         scene.markAsFinished();
     }
 
@@ -316,9 +321,9 @@ public class CFPonderScenes {
         scene.world().hideSection(reactor.upperCoils(), Direction.UP);
         scene.idle(20);
         show(scene, util.select().position(port), reactor.face(port), 80,
-                "Its lining is changed through a divertor port on the belt, by hand, funnel or belt");
-        scene.overlay().showControls(reactor.face(port), Pointing.RIGHT, 80).withItem(CFItems.PURE_LINING.asStack());
-        say(scene, reactor.face(port), 90, "Lining made of tungsten alloy wears out and becomes radioactive. Pure tungsten lasts forever");
+                "Divertors of pure tungsten last forever. Those of tungsten alloy wear out, and need a divertor port on the belt: its gauge shows how much");
+        scene.overlay().showControls(reactor.face(port), Pointing.RIGHT, 80).withItem(CFItems.ALLOY_DIVERTOR_TILE.asStack());
+        say(scene, reactor.face(port), 90, "Fill it with alloy divertor tiles, by hand, funnel or belt. From half wear, it uses them to repair the divertors by itself");
         say(scene, reactor.face(port), 80, "The helium that the vacuum pumps take out of the plasma also comes out here. Pipes can store it");
         scene.markAsFinished();
     }
@@ -406,7 +411,7 @@ public class CFPonderScenes {
         scene.world().setKineticSpeed(reactor.machines(CFBlocks.PLASMA_HEATER), 0);
         say(scene, reactor.face(heater), 70, "It then burns by itself: the heater can stop");
         scene.overlay().showControls(wall, Pointing.DOWN, 80).withItem(new ItemStack(Items.WATER_BUCKET));
-        say(scene, wall, 90, "Its heat goes into the water of the walls. Pump it out to the boilers, and pump water back in");
+        say(scene, wall, 90, "Its heat goes into the water of the walls. Pump it out to heat exchangers, and pump the water back in");
         scene.overlay().showText(100)
                 .colored(PonderPalette.RED)
                 .text("Without water, the walls burn and the alarm sounds, then the reactor stops by itself. Click on the controller to allow a new start, which takes a full charge")
@@ -435,20 +440,22 @@ public class CFPonderScenes {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("steam", "Turning heat into rotation");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.9F);
+        scene.scaleSceneView(0.75F);
+        scene.setSceneOffsetY(-1.5F);
         scene.showBasePlate();
         scene.idle(10);
 
         BlockPos wall = new BlockPos(6, 1, 3);
         BlockPos hotPump = new BlockPos(5, 1, 3);
-        BlockPos returnPump = new BlockPos(5, 3, 3);
-        BlockPos shaft = new BlockPos(1, 2, 2);
-        Selection walls = util.select().fromTo(6, 1, 2, 6, 3, 4);
-        Selection boilers = util.select().fromTo(2, 1, 2, 3, 1, 3);
-        Selection turbines = util.select().fromTo(1, 2, 2, 3, 2, 3);
-        Selection collectors = util.select().fromTo(2, 3, 2, 3, 3, 3);
+        BlockPos returnPump = new BlockPos(5, 1, 2);
+        BlockPos tank = new BlockPos(2, 2, 2);
+        BlockPos turbine = new BlockPos(2, 6, 2);
+        BlockPos shaft = turbine.above();
+        Selection exchangers = util.select().fromTo(2, 1, 2, 3, 1, 3);
+        Selection tanks = util.select().fromTo(2, 2, 2, 3, 5, 3);
+        Selection turbines = util.select().fromTo(2, 6, 2, 3, 6, 3);
 
-        scene.world().showSection(walls, Direction.WEST);
+        scene.world().showSection(util.select().fromTo(6, 1, 1, 6, 3, 4), Direction.WEST);
         scene.idle(15);
         say(scene, util.vector().blockSurface(wall, Direction.WEST), 80, "The plasma heats the water inside the walls of the reactor");
         scene.world().showSection(util.select().fromTo(4, 1, 3, 5, 1, 3), Direction.EAST);
@@ -456,29 +463,38 @@ public class CFPonderScenes {
         scene.idle(15);
         say(scene, util.vector().topOf(hotPump), 80, "A pump on any wall takes the hot water out...");
 
-        scene.world().showSection(boilers, Direction.DOWN);
+        scene.world().showSection(exchangers, Direction.DOWN);
         scene.idle(15);
-        show(scene, boilers, util.vector().blockSurface(new BlockPos(2, 1, 2), Direction.NORTH), 90,
-                "...to steam boilers, where it turns into steam. Boilers side by side work as one");
+        show(scene, exchangers, util.vector().blockSurface(tank.below(), Direction.NORTH), 90,
+                "...to heat exchangers, which take its heat. Side by side, they work as one");
+        scene.world().showSection(util.select().fromTo(4, 1, 2, 5, 1, 2), Direction.DOWN);
+        scene.world().setKineticSpeed(util.select().position(returnPump), -64);
+        scene.idle(15);
+        say(scene, util.vector().topOf(returnPump), 90, "Pump the water back into any wall. The same water goes round and round: fill the walls once to begin");
+
+        scene.world().showSection(tanks, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().blockSurface(tank.above(), Direction.WEST), Pointing.LEFT, 60)
+                .withItem(new ItemStack(Items.WATER_BUCKET));
+        scene.world().modifyBlockEntity(tank, FluidTankBlockEntity.class, boiler -> boiler.getTankInventory()
+                .fill(new FluidStack(Fluids.WATER, boiler.getTankInventory().getCapacity()), FluidAction.EXECUTE));
+        show(scene, tanks, util.vector().blockSurface(tank.above(2), Direction.NORTH), 100,
+                "The boiler is a fluid tank on top of them, 4 blocks high to use them fully. Fill it with water, which is not used up");
 
         scene.world().showSection(turbines, Direction.DOWN);
         scene.idle(15);
-        scene.world().setKineticSpeed(turbines, 64);
+        show(scene, turbines, util.vector().blockSurface(turbine, Direction.NORTH), 90,
+                "Fusion turbines go on top. Like tanks, up to 3x3 of them make a single one, which adds up the power of its blocks");
+        scene.world().showSection(util.select().position(shaft), Direction.DOWN);
+        scene.idle(10);
+        scene.world().modifyBlocks(turbines, state -> state.setValue(FusionTurbineBlock.OPEN, true), false);
+        scene.world().modifyBlock(turbine, state -> state.setValue(FusionTurbineBlock.OUTPUT, true), false);
+        scene.world().setKineticSpeed(util.select().fromTo(turbine, shaft), 64);
         scene.effects().rotationSpeedIndicator(shaft);
-        say(scene, util.vector().blockSurface(new BlockPos(2, 2, 2), Direction.NORTH), 90, "Fusion turbines go on top. Steam spins their upright rotor, and a gear sends the rotation out through two sides");
-        say(scene, util.vector().blockSurface(shaft, Direction.WEST), 70, "Turbines in a row share the same shaft");
+        say(scene, util.vector().topOf(shaft), 100, "A shaft on top opens the roof, and takes the rotation. On a 3x3 turbine, it goes in the middle");
 
-        scene.world().showSection(collectors, Direction.DOWN);
-        scene.idle(15);
-        show(scene, collectors, util.vector().blockSurface(new BlockPos(2, 3, 2), Direction.NORTH), 90,
-                "Steam collectors go on top of the turbines, and turn the steam back into water. Without them, it is lost");
-        scene.world().showSection(util.select().fromTo(4, 3, 3, 5, 3, 3), Direction.DOWN);
-        scene.world().setKineticSpeed(util.select().position(returnPump), 64);
-        scene.idle(15);
-        say(scene, util.vector().topOf(returnPump), 90, "Pump it back into any wall. The same water goes round and round: fill the walls once to begin");
-
-        show(scene, boilers.copy().add(util.select().fromTo(2, 2, 2, 3, 3, 3)), util.vector().blockSurface(new BlockPos(2, 2, 2), Direction.NORTH), 100,
-                "A small reactor heats enough water for 4 turbines, a giant one for 32. Any more only share the same steam");
+        show(scene, exchangers.copy().add(tanks).add(turbines), util.vector().blockSurface(turbine, Direction.NORTH), 100,
+                "A small reactor feeds 4 blocks of turbine, a giant one 32. Put as many exchangers as blocks of turbine");
         scene.world().setKineticSpeed(util.select().position(returnPump), 0);
         scene.overlay().showText(100)
                 .colored(PonderPalette.RED)
@@ -629,7 +645,7 @@ public class CFPonderScenes {
         scene.world().showSection(util.select().fromTo(1, 5, 2, 3, 5, 2), Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(70)
-                .text("The plasma wears the reactor out. A divertor port, on its belt, takes the damage")
+                .text("The plasma wears the reactor out. A divertor port, on its belt, shows how worn the alloy divertors are")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().blockSurface(divertor, Direction.NORTH));
@@ -638,9 +654,9 @@ public class CFPonderScenes {
         scene.world().showSection(util.select().position(divertor.above()), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showControls(util.vector().topOf(divertor.above()), Pointing.DOWN, 60)
-                .withItem(CFItems.REACTOR_LINING.asStack());
+                .withItem(CFItems.ALLOY_DIVERTOR_TILE.asStack());
         scene.overlay().showText(70)
-                .text("It needs reactor lining. Without any, the walls are ruined one after the other. Pure tungsten lining never wears out")
+                .text("Give it alloy divertor tiles to repair them. Without any, the walls end up ruined one after the other")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().topOf(divertor));
@@ -649,10 +665,10 @@ public class CFPonderScenes {
         scene.world().showSection(util.select().fromTo(2, 3, 2, 2, 4, 2), Direction.UP);
         scene.idle(10);
         scene.overlay().showControls(util.vector().blockSurface(divertor.below(), Direction.WEST), Pointing.LEFT, 60)
-                .withItem(CFItems.ACTIVATED_LINING.asStack());
+                .withItem(CFItems.ACTIVATED_TILE.asStack());
         scene.overlay().showText(80)
                 .colored(PonderPalette.RED)
-                .text("Used plates come out radioactive. Do not carry them: send them to a cooling cask")
+                .text("Used tiles come out radioactive. Do not carry them: send them to a cooling cask")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().blockSurface(cask, Direction.NORTH));
@@ -661,7 +677,7 @@ public class CFPonderScenes {
         scene.world().showSection(util.select().fromTo(2, 1, 2, 2, 2, 2), Direction.UP);
         scene.idle(10);
         scene.overlay().showControls(util.vector().blockSurface(chest, Direction.WEST), Pointing.LEFT, 60)
-                .withItem(CFItems.SPENT_LINING.asStack());
+                .withItem(CFItems.SPENT_TILE.asStack());
         scene.overlay().showText(80)
                 .colored(PonderPalette.GREEN)
                 .text("The cask only lets go of what has cooled down. Crushing wheels then recycle it")

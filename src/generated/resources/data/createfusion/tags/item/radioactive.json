@@ -1,6 +1,6 @@
 {
   "values": [
-    "createfusion:activated_lining",
-    "createfusion:activated_reactor_wall"
+    "createfusion:activated_tile",
+    "createfusion:activated_tungsten_casing"
   ]
 }

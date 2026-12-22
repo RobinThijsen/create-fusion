@@ -19,7 +19,7 @@ public class CFCapabilities {
                 (be, side) -> be.tanks);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.DIVERTOR_PORT.get(),
                 (be, side) -> be.helium);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.REACTOR_WALL.get(),
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.TUNGSTEN_CASING.get(),
                 (be, side) -> be.fluids);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.SUPERCONDUCTING_COIL.get(),
                 (be, side) -> be.fluids);
@@ -28,9 +28,7 @@ public class CFCapabilities {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.HELIUM_LIQUEFIER.get(),
                 (be, side) -> side != null && side.getAxis() == be.getBlockState().getValue(HeliumLiquefierBlock.HORIZONTAL_AXIS)
                         ? null : be.tanks);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.STEAM_BOILER.get(),
-                (be, side) -> be.tanks);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.STEAM_COLLECTOR.get(),
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.HEAT_EXCHANGER.get(),
                 (be, side) -> be.tanks);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.BLANKET_PORT.get(),
                 (be, side) -> be.lithium);

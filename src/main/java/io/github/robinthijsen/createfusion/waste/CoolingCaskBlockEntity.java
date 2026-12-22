@@ -85,8 +85,8 @@ public class CoolingCaskBlockEntity extends SmartBlockEntity implements IHaveGog
     }
 
     private static ItemStack cooled(ItemStack stack) {
-        boolean wall = CFBlocks.ACTIVATED_REACTOR_WALL.isIn(stack);
-        return CFItems.SPENT_LINING.asStack(wall ? 2 : 1);
+        boolean wall = CFBlocks.ACTIVATED_TUNGSTEN_CASING.isIn(stack);
+        return CFItems.SPENT_TILE.asStack(wall ? 2 : 1);
     }
 
     @Override

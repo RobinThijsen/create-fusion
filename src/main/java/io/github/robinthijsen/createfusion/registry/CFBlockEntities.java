@@ -8,6 +8,7 @@ import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
+import io.github.robinthijsen.createfusion.client.DivertorGaugeRenderer;
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
 import io.github.robinthijsen.createfusion.client.TurbineRenderer;
@@ -18,13 +19,12 @@ import io.github.robinthijsen.createfusion.reactor.BlanketPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.FuelInjectorBlockEntity;
 import io.github.robinthijsen.createfusion.steam.FusionTurbineBlockEntity;
-import io.github.robinthijsen.createfusion.steam.SteamBoilerBlockEntity;
+import io.github.robinthijsen.createfusion.steam.HeatExchangerBlockEntity;
 import io.github.robinthijsen.createfusion.cold.CryostatBlockEntity;
 import io.github.robinthijsen.createfusion.cold.HeliumLiquefierBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.KineticPortBlockEntity;
-import io.github.robinthijsen.createfusion.reactor.ReactorWallBlockEntity;
+import io.github.robinthijsen.createfusion.reactor.TungstenCasingBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.SuperconductingCoilBlockEntity;
-import io.github.robinthijsen.createfusion.steam.SteamCollectorBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlockEntity;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlockEntity;
 
@@ -56,17 +56,13 @@ public class CFBlockEntities {
             .renderer(() -> TurbineRenderer::new)
             .register();
 
-    public static final BlockEntityEntry<SteamBoilerBlockEntity> STEAM_BOILER = REGISTRATE
-            .blockEntity("steam_boiler", SteamBoilerBlockEntity::new)
-            .validBlocks(CFBlocks.STEAM_BOILER)
+    public static final BlockEntityEntry<HeatExchangerBlockEntity> HEAT_EXCHANGER = REGISTRATE
+            .blockEntity("heat_exchanger", HeatExchangerBlockEntity::new)
+            .validBlocks(CFBlocks.HEAT_EXCHANGER)
             .register();
-    public static final BlockEntityEntry<SteamCollectorBlockEntity> STEAM_COLLECTOR = REGISTRATE
-            .blockEntity("steam_collector", SteamCollectorBlockEntity::new)
-            .validBlocks(CFBlocks.STEAM_COLLECTOR)
-            .register();
-    public static final BlockEntityEntry<ReactorWallBlockEntity> REACTOR_WALL = REGISTRATE
-            .blockEntity("reactor_wall", ReactorWallBlockEntity::new)
-            .validBlocks(CFBlocks.REACTOR_WALL)
+    public static final BlockEntityEntry<TungstenCasingBlockEntity> TUNGSTEN_CASING = REGISTRATE
+            .blockEntity("tungsten_casing", TungstenCasingBlockEntity::new)
+            .validBlocks(CFBlocks.TUNGSTEN_CASING)
             .register();
     public static final BlockEntityEntry<SuperconductingCoilBlockEntity> SUPERCONDUCTING_COIL = REGISTRATE
             .blockEntity("superconducting_coil", SuperconductingCoilBlockEntity::new)
@@ -93,6 +89,7 @@ public class CFBlockEntities {
     public static final BlockEntityEntry<DivertorPortBlockEntity> DIVERTOR_PORT = REGISTRATE
             .blockEntity("divertor_port", DivertorPortBlockEntity::new)
             .validBlocks(CFBlocks.DIVERTOR_PORT)
+            .renderer(() -> DivertorGaugeRenderer::new)
             .register();
 
     public static final BlockEntityEntry<CoolingCaskBlockEntity> COOLING_CASK = REGISTRATE

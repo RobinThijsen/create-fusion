@@ -2,23 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
+    "C": {
+      "item": "createfusion:tungsten_casing"
+    },
     "P": {
       "item": "create:fluid_pipe"
-    },
-    "S": {
-      "tag": "c:plates/steel"
     },
     "T": {
       "item": "createfusion:divertor_tile"
     }
   },
   "pattern": [
-    "STS",
+    "TTT",
     "TPT",
-    "STS"
+    "TCT"
   ],
   "result": {
-    "count": 8,
+    "count": 4,
     "id": "createfusion:divertor"
   }
 }

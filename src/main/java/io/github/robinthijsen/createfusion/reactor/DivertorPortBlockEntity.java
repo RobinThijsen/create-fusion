@@ -9,8 +9,9 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import io.github.robinthijsen.createfusion.fuel.MachineTanks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import io.github.robinthijsen.createfusion.registry.CFLang;
+import net.createmod.catnip.animation.LerpedFloat;
+import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -21,18 +22,22 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-/** Part of the shell that takes the wear in place of the walls, on plates that belts can replace. */
+/**
+ * Part of the shell that shows how worn the divertors made of alloy are, and repairs them with tiles. The helium also
+ * leaves through here.
+ */
 public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
-    private static final int LINING = 0;
+    private static final int TILES = 0;
     private static final int WASTE = 1;
 
-    /** Takes lining, gives activated lining. */
+    /** Takes alloy tiles, gives activated ones. */
     public final ItemStackHandler items = new ItemStackHandler(2) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == LINING && (CFItems.REACTOR_LINING.isIn(stack) || CFItems.PURE_LINING.isIn(stack));
+            return slot == TILES && CFItems.ALLOY_DIVERTOR_TILE.isIn(stack);
         }
 
         @Override
@@ -43,8 +48,6 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
         @Override
         protected void onContentsChanged(int slot) {
             notifyUpdate();
-            if (level != null)
-                level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
     };
 
@@ -52,10 +55,14 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     public final MachineTanks helium = new MachineTanks(4000, this::onHeliumChanged, List.of(), List.of(CFFluids.HELIUM::getSource));
     private boolean unsynced;
 
-    /** Whether a plate is in place, on top of those in stock. */
-    private boolean lined;
-    /** Wear of the plate in place, 0 to 1. */
+    /** Wear of the divertors, 0 to 1, as told by the controller. */
     private double wear;
+    /** Whether there is nothing to wear out. */
+    private boolean pure;
+    private int signal;
+
+    /** Client only. */
+    public final LerpedFloat gauge = LerpedFloat.linear().chase(0, 0.1, Chaser.EXP);
 
     public DivertorPortBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -65,32 +72,52 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
+    @Override
+    public void tick() {
+        super.tick();
+        if (level.isClientSide) {
+            gauge.updateChaseTarget((float) wear);
+            gauge.tickChaser();
+        }
+    }
+
     /**
-     * Takes some wear, in plates.
+     * Puts a new tile in the divertors.
      *
-     * @return false if there is no plate left to take it, or no room for the used one
+     * @return false if there is none left, or no room for the used one
      */
-    public boolean absorb(double amount) {
-        if (lined && wear >= 1) {
-            ItemStack waste = items.getStackInSlot(WASTE);
-            if (waste.getCount() >= CFItems.ACTIVATED_LINING.asStack().getMaxStackSize())
-                return false;
-            lined = false;
-            items.setStackInSlot(WASTE, CFItems.ACTIVATED_LINING.asStack(waste.getCount() + 1));
-        }
-        if (!lined) {
-            ItemStack stock = items.getStackInSlot(LINING);
-            if (stock.isEmpty())
-                return false;
-            if (CFItems.PURE_LINING.isIn(stock))
-                return true;
-            lined = true;
-            wear = 0;
-            items.setStackInSlot(LINING, stock.copyWithCount(stock.getCount() - 1));
-        }
-        wear += amount;
-        setChanged();
+    public boolean useTile() {
+        ItemStack stock = items.getStackInSlot(TILES);
+        ItemStack waste = items.getStackInSlot(WASTE);
+        if (stock.isEmpty() || waste.getCount() >= CFItems.ACTIVATED_TILE.asStack().getMaxStackSize())
+            return false;
+        items.setStackInSlot(TILES, stock.copyWithCount(stock.getCount() - 1));
+        items.setStackInSlot(WASTE, CFItems.ACTIVATED_TILE.asStack(waste.getCount() + 1));
         return true;
+    }
+
+    /** Called every tick by the controller. */
+    void show(double wear, boolean pure) {
+        if (this.wear == wear && this.pure == pure)
+            return;
+        this.wear = wear;
+        this.pure = pure;
+        unsynced = true;
+        setChanged();
+        int signal = Mth.ceil(wear * 15);
+        if (signal != this.signal) {
+            this.signal = signal;
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    public double getWear() {
+        return wear;
+    }
+
+    /** 0 to 15, 15 when the divertors are worn out. */
+    int getWearSignal() {
+        return Mth.ceil(wear * 15);
     }
 
     private void onHeliumChanged() {
@@ -106,45 +133,34 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if ((lined || unsynced) && !level.isClientSide) {
+        if (unsynced && !level.isClientSide) {
             unsynced = false;
             sendData();
         }
-    }
-
-    /** Plates left, 0 to 15. Meant to warn before the walls are exposed. */
-    int getStockSignal() {
-        int stock = items.getStackInSlot(LINING).getCount();
-        if (CFItems.PURE_LINING.isIn(items.getStackInSlot(LINING)))
-            return 15;
-        return stock == 0 ? 0 : 1 + Mth.floor(stock / 64F * 14);
     }
 
     @Override
     public void destroy() {
         super.destroy();
         for (int slot = 0; slot < items.getSlots(); slot++)
-            drop(items.getStackInSlot(slot));
-        if (lined)
-            drop(CFItems.ACTIVATED_LINING.asStack());
-    }
-
-    private void drop(ItemStack stack) {
-        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), items.getStackInSlot(slot));
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        int stock = items.getStackInSlot(TILES).getCount();
         CFLang.translate("divertor.title").forGoggles(tooltip);
-        if (lined)
-            CFLang.translate("divertor.wear", (int) Math.min(100, wear * 100)).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-        if (CFItems.PURE_LINING.isIn(items.getStackInSlot(LINING)))
+        if (pure) {
             CFLang.translate("divertor.pure").style(ChatFormatting.GREEN).forGoggles(tooltip, 1);
-        int stock = items.getStackInSlot(LINING).getCount();
-        CFLang.translate("divertor.stock", stock)
-                .style(stock == 0 ? ChatFormatting.RED : ChatFormatting.GRAY).forGoggles(tooltip, 1);
-        CFLang.translate("divertor.waste", items.getStackInSlot(WASTE).getCount())
-                .style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+        } else {
+            CFLang.translate("divertor.wear", (int) (wear * 100))
+                    .style(wear >= 1 ? ChatFormatting.RED : wear > ReactorControllerBlockEntity.REPAIR_AT ? ChatFormatting.GOLD : ChatFormatting.GREEN)
+                    .forGoggles(tooltip, 1);
+            CFLang.translate("divertor.stock", stock).style(stock == 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        }
+        int waste = items.getStackInSlot(WASTE).getCount();
+        if (waste > 0)
+            CFLang.translate("divertor.waste", waste).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
         containedFluidTooltip(tooltip, isPlayerSneaking, helium);
         return true;
     }
@@ -153,8 +169,8 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         tag.put("Items", items.serializeNBT(registries));
         tag.put("Helium", helium.write(registries));
-        tag.putBoolean("Lined", lined);
         tag.putDouble("Wear", wear);
+        tag.putBoolean("Pure", pure);
         super.write(tag, registries, clientPacket);
     }
 
@@ -162,8 +178,8 @@ public class DivertorPortBlockEntity extends SmartBlockEntity implements IHaveGo
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         items.deserializeNBT(registries, tag.getCompound("Items"));
         helium.read(registries, tag, "Helium");
-        lined = tag.getBoolean("Lined");
         wear = tag.getDouble("Wear");
+        pure = tag.getBoolean("Pure");
         super.read(tag, registries, clientPacket);
     }
 }

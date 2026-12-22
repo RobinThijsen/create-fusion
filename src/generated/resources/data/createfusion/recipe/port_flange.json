@@ -9,10 +9,10 @@
       "item": "create:fluid_pipe"
     },
     "S": {
-      "tag": "c:plates/steel"
+      "tag": "c:plates/iron"
     },
     "W": {
-      "item": "createfusion:reactor_wall"
+      "item": "createfusion:tungsten_casing"
     }
   },
   "pattern": [

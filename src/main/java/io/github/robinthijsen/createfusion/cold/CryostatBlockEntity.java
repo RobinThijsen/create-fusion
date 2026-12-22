@@ -14,7 +14,7 @@ public class CryostatBlockEntity extends CollectingTankBlockEntity {
     }
 
     @Override
-    protected FluidStack fluid(int amount) {
+    protected FluidStack outputFluid(int amount) {
         return CFFluids.stack(CFFluids.LIQUID_HELIUM, amount);
     }
 

@@ -75,38 +75,66 @@ public class SharedTank implements IFluidHandler {
         return members.size() * SharedTankBlockEntity.CAPACITY;
     }
 
-    public int stored() {
+    /** mB that pipes can take. */
+    public int output() {
         int sum = 0;
         for (SharedTankBlockEntity member : members)
-            sum += member.amount;
+            sum += member.output;
+        return sum;
+    }
+
+    /** mB waiting for the machine. */
+    public int input() {
+        int sum = 0;
+        for (SharedTankBlockEntity member : members)
+            sum += member.input;
         return sum;
     }
 
     /** @return mB that fit, or that were there to be taken if negative */
-    public int add(int amount) {
+    public int addInput(int amount) {
         int left = amount;
         for (SharedTankBlockEntity member : members) {
-            if (left == 0)
-                break;
-            int after = Math.clamp((long) member.amount + left, 0, SharedTankBlockEntity.CAPACITY);
-            if (after == member.amount)
+            int after = Math.clamp((long) member.input + left, 0, SharedTankBlockEntity.CAPACITY);
+            if (after == member.input)
                 continue;
-            left -= after - member.amount;
-            member.amount = after;
+            left -= after - member.input;
+            member.input = after;
             member.setChanged();
         }
         return amount - left;
     }
 
+    /** @return mB that fit, or that were there to be taken if negative */
+    public int addOutput(int amount) {
+        int left = amount;
+        for (SharedTankBlockEntity member : members) {
+            if (left == 0)
+                break;
+            int after = Math.clamp((long) member.output + left, 0, SharedTankBlockEntity.CAPACITY);
+            if (after == member.output)
+                continue;
+            left -= after - member.output;
+            member.output = after;
+            member.setChanged();
+        }
+        return amount - left;
+    }
+
+    /** Which fluids there are does not change: machines take one, give one, or both. */
+    private boolean isInput(int tank) {
+        return tank == 0 && !first.inputFluid(1).isEmpty();
+    }
+
     @Override
     public int getTanks() {
-        return 1;
+        return first.inputFluid(1).isEmpty() ? 1 : 2;
     }
 
     @Override
     public FluidStack getFluidInTank(int tank) {
-        int amount = stored();
-        return amount == 0 ? FluidStack.EMPTY : first.fluid(amount);
+        int amount = isInput(tank) ? input() : output();
+        return amount == 0 ? FluidStack.EMPTY : isInput(tank) ? first.inputFluid(amount) : first.outputFluid(amount);
     }
 
     @Override
@@ -116,28 +144,28 @@ public class SharedTank implements IFluidHandler {
 
     @Override
     public boolean isFluidValid(int tank, FluidStack stack) {
-        return stack.is(first.fluid(1).getFluid());
+        return stack.is((isInput(tank) ? first.inputFluid(1) : first.outputFluid(1)).getFluid());
     }
 
     @Override
     public int fill(FluidStack resource, FluidAction action) {
-        if (!first.takesFluid() || resource.isEmpty() || !isFluidValid(0, resource))
+        if (resource.isEmpty() || !isInput(0) || !isFluidValid(0, resource))
             return 0;
-        return action.execute() ? add(resource.getAmount()) : Math.min(resource.getAmount(), capacity() - stored());
+        return action.execute() ? addInput(resource.getAmount()) : Math.min(resource.getAmount(), capacity() - input());
     }
 
     @Override
     public FluidStack drain(FluidStack resource, FluidAction action) {
-        return isFluidValid(0, resource) ? drain(resource.getAmount(), action) : FluidStack.EMPTY;
+        return isFluidValid(getTanks() - 1, resource) ? drain(resource.getAmount(), action) : FluidStack.EMPTY;
     }
 
     @Override
     public FluidStack drain(int maxDrain, FluidAction action) {
-        int drained = first.takesFluid() ? 0 : Math.min(maxDrain, stored());
+        int drained = Math.min(maxDrain, output());
         if (drained <= 0)
             return FluidStack.EMPTY;
         if (action.execute())
-            add(-drained);
-        return first.fluid(drained);
+            addOutput(-drained);
+        return first.outputFluid(drained);
     }
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "C": {
+      "item": "createfusion:control_module"
+    },
+    "G": {
+      "tag": "c:glass_blocks/cheap"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    }
+  },
+  "pattern": [
+    "GGG",
+    "RCR",
+    "BBB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createfusion:reactor_controller"
+  }
+}

@@ -7,17 +7,59 @@ import com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour;
 import com.simibubi.create.foundation.block.connected.SimpleCTBehaviour;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.registry.CFBlocks;
+import io.github.robinthijsen.createfusion.steam.FusionTurbineBlock;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 /** Hides the frames between blocks of the same kind. The sheets are made by tools/connected_textures.py. */
 public class CFConnectedTextures {
     public static ConnectedTextureBehaviour cube(String name) {
         return new SimpleCTBehaviour(shift(name));
+    }
+
+    /** The divertor port is part of the casing. Machines are not: the frame shows around them. */
+    public static ConnectedTextureBehaviour casing() {
+        return new SimpleCTBehaviour(shift("tungsten_casing")) {
+            @Override
+            public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter level, BlockPos pos,
+                                      BlockPos otherPos, Direction face) {
+                return isCasing(state) && isCasing(other) && !isBeingBlocked(state, level, pos, otherPos, face);
+            }
+        };
+    }
+
+    private static boolean isCasing(BlockState state) {
+        return CFBlocks.TUNGSTEN_CASING.has(state) || CFBlocks.DIVERTOR_PORT.has(state);
+    }
+
+    /** Blocks connect when there is no wall between them, so as to look like a single machine. */
+    public static ConnectedTextureBehaviour turbine() {
+        CTSpriteShiftEntry side = shift("turbine_side");
+        CTSpriteShiftEntry top = shift("turbine_top");
+        return new ConnectedTextureBehaviour.Base() {
+            @Override
+            public CTSpriteShiftEntry getShift(BlockState state, Direction direction, @Nullable TextureAtlasSprite sprite) {
+                return direction.getAxis().isHorizontal() ? side : top;
+            }
+
+            @Override
+            public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter level, BlockPos pos,
+                                      BlockPos otherPos, Direction face) {
+                BlockPos way = otherPos.subtract(pos);
+                return CFBlocks.FUSION_TURBINE.has(state) && CFBlocks.FUSION_TURBINE.has(other) && way.getY() == 0
+                        && isOpen(state, way.getX(), 0) && isOpen(state, 0, way.getZ());
+            }
+
+            private boolean isOpen(BlockState state, int x, int z) {
+                return x == 0 && z == 0 || !state.getValue(FusionTurbineBlock.WALLS.get(Direction.getNearest((float) x, 0, z)));
+            }
+        };
     }
 
     public static ConnectedTextureBehaviour coil(String name) {

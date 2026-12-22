@@ -18,7 +18,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /** Part of a {@link SharedTank}. */
 public abstract class SharedTankBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
-    /** mB per block. */
+    /** mB of each fluid per block. */
     public static final int CAPACITY = 1000;
 
     /**
@@ -26,21 +26,26 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
      *
      * @param machines the ones that it works with, above or below
      * @param flow     mB per second
+     * @param note     something to tell the player, or 0
      */
-    public record Status(int blocks, int machines, int amount, int flow, boolean venting) {}
+    public record Status(int blocks, int machines, int input, int output, int flow, int note) {}
 
-    int amount;
+    int input;
+    int output;
     SharedTank shared;
-    protected Status status = new Status(1, 0, 0, 0, false);
+    protected Status status = new Status(1, 0, 0, 0, 0, 0);
 
     protected SharedTankBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
-    protected abstract FluidStack fluid(int amount);
+    /** What pipes bring, if anything. */
+    protected FluidStack inputFluid(int amount) {
+        return FluidStack.EMPTY;
+    }
 
-    /** Whether pipes fill it, or empty it. */
-    protected abstract boolean takesFluid();
+    /** What pipes take away. */
+    protected abstract FluidStack outputFluid(int amount);
 
     /** Called once per tick, whatever the number of blocks. */
     protected abstract void tickShared(SharedTank tank);
@@ -136,20 +141,20 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
 
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        tag.putInt("Amount", amount);
-        if (clientPacket) {
-            tag.putIntArray("Shared", new int[] {status.blocks, status.machines, status.amount, status.flow});
-            tag.putBoolean("Venting", status.venting);
-        }
+        tag.putInt("Input", input);
+        tag.putInt("Amount", output);
+        if (clientPacket)
+            tag.putIntArray("Shared", new int[] {status.blocks, status.machines, status.input, status.output, status.flow, status.note});
         super.write(tag, registries, clientPacket);
     }
 
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        amount = tag.getInt("Amount");
+        input = tag.getInt("Input");
+        output = tag.getInt("Amount");
         int[] s = tag.getIntArray("Shared");
-        if (s.length == 4)
-            status = new Status(s[0], s[1], s[2], s[3], tag.getBoolean("Venting"));
+        if (s.length == 6)
+            status = new Status(s[0], s[1], s[2], s[3], s[4], s[5]);
         super.read(tag, registries, clientPacket);
     }
 }

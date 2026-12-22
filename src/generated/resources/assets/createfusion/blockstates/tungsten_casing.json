@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "window=false": {
+      "model": "createfusion:block/tungsten_casing"
+    },
+    "window=true": {
+      "model": "createfusion:block/tungsten_casing/window"
+    }
+  }
+}

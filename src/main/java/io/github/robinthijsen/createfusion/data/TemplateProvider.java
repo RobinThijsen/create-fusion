@@ -20,7 +20,7 @@ import io.github.robinthijsen.createfusion.reactor.TokamakLayout;
 import io.github.robinthijsen.createfusion.reactor.TokamakSize;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
-import io.github.robinthijsen.createfusion.registry.CFItems;
+import io.github.robinthijsen.createfusion.steam.HeatExchangerBlockEntity;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -38,6 +38,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -94,8 +95,8 @@ public class TemplateProvider implements DataProvider {
     }
 
     /**
-     * A small reactor with all that it takes to make rotation: water goes from its walls to boilers, and comes back from
-     * the collectors above the turbines. With superconducting magnets, there is a loop of helium as well, and twice the
+     * A small reactor with all that it takes to make rotation: water goes from its walls to the heat
+     * exchangers under a boiler, and back. With superconducting magnets, there is a loop of helium as well, and twice the
      * power. Creative motors and tanks only stand for the rest of a factory.
      */
     private CompletableFuture<?> powerPlant(CachedOutput cache, boolean superconducting) {
@@ -112,8 +113,6 @@ public class TemplateProvider implements DataProvider {
         CompoundTag water = new CompoundTag();
         water.putInt("WaterInWalls", 8000);
         settings.put(layout.controller, water);
-        for (BlockPos port : layout.find(CFBlocks.DIVERTOR_PORT))
-            settings.put(port, lining());
 
         // Two pairs of pumps against the walls, each with a cogwheel in the middle: water below, fuel above
         for (int y : new int[] {-1, 1}) {
@@ -129,19 +128,9 @@ public class TemplateProvider implements DataProvider {
         fuel(blocks, settings, new BlockPos(-1, 1, -9), CFFluids.DEUTERIUM.getSource());
         fuel(blocks, settings, new BlockPos(1, 1, -9), CFFluids.TRITIUM.getSource());
 
-        for (int z = superconducting ? -13 : -12; z <= -12; z++) {
-            for (int x = -2; x <= 1; x++) {
-                blocks.put(new BlockPos(x, -5, z), CFBlocks.STEAM_BOILER.getDefaultState());
-                blocks.put(new BlockPos(x, -4, z), CFBlocks.FUSION_TURBINE.getDefaultState()
-                        .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
-                blocks.put(new BlockPos(x, -3, z), CFBlocks.STEAM_COLLECTOR.getDefaultState());
-            }
-            for (int x : new int[] {-3, 2})
-                blocks.put(new BlockPos(x, -4, z), AllBlocks.SHAFT.getDefaultState()
-                        .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
-        }
+        tower(blocks, settings, superconducting ? 3 : 2);
         pipe(blocks, new BlockPos(-1, -1, -8), new BlockPos(-1, -1, -10), new BlockPos(-1, -5, -10), new BlockPos(-1, -5, -12));
-        pipe(blocks, new BlockPos(1, -1, -8), new BlockPos(1, -1, -10), new BlockPos(1, -3, -10), new BlockPos(1, -3, -12));
+        pipe(blocks, new BlockPos(1, -1, -8), new BlockPos(1, -1, -11), new BlockPos(1, -5, -11), new BlockPos(1, -5, -13), new BlockPos(0, -5, -13));
 
         if (superconducting)
             coldLoop(blocks, settings);
@@ -155,20 +144,26 @@ public class TemplateProvider implements DataProvider {
                 superconducting ? "superconducting_power_plant" : "power_plant", placed, new Vec3i(19, 11, 24), TokamakSize.SMALL, placedSettings);
     }
 
-    /** Plate that never wears out, for the walls to last as long. */
-    private static CompoundTag lining() {
-        CompoundTag stack = new CompoundTag();
-        stack.putInt("Slot", 0);
-        stack.putString("id", CFItems.PURE_LINING.getId().toString());
-        stack.putInt("count", 1);
-        ListTag list = new ListTag();
-        list.add(stack);
-        CompoundTag items = new CompoundTag();
-        items.putInt("Size", 2);
-        items.put("Items", list);
-        CompoundTag tag = new CompoundTag();
-        tag.put("Items", items);
-        return tag;
+    /**
+     * Heat exchangers, a boiler full of water, a turbine as wide as it, and its shaft. The front right corner of the
+     * exchangers is always at the same place, for the pipes.
+     */
+    private static void tower(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, int width) {
+        BlockPos corner = new BlockPos(1 - width, -5, -11 - width);
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < width; z++) {
+                BlockPos exchanger = corner.offset(x, 0, z);
+                blocks.put(exchanger, CFBlocks.HEAT_EXCHANGER.getDefaultState());
+                for (int y = 1; y <= HeatExchangerBlockEntity.TANK_BLOCKS; y++) {
+                    fluid(blocks, settings, exchanger.above(y), AllBlocks.FLUID_TANK.getDefaultState(), Fluids.WATER, 4000);
+                    settings.get(exchanger.above(y)).putBoolean("Uninitialized", true);
+                    settings.get(exchanger.above(y)).putBoolean("Window", true);
+                }
+                blocks.put(exchanger.above(HeatExchangerBlockEntity.TANK_BLOCKS + 1), CFBlocks.FUSION_TURBINE.getDefaultState());
+            }
+        }
+        BlockPos middle = corner.offset(width / 2, HeatExchangerBlockEntity.TANK_BLOCKS + 2, width / 2);
+        blocks.put(middle, AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
     }
 
     /** Liquid helium goes from the cryostat to one of the coils, and comes back as gas from another one. */
@@ -217,10 +212,15 @@ public class TemplateProvider implements DataProvider {
     }
 
     private static void fuel(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos, Fluid fluid) {
-        blocks.put(pos, AllBlocks.CREATIVE_FLUID_TANK.getDefaultState());
+        fluid(blocks, settings, pos, AllBlocks.CREATIVE_FLUID_TANK.getDefaultState(), fluid, 8000);
+    }
+
+    private static void fluid(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos,
+                              BlockState tank, Fluid fluid, int amount) {
+        blocks.put(pos, tank);
         CompoundTag stack = new CompoundTag();
         stack.putString("id", BuiltInRegistries.FLUID.getKey(fluid).toString());
-        stack.putInt("amount", 8000);
+        stack.putInt("amount", amount);
         CompoundTag content = new CompoundTag();
         content.put("Fluid", stack);
         CompoundTag tag = new CompoundTag();

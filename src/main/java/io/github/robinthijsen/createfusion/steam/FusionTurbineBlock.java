@@ -1,31 +1,116 @@
 package io.github.robinthijsen.createfusion.steam;
 
-import com.simibubi.create.content.kinetics.base.HorizontalAxisKineticBlock;
+import java.util.EnumMap;
+import java.util.Map;
+
+import com.simibubi.create.api.connectivity.ConnectivityHandler;
+import com.simibubi.create.content.kinetics.base.IRotate;
+import com.simibubi.create.content.kinetics.base.KineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 
 import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.RandomSource;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Stands on a boiler. Its rotor is upright, and a bevel gear sends the rotation out through two sides. */
-public class FusionTurbineBlock extends HorizontalAxisKineticBlock implements IBE<FusionTurbineBlockEntity> {
+/**
+ * Stands on a fluid tank heated by heat exchangers. Up to 3x3 of them make a single turbine. A shaft on top opens the
+ * roof, and takes the rotation.
+ */
+public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbineBlockEntity> {
+    /** Whether the roof is open. */
+    public static final BooleanProperty OPEN = BooleanProperty.create("open");
+    /** Whether the shaft comes out of this block. */
+    public static final BooleanProperty OUTPUT = BooleanProperty.create("output");
+    /** Outer sides of the turbine. */
+    public static final Map<Direction, BooleanProperty> WALLS = Util.make(new EnumMap<>(Direction.class), walls ->
+            Direction.Plane.HORIZONTAL.forEach(side -> walls.put(side, PipeBlock.PROPERTY_BY_DIRECTION.get(side))));
+
     public FusionTurbineBlock(Properties properties) {
         super(properties);
+        BlockState state = defaultBlockState().setValue(OPEN, false).setValue(OUTPUT, false);
+        for (BooleanProperty wall : WALLS.values())
+            state = state.setValue(wall, true);
+        registerDefaultState(state);
     }
 
-    /** Without a collector on top, the steam gets away. */
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (!(level.getBlockEntity(pos) instanceof FusionTurbineBlockEntity turbine) || !turbine.isVenting()
-                || !level.getBlockState(pos.above()).isAir())
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder.add(OPEN, OUTPUT));
+        for (Direction side : Direction.Plane.HORIZONTAL)
+            builder.add(PipeBlock.PROPERTY_BY_DIRECTION.get(side));
+    }
+
+    @Override
+    public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction face) {
+        return face == Direction.UP && state.getValue(OUTPUT);
+    }
+
+    @Override
+    public Direction.Axis getRotationAxis(BlockState state) {
+        return Direction.Axis.Y;
+    }
+
+    @Override
+    protected boolean areStatesKineticallyEquivalent(BlockState oldState, BlockState newState) {
+        return super.areStatesKineticallyEquivalent(oldState, newState) && oldState.getValue(OUTPUT) == newState.getValue(OUTPUT);
+    }
+
+    /** Whether there is something above for the rotor to drive. */
+    static boolean hasShaftAbove(Level level, BlockPos pos) {
+        BlockState above = level.getBlockState(pos.above());
+        return above.getBlock() instanceof IRotate rotating && !(above.getBlock() instanceof FusionTurbineBlock)
+                && rotating.hasShaftTowards(level, pos.above(), above, Direction.DOWN);
+    }
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
+        super.onPlace(state, level, pos, oldState, moved);
+        if (!state.is(oldState.getBlock()) && !moved)
+            withBlockEntityDo(level, pos, FusionTurbineBlockEntity::updateConnectivity);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (state.is(newState.getBlock()) || !(level.getBlockEntity(pos) instanceof FusionTurbineBlockEntity turbine)) {
+            super.onRemove(state, level, pos, newState, moved);
             return;
-        for (int i = 0; i < 3; i++)
-            level.addParticle(ParticleTypes.CLOUD, pos.getX() + random.nextDouble(), pos.getY() + 1.05,
-                    pos.getZ() + random.nextDouble(), 0, 0.12, 0);
+        }
+        super.onRemove(state, level, pos, newState, moved);
+        level.removeBlockEntity(pos);
+        ConnectivityHandler.splitMulti(turbine);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean moved) {
+        super.neighborChanged(state, level, pos, neighbor, neighborPos, moved);
+        if (!level.isClientSide && neighborPos.equals(pos.above()))
+            withBlockEntityDo(level, pos, FusionTurbineBlockEntity::onShaftChanged);
+    }
+
+    /** It only stands one way. */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        return InteractionResult.PASS;
+    }
+
+    /** What is behind an open roof has to be drawn, and light has to get in. */
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.empty();
     }
 
     @Override

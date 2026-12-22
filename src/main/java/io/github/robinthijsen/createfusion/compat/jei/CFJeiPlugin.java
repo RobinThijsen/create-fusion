@@ -37,7 +37,7 @@ public class CFJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        Component lifetime = note("lining", duration(CFConfig.LINING_LIFETIME.get()));
+        Component lifetime = note("tile", duration(CFConfig.TILE_LIFETIME.get()));
         Component cooling = note("cooling", duration(CFConfig.COOLING_TIME.get()));
         registration.addRecipes(ReactorProcessCategory.TYPE, List.of(
                 new ReactorProcess(CFBlocks.WIRE_DRAWER.asStack(), List.of(AllItems.COPPER_SHEET.asStack()), List.of(),
@@ -50,35 +50,33 @@ public class CFJeiPlugin implements IModPlugin {
                 new ReactorProcess(CFBlocks.FUEL_INJECTOR.asStack(), List.of(),
                         List.of(CFFluids.stack(CFFluids.TRITIUM, 100), CFFluids.stack(CFFluids.DEUTERIUM, 100)),
                         ItemStack.EMPTY, CFFluids.stack(CFFluids.HELIUM, 40), note("fusion")),
-                new ReactorProcess(CFBlocks.REACTOR_WALL.asStack(), List.of(), List.of(new FluidStack(Fluids.WATER, 1000)),
+                new ReactorProcess(CFBlocks.TUNGSTEN_CASING.asStack(), List.of(), List.of(new FluidStack(Fluids.WATER, 1000)),
                         ItemStack.EMPTY, CFFluids.stack(CFFluids.HOT_WATER, 1000), note("heating")),
-                new ReactorProcess(CFBlocks.STEAM_BOILER.asStack(), List.of(), List.of(CFFluids.stack(CFFluids.HOT_WATER, 1000)),
-                        CFBlocks.FUSION_TURBINE.asStack(), FluidStack.EMPTY, note("boiling")),
-                new ReactorProcess(CFBlocks.STEAM_COLLECTOR.asStack(), List.of(CFBlocks.FUSION_TURBINE.asStack()), List.of(),
-                        ItemStack.EMPTY, new FluidStack(Fluids.WATER, 1000), note("collecting")),
+                new ReactorProcess(CFBlocks.HEAT_EXCHANGER.asStack(), List.of(), List.of(CFFluids.stack(CFFluids.HOT_WATER, 1000)),
+                        CFBlocks.FUSION_TURBINE.asStack(), new FluidStack(Fluids.WATER, 1000), note("exchanging")),
                 new ReactorProcess(CFBlocks.HELIUM_LIQUEFIER.asStack(), List.of(), List.of(CFFluids.stack(CFFluids.HELIUM, 1000)),
                         CFBlocks.CRYOSTAT.asStack(), CFFluids.stack(CFFluids.LIQUID_HELIUM, 1000), note("liquefying")),
                 new ReactorProcess(CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL.asStack(), List.of(),
                         List.of(CFFluids.stack(CFFluids.LIQUID_HELIUM, 1000)), ItemStack.EMPTY,
                         CFFluids.stack(CFFluids.HELIUM, 1000), note("magnets")),
-                new ReactorProcess(CFBlocks.DIVERTOR_PORT.asStack(), List.of(CFItems.REACTOR_LINING.asStack()), List.of(),
-                        CFItems.ACTIVATED_LINING.asStack(), FluidStack.EMPTY, lifetime),
-                new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFItems.ACTIVATED_LINING.asStack()), List.of(),
-                        CFItems.SPENT_LINING.asStack(), FluidStack.EMPTY, cooling),
-                new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFBlocks.ACTIVATED_REACTOR_WALL.asStack()),
-                        List.of(), CFItems.SPENT_LINING.asStack(2), FluidStack.EMPTY, cooling)));
+                new ReactorProcess(CFBlocks.DIVERTOR_PORT.asStack(), List.of(CFItems.ALLOY_DIVERTOR_TILE.asStack()), List.of(),
+                        CFItems.ACTIVATED_TILE.asStack(), FluidStack.EMPTY, lifetime),
+                new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFItems.ACTIVATED_TILE.asStack()), List.of(),
+                        CFItems.SPENT_TILE.asStack(), FluidStack.EMPTY, cooling),
+                new ReactorProcess(CFBlocks.COOLING_CASK.asStack(), List.of(CFBlocks.ACTIVATED_TUNGSTEN_CASING.asStack()),
+                        List.of(), CFItems.SPENT_TILE.asStack(2), FluidStack.EMPTY, cooling)));
         registration.addIngredientInfo(CFBlocks.REACTOR_CONTROLLER, CFLang.translate("jei.controller").component());
         registration.addIngredientInfo(CFBlocks.TUNGSTEN_ORE, CFLang.translate("jei.tungsten_ore").component());
         registration.addIngredientInfo(CFItems.SUPERCONDUCTING_TAPE, CFLang.translate("jei.superconducting_tape").component());
-        registration.addIngredientInfo(CFItems.PURE_LINING, CFLang.translate("jei.pure_lining").component());
-        registration.addIngredientInfo(CFBlocks.ACTIVATED_REACTOR_WALL, CFLang.translate("jei.activated_wall").component());
+        registration.addIngredientInfo(CFBlocks.DIVERTOR, CFLang.translate("jei.divertor").component());
+        registration.addIngredientInfo(CFBlocks.ACTIVATED_TUNGSTEN_CASING, CFLang.translate("jei.activated_wall").component());
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalysts(ReactorProcessCategory.TYPE, CFBlocks.WIRE_DRAWER, CFBlocks.ELECTROLYZER, CFBlocks.BLANKET_PORT,
-                CFBlocks.FUEL_INJECTOR, CFBlocks.REACTOR_WALL,
-                CFBlocks.STEAM_BOILER, CFBlocks.STEAM_COLLECTOR, CFBlocks.HELIUM_LIQUEFIER, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
+                CFBlocks.FUEL_INJECTOR, CFBlocks.TUNGSTEN_CASING,
+                CFBlocks.HEAT_EXCHANGER, CFBlocks.HELIUM_LIQUEFIER, CFBlocks.DIVERTOR_PORT, CFBlocks.COOLING_CASK);
     }
 
     private static Component note(String key, Object... args) {

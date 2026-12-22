@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/turbine_side", "side": "createfusion:block/turbine_side", "top": "createfusion:block/turbine_top", "inside": "createfusion:block/turbine_inside"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#inside"}, "down": {"uv": [0, 0, 16, 16], "texture": "#top", "cullface": "down"}}}
+  ]
+}
