@@ -92,26 +92,28 @@ def sheet(framed, fill, frame):
     return result
 
 
-# The casing, 32 pixels wide: plates with a rivet are only in the corners, and the joints between panels carry on
-SIDE, CORNER = 5, 7
-FLAT = (18, 25)
+# The casing: plates are only in the corners, and the joints between panels carry on
+SIDE = CORNER = 3
+FLAT = (9, 12)
 
 
 def casing_fill(framed):
-    """Panels as in the middle of the casing, laid out again so that they tile without the frame."""
-    size = framed.width
-    fill = Image.new("RGBA", (size, size), framed.getpixel((18, 8)))
-    # Joints are at 0 and 18. The metal comes from the biggest panel, between its rivets, from another place each time
-    panels = (((1, 18), (1, 17)), ((1, 18), (18, 32)), ((19, 32), (1, 15)), ((19, 32), (16, 32)))
-    rivet = framed.getpixel((16, 6))
-    left, top, period = 7, 7, 9
-    for start, (columns, rows) in zip((0, 4, 6, 2), panels):
+    """The middle of the casing, whose panels grow until they reach the next block."""
+    fill = Image.new("RGBA", framed.size, framed.getpixel((9, 3)))
+    rivet, plain = framed.getpixel((4, 6)), framed.getpixel((5, 6))
+    # Of each panel: where it is in the texture, then where it goes. The joints of the edges are at 0
+    panels = ((((3, 9), (3, 8)), ((1, 9), (1, 8))), (((3, 9), (9, 13)), ((1, 9), (9, 16))),
+              (((10, 13), (3, 7)), ((10, 16), (1, 7))), (((10, 13), (8, 13)), ((10, 16), (8, 16))))
+    for ((left, right), (top, bottom)), (columns, rows) in panels:
         for x in range(*columns):
             for y in range(*rows):
-                fill.putpixel((x, y), framed.getpixel((left + (x - columns[0] + start) % period, top + (y - rows[0] + start) % period)))
-        for x in (columns[0] + 1, columns[1] - 2):
-            for y in (rows[0] + 1, rows[1] - 2):
-                fill.putpixel((x, y), rivet)
+                inside = left <= x < right and top <= y < bottom
+                color = framed.getpixel((left + (x - left) % (right - left), top + (y - top) % (bottom - top)))
+                fill.putpixel((x, y), color if inside or color != rivet else plain)
+    for x in range(3, 9):
+        fill.putpixel((x, 8), framed.getpixel((x, 8)) if x > 3 else framed.getpixel((4, 8)))
+    for x in range(10, 13):
+        fill.putpixel((x, 7), framed.getpixel((x, 7)))
     return fill
 
 
