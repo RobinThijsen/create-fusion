@@ -10,3 +10,4 @@ runs/
 .settings/
 bin/
 src/generated/resources/.cache/
+__pycache__/

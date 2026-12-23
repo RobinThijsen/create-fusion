@@ -130,8 +130,6 @@ save(frame(grate, COPPER), "exchanger_top")
 
 # Machines of the workshop: brass and wood
 save(frame(boards("wood"), BRASS), "machine_side")
-framed("cryostat", plates("cryostat", [ICE[1], (122, 154, 172), ICE[2], (156, 188, 200), ICE[3]]), COPPER)
-save(frame(draw(lambda x, y: (62, 84, 100) if x % 4 in (1, 2) and y % 4 in (1, 2) else ICE[3]), COPPER), "cryostat_top")
 winding("copper_winding", COPPER)
 save(draw(lambda x, y: COPPER[[3, 2, 4, 1][int(max(abs(x - 7.5), abs(y - 7.5))) % 4]]), "copper_winding_top")
 winding("injector_ring", [(66, 40, 62), (90, 55, 80), (110, 68, 97), (142, 92, 122), (176, 126, 150)])

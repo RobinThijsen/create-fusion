@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BLOCKS = ROOT / "src/main/resources/assets/createfusion/textures/block"
 FILLS = ROOT / "tools/fills"
 # Width of the frame, in sixteenths of a block
-FRAMES = {"cryostat": 2, "toroidal_coil_end": 1, "poloidal_coil_end": 1, "solenoid_end": 1,
+FRAMES = {"toroidal_coil_end": 1, "poloidal_coil_end": 1, "solenoid_end": 1,
           "superconducting_toroidal_coil_end": 1, "superconducting_poloidal_coil_end": 1, "superconducting_solenoid_end": 1}
 # Only framed at both ends, with windings that go around: how much of each end
 FLANGES = {"toroidal_coil": 1, "poloidal_coil": 1, "solenoid": 1,
@@ -170,19 +170,20 @@ def casing_sheet(framed, fill):
     return result
 
 
-casing = Image.open(BLOCKS / "tungsten_casing.png").convert("RGBA")
-casing_sheet(casing, casing_fill(casing)).save(BLOCKS / "tungsten_casing_connected.png")
-# These have the frame of the casing
-for name in ("divertor", "alloy_divertor", "breeding_blanket"):
-    framed, fill = (Image.open(folder / f"{name}.png").convert("RGBA") for folder in (BLOCKS, FILLS))
-    casing_sheet(framed, fill).save(BLOCKS / f"{name}_connected.png")
-for name, frame in FRAMES.items():
-    framed = Image.open(BLOCKS / f"{name}.png").convert("RGBA")
-    fill = Image.open(FILLS / f"{name}.png").convert("RGBA")
-    sheet(framed, fill, frame).save(BLOCKS / f"{name}_connected.png")
-for name, flange in FLANGES.items():
-    framed, fill = (Image.open(folder / f"{name}.png").convert("RGBA") for folder in (BLOCKS, FILLS))
-    flanged_sheet(framed, fill, flange).save(BLOCKS / f"{name}_connected.png")
-    framed, fill = (tile.transpose(Image.Transpose.ROTATE_270) for tile in (framed, fill))
-    framed.save(BLOCKS / f"{name}_horizontal.png")
-    flanged_sheet(framed, fill, flange, True).save(BLOCKS / f"{name}_horizontal_connected.png")
+if __name__ == "__main__":
+    casing = Image.open(BLOCKS / "tungsten_casing.png").convert("RGBA")
+    casing_sheet(casing, casing_fill(casing)).save(BLOCKS / "tungsten_casing_connected.png")
+    # These have the frame of the casing
+    for name in ("divertor", "alloy_divertor", "breeding_blanket"):
+        framed, fill = (Image.open(folder / f"{name}.png").convert("RGBA") for folder in (BLOCKS, FILLS))
+        casing_sheet(framed, fill).save(BLOCKS / f"{name}_connected.png")
+    for name, frame in FRAMES.items():
+        framed = Image.open(BLOCKS / f"{name}.png").convert("RGBA")
+        fill = Image.open(FILLS / f"{name}.png").convert("RGBA")
+        sheet(framed, fill, frame).save(BLOCKS / f"{name}_connected.png")
+    for name, flange in FLANGES.items():
+        framed, fill = (Image.open(folder / f"{name}.png").convert("RGBA") for folder in (BLOCKS, FILLS))
+        flanged_sheet(framed, fill, flange).save(BLOCKS / f"{name}_connected.png")
+        framed, fill = (tile.transpose(Image.Transpose.ROTATE_270) for tile in (framed, fill))
+        framed.save(BLOCKS / f"{name}_horizontal.png")
+        flanged_sheet(framed, fill, flange, True).save(BLOCKS / f"{name}_horizontal_connected.png")
