@@ -115,8 +115,8 @@ public class CFLang {
         add("turbine.size", "Size: %s x %s");
         add("turbine.power", "Steam: %s SU");
         add("turbine.idle", "No steam from the boiler below");
-        add("turbine.no_shaft", "Place a shaft on top to open it");
-        add("turbine.no_shaft_middle", "Place a shaft on top, in the middle, to open it");
+        add("turbine.no_shaft", "Place a shaft on top to take its rotation");
+        add("turbine.no_shaft_middle", "Place a shaft on top, in the middle, to take its rotation");
         add("reactor.water", "Water in the walls: %s mB");
         add("reactor.overheat", "No water in the walls! Heat: %s%%");
         add("reactor.clogged", "Hot water is not pumped out! Heat: %s%%");
@@ -165,7 +165,7 @@ public class CFLang {
         tooltip("blanket_port", "Goes on the _belt_ of the reactor. Turns _lithium dust_ into _tritium_ while the plasma burns. _Three_ of them make as much as an injector uses.");
         tooltip("tungsten_casing", "The _vacuum vessel_ around the plasma. Any of them takes _water_ from a pump, or gives _hot water_ to one, and passes _deuterium_ and _tritium_ on to the injectors. Use a _wrench_ to open or close a _window_.");
         tooltip("heat_exchanger", "Goes under a _boiler_, like blaze burners: a _fluid tank_ with a _fusion turbine_ or _steam engines_ on it. The _hot water_ of the reactor heats it, and comes out as _water_, to be pumped back to the _walls_.");
-        tooltip("fusion_turbine", "Goes on top of a _fluid tank_, which becomes a _boiler_: heat it with _heat exchangers_, and pump _water_ into it all the time. Up to _3x3_ of them make a single turbine. Place a _shaft_ on top, in the middle, to open the roof and take the _rotation_.");
+        tooltip("fusion_turbine", "Goes on top of a _fluid tank_, which opens and becomes a _boiler_: heat it with _heat exchangers_, and pump _water_ into it all the time. Up to _3x3_ of them make a single large propeller. Place a _shaft_ on top, in the middle, to take the _rotation_.");
         tooltip("vacuum_pump", "Goes on the _belt_ of the reactor. Empties the chamber before the plasma is lit, then removes the _helium_ that smothers it.");
         tooltip("toroidal_coil", "Rings around the vessel that make the main _magnetic field_.");
         tooltip("poloidal_coil", "Horizontal rings that _shape_ the plasma and keep it from drifting.");

@@ -3,6 +3,7 @@ package io.github.robinthijsen.createfusion.steam;
 import java.util.EnumMap;
 import java.util.Map;
 
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
@@ -26,24 +27,27 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Stands on a fluid tank heated by heat exchangers, and turns it into a boiler. Up to 3x3 of them make a single turbine. A shaft on top opens the
- * roof, and takes the rotation.
+ * Propeller on a fluid tank heated by heat exchangers: it turns the tank into a boiler, and opens its roof. Up to 3x3 of them make a single
+ * large one. A shaft on top takes the rotation.
  */
 public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbineBlockEntity> {
-    /** Whether the roof is open. */
+    /** Whether there is a tank below, without its roof. */
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
     /** Whether the shaft comes out of this block. */
     public static final BooleanProperty OUTPUT = BooleanProperty.create("output");
     /** Levels of a boiler that a block can use: it counts as this many steam engines. */
     public static final int LEVELS = 2;
 
-    /** Outer sides of the turbine. */
+    /** Outer sides of the turbine, and of the hole in the roof below. */
     public static final Map<Direction, BooleanProperty> WALLS = Util.make(new EnumMap<>(Direction.class), walls ->
             Direction.Plane.HORIZONTAL.forEach(side -> walls.put(side, PipeBlock.PROPERTY_BY_DIRECTION.get(side))));
+
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
 
     public FusionTurbineBlock(Properties properties) {
         super(properties);
@@ -87,6 +91,11 @@ public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbin
         return count;
     }
 
+    /** Whether there is a tank below, which loses its roof. */
+    static boolean isOverTank(Level level, BlockPos pos) {
+        return AllBlocks.FLUID_TANK.has(level.getBlockState(pos.below()));
+    }
+
     /** Whether there is something above for the rotor to drive. */
     static boolean hasShaftAbove(Level level, BlockPos pos) {
         BlockState above = level.getBlockState(pos.above());
@@ -119,8 +128,8 @@ public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbin
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean moved) {
         super.neighborChanged(state, level, pos, neighbor, neighborPos, moved);
-        if (!level.isClientSide && neighborPos.equals(pos.above()))
-            withBlockEntityDo(level, pos, FusionTurbineBlockEntity::onShaftChanged);
+        if (!level.isClientSide && neighborPos.getY() != pos.getY())
+            withBlockEntityDo(level, pos, FusionTurbineBlockEntity::onNeighborChanged);
     }
 
     /** It only stands one way. */
@@ -129,7 +138,12 @@ public class FusionTurbineBlock extends KineticBlock implements IBE<FusionTurbin
         return InteractionResult.PASS;
     }
 
-    /** What is behind an open roof has to be drawn, and light has to get in. */
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    /** What is behind has to be drawn, and light has to get in. */
     @Override
     protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
         return Shapes.empty();

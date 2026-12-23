@@ -2,47 +2,43 @@
   "multipart": [
     {
       "apply": {
-        "model": "createfusion:block/fusion_turbine/floor"
+        "model": "createfusion:block/fusion_turbine/block"
       }
     },
     {
       "apply": {
-        "model": "createfusion:block/fusion_turbine/roof"
+        "model": "createfusion:block/fusion_turbine/edge_north"
       },
       "when": {
-        "open": "false"
+        "north": "true",
+        "open": "true"
       }
     },
     {
       "apply": {
-        "model": "createfusion:block/fusion_turbine/wall_north"
+        "model": "createfusion:block/fusion_turbine/edge_south"
       },
       "when": {
-        "north": "true"
-      }
-    },
-    {
-      "apply": {
-        "model": "createfusion:block/fusion_turbine/wall_south"
-      },
-      "when": {
+        "open": "true",
         "south": "true"
       }
     },
     {
       "apply": {
-        "model": "createfusion:block/fusion_turbine/wall_west"
+        "model": "createfusion:block/fusion_turbine/edge_west"
       },
       "when": {
+        "open": "true",
         "west": "true"
       }
     },
     {
       "apply": {
-        "model": "createfusion:block/fusion_turbine/wall_east"
+        "model": "createfusion:block/fusion_turbine/edge_east"
       },
       "when": {
-        "east": "true"
+        "east": "true",
+        "open": "true"
       }
     }
   ]

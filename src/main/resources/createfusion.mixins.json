@@ -6,6 +6,9 @@
     "BoilerDataMixin",
     "FluidTankBlockEntityMixin"
   ],
+  "client": [
+    "FluidTankModelMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

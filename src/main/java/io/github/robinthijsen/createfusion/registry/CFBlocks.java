@@ -85,7 +85,6 @@ public class CFBlocks {
     public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =
             modeledPart("fusion_turbine", MapColor.METAL, FusionTurbineBlock::new, "item")
                     .blockstate(CFBlocks::turbine)
-                    .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::turbine))
                     .register();
 
     /** Gives the breeding blanket its lithium, and takes the tritium out. */
@@ -187,13 +186,13 @@ public class CFBlocks {
                 .register();
     }
 
-    /** A floor, a roof that can open, and walls on the outside only. */
+    /** The propeller is not part of it. What is, is the edge of the hole in the roof of the tank below. */
     private static void turbine(DataGenContext<Block, FusionTurbineBlock> context, RegistrateBlockstateProvider provider) {
         MultiPartBlockStateBuilder builder = provider.getMultipartBuilder(context.get())
-                .part().modelFile(model(provider, "fusion_turbine", "floor")).addModel().end()
-                .part().modelFile(model(provider, "fusion_turbine", "roof")).addModel().condition(FusionTurbineBlock.OPEN, false).end();
+                .part().modelFile(model(provider, "fusion_turbine", "block")).addModel().end();
         FusionTurbineBlock.WALLS.forEach((side, wall) -> builder.part()
-                .modelFile(model(provider, "fusion_turbine", "wall_" + side.getName())).addModel().condition(wall, true).end());
+                .modelFile(model(provider, "fusion_turbine", "edge_" + side.getName())).addModel()
+                .condition(wall, true).condition(FusionTurbineBlock.OPEN, true).end());
     }
 
     /** Block whose sides connect to each other, with a grating on top and a plain bottom. */

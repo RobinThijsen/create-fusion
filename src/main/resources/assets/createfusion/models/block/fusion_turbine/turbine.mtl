@@ -1,0 +1,14 @@
+newmtl blade
+map_Kd #blade
+newmtl frame
+map_Kd #frame
+newmtl hub
+map_Kd #hub
+newmtl support
+map_Kd #support
+newmtl hole
+map_Kd #hole
+newmtl axis
+map_Kd #axis
+newmtl axis_top
+map_Kd #axis_top

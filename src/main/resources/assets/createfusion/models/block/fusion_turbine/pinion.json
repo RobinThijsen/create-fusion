@@ -1,15 +1,17 @@
 {
   "parent": "minecraft:block/block",
-  "textures": {"particle": "createfusion:block/turbine_blade", "blade": "createfusion:block/turbine_blade", "hub": "createfusion:block/turbine_top", "gear": "create:block/brass_block", "axis": "create:block/axis", "axis_top": "create:block/axis_top"},
-  "elements": [
-    {"from": [5.18, 11.4, 6.8156], "to": [10.82, 13.6, 9.1844], "faces": {"down": {"uv": [5.18, 6.8156, 10.82, 9.1844], "texture": "#gear"}, "up": {"uv": [5.18, 6.8156, 10.82, 9.1844], "texture": "#gear"}, "north": {"uv": [5.18, 2.4000000000000004, 10.82, 4.6], "texture": "#gear"}, "south": {"uv": [5.18, 2.4000000000000004, 10.82, 4.6], "texture": "#gear"}, "west": {"uv": [6.8156, 2.4000000000000004, 9.1844, 4.6], "texture": "#gear"}, "east": {"uv": [6.8156, 2.4000000000000004, 9.1844, 4.6], "texture": "#gear"}}},
-    {"from": [6.8156, 11.4, 5.18], "to": [9.1844, 13.59, 10.82], "faces": {"down": {"uv": [6.8156, 5.18, 9.1844, 10.82], "texture": "#gear"}, "up": {"uv": [6.8156, 5.18, 9.1844, 10.82], "texture": "#gear"}, "north": {"uv": [6.8156, 2.41, 9.1844, 4.6], "texture": "#gear"}, "south": {"uv": [6.8156, 2.41, 9.1844, 4.6], "texture": "#gear"}, "west": {"uv": [5.18, 2.41, 10.82, 4.6], "texture": "#gear"}, "east": {"uv": [5.18, 2.41, 10.82, 4.6], "texture": "#gear"}}},
-    {"from": [5.18, 11.4, 6.8156], "to": [10.82, 13.58, 9.1844], "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45}, "faces": {"down": {"uv": [5.18, 6.8156, 10.82, 9.1844], "texture": "#gear"}, "up": {"uv": [5.18, 6.8156, 10.82, 9.1844], "texture": "#gear"}, "north": {"uv": [5.18, 2.42, 10.82, 4.6], "texture": "#gear"}, "south": {"uv": [5.18, 2.42, 10.82, 4.6], "texture": "#gear"}, "west": {"uv": [6.8156, 2.42, 9.1844, 4.6], "texture": "#gear"}, "east": {"uv": [6.8156, 2.42, 9.1844, 4.6], "texture": "#gear"}}},
-    {"from": [6.8156, 11.4, 5.18], "to": [9.1844, 13.57, 10.82], "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45}, "faces": {"down": {"uv": [6.8156, 5.18, 9.1844, 10.82], "texture": "#gear"}, "up": {"uv": [6.8156, 5.18, 9.1844, 10.82], "texture": "#gear"}, "north": {"uv": [6.8156, 2.4299999999999997, 9.1844, 4.6], "texture": "#gear"}, "south": {"uv": [6.8156, 2.4299999999999997, 9.1844, 4.6], "texture": "#gear"}, "west": {"uv": [5.18, 2.4299999999999997, 10.82, 4.6], "texture": "#gear"}, "east": {"uv": [5.18, 2.4299999999999997, 10.82, 4.6], "texture": "#gear"}}},
-    {"from": [6, 13, 6], "to": [10, 16, 10], "faces": {"north": {"uv": [6, 0, 10, 3], "texture": "#axis"}, "south": {"uv": [6, 0, 10, 3], "texture": "#axis"}, "west": {"uv": [6, 0, 10, 3], "texture": "#axis"}, "east": {"uv": [6, 0, 10, 3], "texture": "#axis"}, "up": {"uv": [6, 6, 10, 10], "texture": "#axis_top"}}},
-    {"from": [4.3, 11.7, 7.4], "to": [11.7, 13.3, 8.6], "faces": {"down": {"uv": [4.3, 7.4, 11.7, 8.6], "texture": "#gear"}, "up": {"uv": [4.3, 7.4, 11.7, 8.6], "texture": "#gear"}, "north": {"uv": [4.300000000000001, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}, "south": {"uv": [4.3, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}, "west": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}, "east": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}}},
-    {"from": [7.4, 11.7, 4.3], "to": [8.6, 13.3, 11.7], "faces": {"down": {"uv": [7.4, 4.300000000000001, 8.6, 11.7], "texture": "#gear"}, "up": {"uv": [7.4, 4.3, 8.6, 11.7], "texture": "#gear"}, "north": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}, "south": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}, "west": {"uv": [4.3, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}, "east": {"uv": [4.300000000000001, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}}},
-    {"from": [4.3, 11.7, 7.4], "to": [11.7, 13.3, 8.6], "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45}, "faces": {"down": {"uv": [4.3, 7.4, 11.7, 8.6], "texture": "#gear"}, "up": {"uv": [4.3, 7.4, 11.7, 8.6], "texture": "#gear"}, "north": {"uv": [4.300000000000001, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}, "south": {"uv": [4.3, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}, "west": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}, "east": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}}},
-    {"from": [7.4, 11.7, 4.3], "to": [8.6, 13.3, 11.7], "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45}, "faces": {"down": {"uv": [7.4, 4.300000000000001, 8.6, 11.7], "texture": "#gear"}, "up": {"uv": [7.4, 4.3, 8.6, 11.7], "texture": "#gear"}, "north": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}, "south": {"uv": [7.4, 2.6999999999999993, 8.6, 4.300000000000001], "texture": "#gear"}, "west": {"uv": [4.3, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}, "east": {"uv": [4.300000000000001, 2.6999999999999993, 11.7, 4.300000000000001], "texture": "#gear"}}}
-  ]
+  "loader": "neoforge:obj",
+  "model": "createfusion:models/block/fusion_turbine/pinion.obj",
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "blade": "createfusion:block/turbine_blade",
+    "frame": "createfusion:block/turbine_frame",
+    "hub": "createfusion:block/turbine_hub",
+    "support": "createfusion:block/turbine_support",
+    "hole": "createfusion:block/turbine_inside",
+    "axis": "create:block/axis",
+    "axis_top": "create:block/axis_top",
+    "particle": "createfusion:block/turbine_frame"
+  }
 }

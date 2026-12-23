@@ -462,37 +462,42 @@ public class CFGameTests {
                 .thenSucceed();
     }
 
-    /** The roof opens for a shaft in the middle, and a block that is taken away leaves smaller turbines. */
+    /** The shaft goes in the middle, only the tanks below open, and a block that is taken away leaves smaller turbines. */
     @GameTest(template = "empty")
     public static void turbinesBecomeOne(GameTestHelper helper) {
-        BlockPos middle = new BlockPos(1, 1, 1);
+        BlockPos corner = new BlockPos(0, 2, 0);
+        BlockPos middle = new BlockPos(1, 2, 1);
+        helper.setBlock(corner.below(), AllBlocks.FLUID_TANK.get());
         for (int x = 0; x < 3; x++) {
             for (int z = 0; z < 3; z++)
-                helper.setBlock(new BlockPos(x, 1, z), CFBlocks.FUSION_TURBINE.get());
+                helper.setBlock(new BlockPos(x, 2, z), CFBlocks.FUSION_TURBINE.get());
         }
         BlockState shaft = AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
         helper.startSequence()
                 .thenExecuteAfter(3, () -> {
-                    assertWidth(helper, new BlockPos(2, 1, 2), 3);
+                    assertWidth(helper, new BlockPos(2, 2, 2), 3);
                     helper.assertBlockProperty(middle, FusionTurbineBlock.WALLS.get(Direction.NORTH), false);
                     helper.assertBlockProperty(middle.north(), FusionTurbineBlock.WALLS.get(Direction.NORTH), true);
                     helper.assertBlockProperty(middle, FusionTurbineBlock.OPEN, false);
-                    helper.setBlock(new BlockPos(0, 2, 0), shaft);
+                    helper.assertBlockProperty(corner, FusionTurbineBlock.OPEN, true);
+                    // The hole in the roof has an edge there, even if the turbine goes on
+                    helper.assertBlockProperty(corner, FusionTurbineBlock.WALLS.get(Direction.EAST), true);
+                    helper.setBlock(corner.above(), shaft);
                 })
                 .thenExecuteAfter(3, () -> {
-                    helper.assertBlockProperty(middle, FusionTurbineBlock.OPEN, false);
+                    helper.assertBlockProperty(corner, FusionTurbineBlock.OUTPUT, false);
+                    helper.setBlock(corner.below(), Blocks.AIR);
                     helper.setBlock(middle.above(), shaft);
                 })
                 .thenExecuteAfter(3, () -> {
                     helper.assertBlockProperty(middle, FusionTurbineBlock.OUTPUT, true);
-                    helper.assertBlockProperty(new BlockPos(0, 1, 0), FusionTurbineBlock.OPEN, true);
-                    helper.assertBlockProperty(new BlockPos(0, 1, 0), FusionTurbineBlock.OUTPUT, false);
-                    helper.setBlock(new BlockPos(2, 1, 2), Blocks.AIR);
+                    helper.assertBlockProperty(corner, FusionTurbineBlock.OPEN, false);
+                    helper.assertBlockProperty(corner, FusionTurbineBlock.OUTPUT, false);
+                    helper.setBlock(new BlockPos(2, 2, 2), Blocks.AIR);
                 })
                 .thenExecuteAfter(3, () -> {
-                    assertWidth(helper, new BlockPos(0, 1, 0), 2);
-                    assertWidth(helper, new BlockPos(2, 1, 0), 1);
-                    helper.assertBlockProperty(new BlockPos(2, 1, 0), FusionTurbineBlock.OPEN, false);
+                    assertWidth(helper, corner, 2);
+                    assertWidth(helper, new BlockPos(2, 2, 0), 1);
                 })
                 .thenSucceed();
     }

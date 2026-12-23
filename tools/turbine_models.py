@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the models of the turbine, the heat exchanger and the divertor port, which repeat the same parts."""
+"""Writes the models of the opening below the turbine, the heat exchanger and the divertor port, which repeat the same parts."""
 import json
 from pathlib import Path
 
@@ -41,61 +41,14 @@ def save(name, textures, elements):
                     + ',\n  "elements": [\n' + lines + "\n  ]\n}\n")
 
 
-# Shell of the turbine. The ends of the walls are never seen: there is another wall, or another block, against them.
-SHELL = {"particle": "turbine_side", "side": "turbine_side", "top": "turbine_top", "inside": "turbine_inside"}
-save("fusion_turbine/floor", SHELL, [box((0, 0, 0), (16, 2, 16), {"up": "inside", "down": "top"}, ("down",))])
-save("fusion_turbine/roof", SHELL, [box((0, 14, 0), (16, 16, 16), {"up": "top", "down": "inside"}, ("up",))])
-WALLS = {"north": ((0, 0, 0), (16, 16, 2)), "south": ((0, 0, 14), (16, 16, 16)),
-         "west": ((0, 0, 0), (2, 16, 16)), "east": ((14, 0, 0), (16, 16, 16))}
 OPPOSITE = {"north": "south", "south": "north", "west": "east", "east": "west"}
-for side, (start, end) in WALLS.items():
-    save(f"fusion_turbine/wall_{side}", SHELL, [box(start, end, {side: "side", OPPOSITE[side]: "inside", "up": "top"}, (side,))])
-save("fusion_turbine/item", SHELL, [box((0, 0, 0), (16, 16, 16), {**{side: "side" for side in SIDES}, "up": "top", "down": "top"})])
-
-
-def round_part(radius, bottom, top, texture):
-    """Octagon, from two boxes that do not end at the same height."""
-    r = radius * 0.94
-    return [box((8 - r, bottom, 8 - r * 0.42), (8 + r, top, 8 + r * 0.42), every(texture)),
-            box((8 - r * 0.42, bottom, 8 - r), (8 + r * 0.42, top - 0.01, 8 + r), every(texture)),
-            box((8 - r, bottom, 8 - r * 0.42), (8 + r, top - 0.02, 8 + r * 0.42), every(texture), rotation=("y", 45)),
-            box((8 - r * 0.42, bottom, 8 - r), (8 + r * 0.42, top - 0.03, 8 + r), every(texture), rotation=("y", 45))]
-
-
-def blades(radius, chord, bottom, angles):
-    """Each blade is two steps, one higher than the other, so as to look tilted."""
-    parts = []
-    half = chord / 2
-    for angle in angles:
-        turn = ("y", angle) if angle else None
-        for low, high, y in ((-half, 0, bottom), (0, half, bottom + 0.8)):
-            parts.append(box((8, y, 8 + low), (8 + radius, y + 1, 8 + high), every("blade"), rotation=turn))
-            parts.append(box((8 - radius, y, 8 - high), (8, y + 1, 8 - low), every("blade"), rotation=turn))
-            parts.append(box((8 - high, y, 8), (8 - low, y + 1, 8 + radius), every("blade"), rotation=turn))
-            parts.append(box((8 + low, y, 8 - radius), (8 + high, y + 1, 8), every("blade"), rotation=turn))
-    return parts
-
-
-ROTOR = {"particle": "turbine_blade", "blade": "turbine_blade", "hub": "turbine_top", "gear": "create:block/brass_block",
-         "axis": "create:block/axis", "axis_top": "create:block/axis_top"}
-
-
-def shaft(bottom):
-    return box((6, bottom, 6), (10, 16, 10), {**{side: "axis" for side in SIDES}, "up": "axis_top"})
-
-
-ALL = (0, 45, 22.5, -22.5)
-save("fusion_turbine/rotor_1", ROTOR, blades(5.6, 2.6, 4, (0, 45)) + blades(5.6, 2.6, 9.5, (0, 45))
-     + round_part(3, 2.5, 12.5, "hub") + [shaft(12)])
-save("fusion_turbine/rotor_2", ROTOR, blades(13.4, 3.4, 3.5, ALL) + blades(13.4, 3.4, 8.5, ALL)
-     + round_part(5, 2.5, 11.5, "hub") + round_part(7.4, 11.5, 13.5, "gear")
-     + [box((8 - a, 11.7, 8 - b), (8 + a, 13.3, 8 + b), every("gear"), rotation=("y", angle) if angle else None)
-        for angle in ALL for a, b in ((8.6, 0.8), (0.8, 8.6))])
-save("fusion_turbine/rotor_3", ROTOR, blades(21.4, 4.6, 3, ALL) + blades(21.4, 4.6, 8.5, ALL)
-     + round_part(7, 2.5, 11.5, "hub") + round_part(4, 11.5, 13, "gear") + [shaft(12.5)])
-save("fusion_turbine/pinion", ROTOR, round_part(3, 11.4, 13.6, "gear") + [shaft(13)]
-     + [box((8 - a, 11.7, 8 - b), (8 + a, 13.3, 8 + b), every("gear"), rotation=("y", angle) if angle else None)
-        for angle in (0, 45) for a, b in ((3.7, 0.6), (0.6, 3.7))])
+# Turbine: the edges of the hole in the roof of the tank below, which has lost its top and its ceiling. The propeller comes from turbine_rotor.py
+save("fusion_turbine/block", {"particle": "turbine_frame"}, [])
+EDGES = {"north": ((0, -4, 0), (16, 0, 1)), "south": ((0, -4, 15), (16, 0, 16)), "west": ((0, -4, 0), (1, 0, 16)), "east": ((15, -4, 0), (16, 0, 16))}
+for side, (start, end) in EDGES.items():
+    element = box(start, end, {OPPOSITE[side]: "side", "up": "top"})
+    element["faces"][OPPOSITE[side]]["uv"] = [0, 0, 16, 4]
+    save(f"fusion_turbine/edge_{side}", {"particle": "turbine_frame", "side": "create:block/fluid_tank", "top": "create:block/fluid_tank_top"}, [element])
 
 # Heat exchanger: tubes between two plates
 elements = [box((0, 0, 0), (16, 3, 16), {**{side: "side" for side in SIDES}, "up": "side", "down": "top"}, ("down",) + SIDES),

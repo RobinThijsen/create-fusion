@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.7.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.8.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -51,8 +51,8 @@ La chaleur du plasma part avec l'eau des parois. C'est une seule et même eau qu
 
 1. **Parois** du réacteur : une pompe collée à n'importe laquelle en extrait l'eau brûlante.
 2. **Échangeurs de chaleur** : ils prennent la chaleur de l'eau, qu'une pompe renvoie dans n'importe quelle paroi.
-3. **Chaudière** : un réservoir à fluide de Create posé sur les échangeurs. Une turbine posée dessus le change en chaudière, comme un moteur à vapeur : il se ferme et montre une jauge. Toute son eau part en vapeur : une pompe doit en amener en continu.
-4. **Turbine** : la vapeur fait tourner son rotor.
+3. **Chaudière** : un réservoir à fluide de Create posé sur les échangeurs. Une turbine posée dessus le change en chaudière, comme un moteur à vapeur : il montre une jauge, et son toit s'ouvre sous la turbine. Toute son eau part en vapeur : une pompe doit en amener en continu.
+4. **Turbine** : une hélice que la vapeur fait tourner.
 
 Le niveau de la chaudière est le plus bas des trois que montrent les lunettes, comme avec des moteurs à vapeur, jusqu'à 18 :
 
@@ -62,7 +62,7 @@ Le niveau de la chaudière est le plus bas des trois que montrent les lunettes, 
 | Eau | 10 mB par tick | 20 mB par tick |
 | Chaleur | un demi-échangeur | 1 échangeur bien alimenté en eau brûlante |
 
-Comme les réservoirs, les turbines s'assemblent en 2×2 ou en 3×3 pour n'en faire qu'une, qui additionne la puissance de ses blocs. Un arbre posé dessus ouvre le toit et récupère la rotation : au milieu sur une turbine de 3×3, au-dessus de n'importe quel bloc sur une de 2×2, où un engrenage le relie au rotor. La turbine tourne d'elle-même dans le sens de ce qui entraîne déjà l'arbre.
+Comme les réservoirs, les turbines s'assemblent en 2×2 ou en 3×3 pour n'en faire qu'une : une seule hélice aussi large, qui additionne la puissance de ses blocs. Un support fixé sur les bords de la chaudière la porte. Un arbre posé dessus récupère la rotation : au milieu sur une turbine de 3×3, au-dessus de n'importe quel bloc sur une de 2×2, où un pignon le relie à l'hélice. La turbine tourne d'elle-même dans le sens de ce qui entraîne déjà l'arbre.
 
 À puissance nominale, un bloc de turbine utilise 8 mB d'eau brûlante par tick (160 mB/s) et donne 1 million de SU. Il monte à 10 mB par tick, soit 1,3 million de SU.
 
@@ -178,7 +178,8 @@ Il faut un JDK 21.
 | `./gradlew runGameTestServer` | Lance les tests en jeu |
 | `./gradlew test` | Lance les tests de la simulation du plasma |
 | `python3 tools/create_look.py` | Redessine les blocs dans le style de Create |
-| `python3 tools/turbine_models.py` | Refait les modèles de la turbine, de l'échangeur et du port de divertor |
+| `python3 tools/turbine_models.py` | Refait les modèles de l'échangeur, du port de divertor et de l'ouverture sous la turbine |
+| `python3 tools/turbine_rotor.py` | Refait les hélices de la turbine, leurs supports et leurs textures |
 | `python3 tools/import_textures.py <dossier>` | Importe des textures en pixel art agrandies, en retrouvant leur grille de 16, 24 ou 32 pixels |
 | `python3 tools/connected_textures.py` | Refait les textures connectées (à relancer après un changement de tuile) |
 | `./gradlew runData` | Régénère `src/generated/resources` (à relancer après l'ajout d'un bloc) |

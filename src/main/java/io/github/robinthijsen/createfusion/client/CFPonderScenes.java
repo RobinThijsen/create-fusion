@@ -480,8 +480,18 @@ public class CFPonderScenes {
         scene.world().showSection(turbines, Direction.DOWN);
         scene.idle(15);
         boil(scene, tanks, tank, 0);
+        // Each block has edges on its two outer sides only
+        for (int x = 0; x < 2; x++) {
+            for (int z = 0; z < 2; z++) {
+                Direction insideX = x == 0 ? Direction.EAST : Direction.WEST;
+                Direction insideZ = z == 0 ? Direction.SOUTH : Direction.NORTH;
+                scene.world().modifyBlock(turbine.offset(x, 0, z), state -> state.setValue(FusionTurbineBlock.OPEN, true)
+                        .setValue(FusionTurbineBlock.WALLS.get(insideX), false)
+                        .setValue(FusionTurbineBlock.WALLS.get(insideZ), false), false);
+            }
+        }
         show(scene, turbines, util.vector().blockSurface(turbine, Direction.NORTH), 100,
-                "Fusion turbines go on top, and turn the tank into a boiler. Like tanks, up to 3x3 of them make a single one");
+                "Fusion turbines go on top: they open the roof of the tank, and turn it into a boiler. Up to 3x3 of them make a single large propeller");
 
         scene.world().showSection(util.select().fromTo(0, 1, 3, 1, 3, 3), Direction.EAST);
         scene.world().setKineticSpeed(util.select().position(waterPump), 160);
@@ -494,11 +504,10 @@ public class CFPonderScenes {
 
         scene.world().showSection(util.select().position(shaft), Direction.DOWN);
         scene.idle(10);
-        scene.world().modifyBlocks(turbines, state -> state.setValue(FusionTurbineBlock.OPEN, true), false);
         scene.world().modifyBlock(turbine, state -> state.setValue(FusionTurbineBlock.OUTPUT, true), false);
         scene.world().setKineticSpeed(util.select().fromTo(turbine, shaft), 64);
         scene.effects().rotationSpeedIndicator(shaft);
-        say(scene, util.vector().topOf(shaft), 100, "A shaft on top opens the roof, and takes the rotation. On a 3x3 turbine, it goes in the middle");
+        say(scene, util.vector().topOf(shaft), 100, "A shaft on top takes the rotation. On a 3x3 turbine, it goes in the middle");
 
         show(scene, exchangers.copy().add(tanks).add(turbines), util.vector().blockSurface(turbine, Direction.NORTH), 100,
                 "A small reactor feeds 4 blocks of turbine, a giant one 32. Put as many exchangers as blocks of turbine");

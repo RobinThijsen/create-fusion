@@ -165,17 +165,7 @@ coil("superconducting_solenoid", [(74, 108, 104), (104, 144, 138), (138, 178, 17
 ribs = noise("turbine")
 
 
-def rib(x, y):
-    if y in (7, 8):
-        return IRON[1 if y == 8 else 3]
-    return shade(IRON[[3, 2, 2, 1][x % 4]], 0.97 + ribs(x, y // 3) * 0.06)
-
-
-framed("turbine_side", draw(rib), [IRON[0], (84, 87, 91), IRON[1], IRON[2], IRON[3]])
-framed("turbine_top", plates("turbine_top", [IRON[1], (126, 130, 133), IRON[2], (152, 156, 159), IRON[3]]),
-       [IRON[0], (84, 87, 91), IRON[1], IRON[2], IRON[3]])
 save(plates("turbine_inside", [(34, 35, 38), (42, 43, 46), (48, 49, 52), (54, 55, 58), (62, 63, 66)]), "turbine_inside")
-save(draw(lambda x, y: shade(IRON[[3, 2, 1][y % 3]], 1 if ribs(x // 2, y) > 0.15 else 0.9)), "turbine_blade")
 save(draw(lambda x, y: COPPER[[1, 3, 4, 2][y % 4]] if ribs(x // 3, y) > 0.1 else COPPER[2]), "exchanger_tube")
 save(frame(plates("exchanger"), COPPER), "exchanger_side")
 grate = draw(lambda x, y: (28, 24, 24) if x % 4 in (1, 2) and y % 4 in (1, 2) else COPPER[2 if (x + y) % 3 else 3])

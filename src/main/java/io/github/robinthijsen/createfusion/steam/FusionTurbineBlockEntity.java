@@ -118,13 +118,13 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
         updateShape = true;
     }
 
-    /** Some of the steam gets out through the open roof. */
+    /** Some of the steam gets out through the open roof, and between the blades. */
     private void blowSteam() {
-        if (!getBlockState().getValue(FusionTurbineBlock.OPEN) || level.random.nextInt(16) >= width * width)
+        if (level.random.nextInt(16) >= width * width)
             return;
         double x = worldPosition.getX() + 0.2 + level.random.nextDouble() * (width - 0.4);
         double z = worldPosition.getZ() + 0.2 + level.random.nextDouble() * (width - 0.4);
-        level.addParticle(new SteamJetParticleData(1), x, worldPosition.getY() + 0.8, z, 0, 0.3, 0);
+        level.addParticle(new SteamJetParticleData(1), x, worldPosition.getY() - 0.1, z, 0, 0.3, 0);
         if (level.getBlockEntity(worldPosition.below()) instanceof FluidTankBlockEntity tank && tank.getControllerBE() != null)
             tank.getControllerBE().boiler.queueSoundOnSide(worldPosition, Direction.UP);
     }
@@ -179,7 +179,8 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
         return parts;
     }
 
-    private @Nullable FusionTurbineBlockEntity output() {
+    /** The one under the shaft. For the controller only. */
+    public @Nullable FusionTurbineBlockEntity output() {
         for (FusionTurbineBlockEntity part : parts()) {
             if (part.isOutput())
                 return part;
@@ -197,13 +198,13 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
                 && FusionTurbineBlock.hasShaftAbove(level, part.worldPosition);
     }
 
-    void onShaftChanged() {
+    void onNeighborChanged() {
         FusionTurbineBlockEntity controller = getControllerBE();
         if (controller != null)
             controller.updateShape = true;
     }
 
-    /** Opens the roof if there is a shaft, and leaves walls on the outside only. */
+    /** Finds the shaft, and the tanks to open. */
     private void updateShape() {
         updateShape = false;
         List<FusionTurbineBlockEntity> parts = parts();
@@ -211,12 +212,13 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
                 .or(() -> parts.stream().filter(this::canBeOutput).findFirst()).orElse(null);
         for (FusionTurbineBlockEntity part : parts) {
             BlockState state = part.getBlockState();
-            BlockState wanted = state.setValue(FusionTurbineBlock.OPEN, output != null)
+            BlockState wanted = state.setValue(FusionTurbineBlock.OPEN, FusionTurbineBlock.isOverTank(level, part.worldPosition))
                     .setValue(FusionTurbineBlock.OUTPUT, part == output);
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 BlockPos inside = part.worldPosition.relative(side).subtract(worldPosition);
                 wanted = wanted.setValue(FusionTurbineBlock.WALLS.get(side),
-                        inside.getX() < 0 || inside.getZ() < 0 || inside.getX() >= width || inside.getZ() >= width);
+                        inside.getX() < 0 || inside.getZ() < 0 || inside.getX() >= width || inside.getZ() >= width
+                                || FusionTurbineBlock.isOverTank(level, part.worldPosition) != FusionTurbineBlock.isOverTank(level, part.worldPosition.relative(side)));
             }
             if (wanted == state)
                 continue;
@@ -278,6 +280,12 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
     public int getPower() {
         FusionTurbineBlockEntity controller = getControllerBE();
         return controller == null ? 0 : controller.power;
+    }
+
+    /** Speed of the shaft, or the one that it would have: steam turns the propeller even without any shaft. For the controller only. */
+    public float getShaftSpeed() {
+        FusionTurbineBlockEntity output = output();
+        return output != null ? output.getSpeed() : power > 0 ? targetSpeed.getValue() : 0;
     }
 
     @Override
@@ -414,7 +422,7 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
         this.width = width;
     }
 
-    /** The one under the shaft draws the rotor, which can be as large as the whole turbine. */
+    /** The controller draws the propeller, which is as large as the whole turbine. */
     @Override
     protected AABB createRenderBoundingBox() {
         return super.createRenderBoundingBox().inflate(MAX_WIDTH - 1, 0, MAX_WIDTH - 1);
@@ -448,7 +456,7 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
             invalidateRenderBoundingBox();
     }
 
-    /** On every side of the turbine, below the roof. */
+    /** On every side of the turbine. */
     private static class SpeedBox extends ValueBoxTransform.Sided {
         @Override
         protected Vec3 getSouthLocation() {

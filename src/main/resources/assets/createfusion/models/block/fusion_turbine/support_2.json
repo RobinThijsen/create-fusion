@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "createfusion:models/block/fusion_turbine/support_2.obj",
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "blade": "createfusion:block/turbine_blade",
+    "frame": "createfusion:block/turbine_frame",
+    "hub": "createfusion:block/turbine_hub",
+    "support": "createfusion:block/turbine_support",
+    "hole": "createfusion:block/turbine_inside",
+    "axis": "create:block/axis",
+    "axis_top": "create:block/axis_top",
+    "particle": "createfusion:block/turbine_frame"
+  }
+}
