@@ -2,7 +2,7 @@
 """Draws the textures in the style of Create: a thin frame of metal around a dark and matte middle. Needs Pillow.
 
 Run tools/connected_textures.py afterwards. Running this again overwrites what was drawn by hand,
-but not what comes from tools/import_textures.py.
+but not what comes from tools/import_textures.py or goes with it: the casing, the divertors and the controller.
 """
 import random
 from pathlib import Path
@@ -19,8 +19,6 @@ ANDESITE = [(66, 74, 72), (84, 93, 90), (104, 114, 110), (130, 141, 135), (160, 
 BRASS = [(112, 66, 44), (168, 112, 56), (214, 162, 78), (246, 206, 112), (255, 236, 158)]
 COPPER = [(104, 52, 42), (146, 76, 58), (184, 100, 76), (212, 124, 96), (232, 152, 120)]
 ZINC = [(70, 84, 80), (92, 108, 100), (120, 138, 126), (148, 166, 150), (178, 194, 176)]
-TUNGSTEN = [(40, 42, 58), (68, 72, 94), (104, 110, 134), (142, 149, 172), (186, 193, 212)]
-ALLOY = [(52, 40, 42), (84, 66, 64), (116, 94, 88), (146, 122, 112), (178, 154, 140)]
 IRON = [(62, 64, 68), (104, 108, 112), (140, 144, 147), (172, 176, 178), (206, 209, 210)]
 ICE = [(70, 96, 116), (104, 136, 156), (138, 172, 188), (172, 202, 212), (206, 228, 232)]
 # Middle of the blocks: iron, wood
@@ -136,19 +134,7 @@ def winding(name, metal):
     save(draw(lambda x, y: metal[[4, 3, 0][y % 3]] if grain(x // 2, y) > 0.12 else metal[2]), name)
 
 
-def stripes(name, metal):
-    """Tiles side by side, hardly darker than each other."""
-    base = plates("tungsten_casing", metal)
-
-    def color(x, y):
-        tone = {0: 0.8, 3: 1.1}.get(x % 4, 1.02 if x % 8 < 4 else 0.92)
-        return shade(base.getpixel((x, y)), tone)
-    return draw(color)
-
-
 # The vessel and what is set in it
-framed("divertor", stripes("divertor", DARK_IRON), TUNGSTEN)
-framed("alloy_divertor", stripes("alloy_divertor", [(50, 45, 45), (66, 58, 57), (78, 68, 66), (90, 78, 75), (102, 88, 84)]), ALLOY)
 save(frame(plates("reactor_port_side"), [(38, 38, 41), (47, 46, 50), (56, 55, 59), (66, 65, 69), (76, 74, 78)]), "reactor_port_side")
 save(draw(lambda x, y: (22, 21, 22) if 3 <= x <= 12 and 3 <= y <= 12 else (36, 35, 37)), "reactor_port_inner")
 
