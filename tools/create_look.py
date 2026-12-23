@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws the textures in the style of Create: a thin frame of metal around a dark and matte middle. Needs Pillow.
 
-Run tools/connected_textures.py afterwards. Running this again overwrites what was drawn by hand.
+Run tools/connected_textures.py afterwards. Running this again overwrites what was drawn by hand,
+but not what comes from tools/import_textures.py.
 """
 import random
 from pathlib import Path
@@ -146,7 +147,6 @@ def stripes(name, metal):
 
 
 # The vessel and what is set in it
-framed("tungsten_casing", plates("tungsten_casing"), TUNGSTEN)
 framed("divertor", stripes("divertor", DARK_IRON), TUNGSTEN)
 framed("alloy_divertor", stripes("alloy_divertor", [(50, 45, 45), (66, 58, 57), (78, 68, 66), (90, 78, 75), (102, 88, 84)]), ALLOY)
 save(frame(plates("reactor_port_side"), [(38, 38, 41), (47, 46, 50), (56, 55, 59), (66, 65, 69), (76, 74, 78)]), "reactor_port_side")
@@ -162,23 +162,6 @@ def ceramic(x, y):
 framed("breeding_blanket", draw(ceramic), DARK_IRON, 3)
 save(draw(ceramic), "blanket_cell")
 save(plates("blanket_grid"), "blanket_grid")
-
-# The controller, all brass
-brass = plates("reactor_controller", [BRASS[1], (198, 146, 70), BRASS[2], (226, 178, 90), BRASS[3]])
-save(frame(brass, BRASS), "reactor_controller_side")
-front = frame(brass, BRASS)
-for x in range(3, 13):
-    for y in range(3, 9):
-        front.putpixel((x, y), BRASS[0] if x in (3, 12) or y in (3, 8) else (30, 18, 16))
-for x, y in ((4, 6), (5, 6), (6, 5), (7, 4), (8, 6), (9, 7), (10, 5), (11, 5)):
-    front.putpixel((x, y), (255, 148, 64))
-for x, y in ((5, 5), (6, 6), (8, 5), (9, 6), (10, 6)):
-    front.putpixel((x, y), (176, 72, 34))
-for x, color in ((4, (188, 62, 48)), (7, BRASS[4]), (10, (98, 142, 92))):
-    for dx in (0, 1):
-        front.putpixel((x + dx, 10), color)
-        front.putpixel((x + dx, 11), shade(color, 0.68))
-save(front, "reactor_controller")
 
 # Gauge of the divertor port, in the 10x7 pixels at the top left
 dial = Image.new("RGB", (16, 16), BRASS[1])
@@ -233,13 +216,3 @@ winding("pump_ring", [(48, 84, 74), (62, 104, 90), (80, 126, 108), (108, 154, 13
 rods = noise("rod")
 save(draw(lambda x, y: [(255, 214, 120), (244, 156, 66), (206, 98, 42), (150, 58, 34)][(x + y + (rods(x, y) > 0.85)) % 4]), "heater_rod")
 save(boards("heater", [(38, 22, 20), (52, 30, 26), (64, 37, 31), (78, 46, 38), (88, 52, 43)]), "heater_casing")
-
-# Alloy tile: the same as the pure one, in the colors of the alloy
-tile = Image.open(ITEMS / "divertor_tile.png").convert("RGBA")
-for x in range(tile.width):
-    for y in range(tile.height):
-        r, g, b, a = tile.getpixel((x, y))
-        if a and b > r:
-            grey = (r + g + b) / 3
-            tile.putpixel((x, y), (min(255, round(grey * 1.14)), round(grey * 0.9), round(grey * 0.82), a))
-tile.save(ITEMS / "alloy_divertor_tile.png")
