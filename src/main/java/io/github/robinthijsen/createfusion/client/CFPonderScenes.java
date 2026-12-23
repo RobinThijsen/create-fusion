@@ -560,7 +560,7 @@ public class CFPonderScenes {
         scene.overlay().showControls(coilFace, Pointing.DOWN, 60).rightClick().withItem(CFItems.SUPERCONDUCTING_TAPE.asStack());
         scene.idle(10);
         scene.world().restoreBlocks(coils);
-        say(scene, coilFace, 100, "Superconducting tape changes them in place: the coil that is clicked and the ones that touch it, one tape each. All the magnets of the reactor need it");
+        say(scene, coilFace, 100, "Superconducting tape changes them in place: the coil that is clicked and all those attached to it, one tape each. All the magnets of the reactor need it");
 
         scene.world().showSection(util.select().fromTo(4, 3, 3, 5, 3, 3), Direction.EAST);
         scene.world().showSection(util.select().position(3, 3, 3), Direction.EAST);

@@ -2,6 +2,7 @@ package io.github.robinthijsen.createfusion.gametest;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.simibubi.create.AllBlocks;
@@ -19,6 +20,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 
+import io.github.robinthijsen.createfusion.cold.SuperconductingTapeItem;
 import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.fuel.SealedBucketItem;
@@ -647,25 +649,46 @@ public class CFGameTests {
         helper.assertTrue(stress == expected, "Stress is " + stress + ", not " + expected);
     }
 
-    /** One tape for each coil, and no more than there are. Copper coils next to other ones are left alone. */
+    /** One tape for each coil, from the whole inventory, whatever they are and even around corners. Another click goes on. */
     @GameTest(template = "empty")
     public static void tapeUpgradesCoils(GameTestHelper helper) {
         for (int x = 0; x < 3; x++)
             helper.setBlock(new BlockPos(x, 1, 1), CFBlocks.TOROIDAL_COIL.getDefaultState()
                     .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
-        helper.setBlock(new BlockPos(0, 2, 1), CFBlocks.SOLENOID.get());
+        helper.setBlock(new BlockPos(3, 2, 2), CFBlocks.SOLENOID.get());
+        helper.setBlock(new BlockPos(5, 1, 1), CFBlocks.TOROIDAL_COIL.get());
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 1));
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false);
-        for (int[] step : new int[][] {{2, 0}, {5, 5}}) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, CFItems.SUPERCONDUCTING_TAPE.asStack(step[0]));
-            player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-            helper.assertTrue(player.getMainHandItem().getCount() == step[1], "Left: " + player.getMainHandItem());
-        }
+        player.getInventory().setItem(20, CFItems.SUPERCONDUCTING_TAPE.asStack(1));
+        useTape(helper, player, 1);
         helper.assertBlockPresent(CFBlocks.SUPERCONDUCTING_TOROIDAL_COIL.get(), new BlockPos(1, 1, 1));
         helper.assertBlockProperty(new BlockPos(1, 1, 1), BlockStateProperties.AXIS, Direction.Axis.X);
         helper.assertBlockPresent(CFBlocks.TOROIDAL_COIL.get(), new BlockPos(2, 1, 1));
-        helper.assertBlockPresent(CFBlocks.SOLENOID.get(), new BlockPos(0, 2, 1));
+        helper.assertTrue(player.getInventory().countItem(CFItems.SUPERCONDUCTING_TAPE.get()) == 0, "There should be no tape left");
+
+        useTape(helper, player, 5);
+        helper.assertTrue(player.getMainHandItem().getCount() == 3, "Left: " + player.getMainHandItem());
+        helper.assertBlockPresent(CFBlocks.SUPERCONDUCTING_SOLENOID.get(), new BlockPos(3, 2, 2));
+        helper.assertBlockPresent(CFBlocks.TOROIDAL_COIL.get(), new BlockPos(5, 1, 1));
+        helper.succeed();
+    }
+
+    private static void useTape(GameTestHelper helper, Player player, int count) {
+        BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 1));
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, CFItems.SUPERCONDUCTING_TAPE.asStack(count));
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+    }
+
+    /** With enough tape, a single click is enough for all the magnets of a reactor. */
+    @GameTest(template = "empty")
+    public static void allTheCoilsOfAReactorAreAttached(GameTestHelper helper) {
+        for (TokamakSize size : TokamakSize.values()) {
+            Map<BlockPos, BlockState> blocks = new TokamakLayout(size, Direction.SOUTH).blocks;
+            List<BlockPos> coils = blocks.keySet().stream().filter(pos -> SuperconductingTapeItem.isCoil(blocks.get(pos))).toList();
+            int attached = SuperconductingTapeItem.attached(coils.getFirst(),
+                    pos -> blocks.containsKey(pos) && SuperconductingTapeItem.isCoil(blocks.get(pos))).size();
+            helper.assertTrue(attached == coils.size(), size + ": " + attached + " coils out of " + coils.size());
+        }
         helper.succeed();
     }
 

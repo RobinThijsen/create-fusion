@@ -133,7 +133,10 @@ public class CFLang {
         add("reactor.helium_clogged", "Helium gas is not pumped out! Liquid: %s mB");
         add("jei.liquefying", "Needs rotation, and a cryostat below");
         add("jei.magnets", "Keeps the magnets cold. Pump the gas back to the liquefier");
-        add("jei.superconducting_tape", "Use it on a coil of a tokamak: this coil and the ones that touch it become superconducting, one tape each. Once all of them are, and cold, the injectors can spin twice as fast.");
+        add("tape.done", "%s coils are now superconducting");
+        add("tape.missing", "%s coils are now superconducting, %s more need tape");
+        add("tape.none", "All these coils are already superconducting");
+        add("jei.superconducting_tape", "Use it on a coil of a tokamak: this coil and all the ones attached to it become superconducting, one tape each, taken from the whole inventory. Once all of them are, and cold, the injectors can spin twice as fast.");
         add("wire_drawer.sheets", "Copper sheets: %s");
         add("wire_drawer.wires", "Copper wire: %s");
         add("cask.title", "Cooling cask:");
@@ -175,7 +178,7 @@ public class CFLang {
         tooltip("superconducting_solenoid", "Carries much more current than copper once it is _cold_. Any superconducting coil takes _liquid helium_ from a pump, and gives _helium_ back to one.");
         tooltip("helium_liquefier", "Goes on top of a _cryostat_. Turns _helium_ into _liquid helium_: the faster it spins, the more it makes. Liquefiers in a row share one _shaft_.");
         tooltip("cryostat", "Insulated tank that keeps the _liquid helium_ of the _liquefiers_ on top, to be pumped into the _superconducting coils_. Cryostats _side by side_ work as one.");
-        REGISTRATE.addRawLang("item.createfusion.superconducting_tape.tooltip.summary", "Use it on a _coil_ in place: it becomes _superconducting_, and so do the ones that touch it, _one tape_ each.");
+        REGISTRATE.addRawLang("item.createfusion.superconducting_tape.tooltip.summary", "Use it on a _coil_ in place: it becomes _superconducting_, and so do all the coils attached to it. It takes _one tape_ each, from the whole inventory.");
         tooltip("divertor", "Lines the _bottom_ of the chamber, where the plasma sheds its excess heat. Made of _pure tungsten_: it _never wears out_.");
         tooltip("alloy_divertor", "Lines the _bottom_ of the chamber, where the plasma sheds its excess heat. _Wears out_: a _divertor port_ repairs it with _alloy divertor tiles_.");
         tooltip("divertor_port", "Goes on the _belt_ of the reactor. Its gauge shows how worn the _alloy divertors_ are. From _half_ wear, it repairs them with _alloy divertor tiles_, and hands back _activated_ ones. Once they are worn out, the _walls_ are damaged instead. The _helium_ taken out by the vacuum pumps also leaves through here.");

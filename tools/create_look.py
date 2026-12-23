@@ -93,43 +93,6 @@ def boards(name, colors=WOOD, height=4):
     return draw(color)
 
 
-def coil(name, wire, cap, horizontal=False):
-    grain = noise(name)
-    tones = [4, 3, 2, 0]
-
-    def side_color(x, y):
-        along, across = (x, y) if horizontal else (y, x)
-        return shade(wire[tones[across % 4]], 1 + (grain(across, along // 4) - 0.5) * 0.1)
-
-    side = draw(side_color)
-    save(side, name, FILLS)
-    capped = side.copy()
-    for x in range(16):
-        for y in range(16):
-            along = x if horizontal else y
-            d = min(along, 15 - along)
-            if d >= 3:
-                continue
-            if along < 8:
-                color = [cap[3], cap[4], shade(side.getpixel((x, y)), 0.6)][d]
-            else:
-                color = [cap[0], cap[3], cap[4]][d]
-            if d == 1 and (y if horizontal else x) % 8 == 3:
-                color = cap[0]
-            capped.putpixel((x, y), color)
-    save(capped, name)
-
-    def end_color(x, y):
-        d = int(max(abs(x - 7.5), abs(y - 7.5)))
-        if d < 2:
-            return 24, 20, 20
-        if d == 2:
-            return wire[0]
-        return wire[4 if d % 2 else 2] if (x + y) % 5 else wire[3]
-
-    framed(name + "_end", draw(end_color), cap)
-
-
 def winding(name, metal):
     grain = noise(name)
     save(draw(lambda x, y: metal[[4, 3, 0][y % 3]] if grain(x // 2, y) > 0.12 else metal[2]), name)
@@ -154,10 +117,6 @@ for x in range(10):
 save(dial, "divertor_gauge")
 
 # Magnets
-coil("solenoid", BRASS, ANDESITE, True)
-coil("superconducting_toroidal_coil", ICE, BRASS)
-coil("superconducting_poloidal_coil", [(84, 80, 112), (112, 108, 144), (142, 138, 174), (172, 170, 200), (204, 204, 226)], COPPER)
-coil("superconducting_solenoid", [(74, 108, 104), (104, 144, 138), (138, 178, 170), (174, 208, 200), (208, 232, 224)], ANDESITE, True)
 
 # Turbines and exchangers
 ribs = noise("turbine")

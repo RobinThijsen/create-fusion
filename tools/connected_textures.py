@@ -16,14 +16,11 @@ ROOT = Path(__file__).resolve().parent.parent
 BLOCKS = ROOT / "src/main/resources/assets/createfusion/textures/block"
 FILLS = ROOT / "tools/fills"
 # Width of the frame, in sixteenths of a block
-FRAMES = {"solenoid": 3,
-          "cryostat": 2, "superconducting_toroidal_coil": 3, "superconducting_poloidal_coil": 3, "superconducting_solenoid": 3,
-          "superconducting_toroidal_coil_end": 3, "superconducting_poloidal_coil_end": 3, "superconducting_solenoid_end": 3,
-          "toroidal_coil_end": 1, "poloidal_coil_end": 1, "solenoid_end": 3}
+FRAMES = {"cryostat": 2, "toroidal_coil_end": 1, "poloidal_coil_end": 1, "solenoid_end": 1,
+          "superconducting_toroidal_coil_end": 1, "superconducting_poloidal_coil_end": 1, "superconducting_solenoid_end": 1}
 # Only framed at both ends, with windings that go around: how much of each end
-FLANGES = {"toroidal_coil": 1, "poloidal_coil": 1}
-COILS = ("solenoid",
-         "superconducting_toroidal_coil", "superconducting_poloidal_coil", "superconducting_solenoid")
+FLANGES = {"toroidal_coil": 1, "poloidal_coil": 1, "solenoid": 1,
+           "superconducting_toroidal_coil": 1, "superconducting_poloidal_coil": 1, "superconducting_solenoid": 1}
 
 
 def index(up, down, left, right, top_left, top_right, bottom_left, bottom_right):
@@ -183,10 +180,6 @@ for name, frame in FRAMES.items():
     framed = Image.open(BLOCKS / f"{name}.png").convert("RGBA")
     fill = Image.open(FILLS / f"{name}.png").convert("RGBA")
     sheet(framed, fill, frame).save(BLOCKS / f"{name}_connected.png")
-    if name in COILS:
-        framed, fill = (tile.transpose(Image.Transpose.ROTATE_270) for tile in (framed, fill))
-        framed.save(BLOCKS / f"{name}_horizontal.png")
-        sheet(framed, fill, frame).save(BLOCKS / f"{name}_horizontal_connected.png")
 for name, flange in FLANGES.items():
     framed, fill = (Image.open(folder / f"{name}.png").convert("RGBA") for folder in (BLOCKS, FILLS))
     flanged_sheet(framed, fill, flange).save(BLOCKS / f"{name}_connected.png")

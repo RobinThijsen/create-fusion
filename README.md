@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.10.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.11.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -137,7 +137,7 @@ La fusion laisse de l'hélium, qui étouffe le plasma. Les **pompes à vide** fo
 
 Une amélioration facultative, pour **plus que doubler la puissance** d'un réacteur déjà construit :
 
-1. **Ruban supraconducteur** : clic droit sur une bobine. Elle devient supraconductrice, et celles qui la touchent aussi, un ruban chacune. Il faut équiper tous les aimants : 545 rubans pour un petit réacteur, 699 pour un compact, 1161 pour un standard et 2031 pour un géant.
+1. **Ruban supraconducteur** : clic droit sur une bobine. Elle devient supraconductrice, et toutes celles qui lui sont attachées aussi, un ruban chacune, pris dans tout l'inventaire. S'il en manque, un nouveau clic sur n'importe laquelle continue. Il faut équiper tous les aimants : 545 rubans pour un petit réacteur, 699 pour un compact, 1161 pour un standard et 2031 pour un géant.
 2. **Liquéfacteur d'hélium**, posé sur un **cryostat** : il rend liquide l'hélium pompé au port de divertor.
 3. **Boucle de froid** : une pompe amène l'hélium liquide à n'importe quelle bobine, et une autre renvoie le gaz au liquéfacteur. Rien ne se perd.
 
@@ -182,7 +182,7 @@ Il faut un JDK 21.
 | `python3 tools/boiling_water.py` | Refait les bulles de l'eau des chaudières |
 | `python3 tools/turbine_rotor.py` | Refait les hélices de la turbine, leurs supports et leurs textures |
 | `python3 tools/import_textures.py <dossier>` | Importe des textures en pixel art agrandies, en retrouvant leur grille de 16, 24 ou 32 pixels |
-| `python3 tools/coil_look.py` | Redessine les bobines toroïdales et poloïdales |
+| `python3 tools/coil_look.py` | Redessine les bobines |
 | `python3 tools/connected_textures.py` | Refait les textures connectées (à relancer après un changement de tuile) |
 | `./gradlew runData` | Régénère `src/generated/resources` (à relancer après l'ajout d'un bloc) |
 
