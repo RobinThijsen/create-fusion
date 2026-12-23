@@ -148,7 +148,7 @@ public class CFLang {
         add("sound.alarm", "Reactor alarm sounds");
         add("jei.title", "Fusion Reactor");
         add("jei.wire", "Needs rotation: the faster, the better");
-        add("jei.tungsten_ore", "Found in the Nether, and mined with a diamond pickaxe. Furnaces are not hot enough for it: press raw tungsten in a basin, with lava.");
+        add("jei.tungsten_ore", "Found in the Nether from Y 8 to 60, more often near the bottom. Takes a netherite pickaxe. Furnaces are not hot enough for it: press raw tungsten in a basin, with lava.");
         add("jei.electrolysis", "Needs rotation: the faster, the better");
         add("jei.breeding", "While the plasma burns");
         add("jei.fusion", "Vacuum pumps push the helium out through the divertor port");

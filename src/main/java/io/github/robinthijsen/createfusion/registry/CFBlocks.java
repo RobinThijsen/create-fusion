@@ -13,6 +13,7 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.client.CryostatModel;
 import io.github.robinthijsen.createfusion.client.CFConnectedTextures;
 import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.cold.HeliumLiquefierBlock;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
@@ -133,17 +135,18 @@ public class CFBlocks {
                     .register();
     public static final BlockEntry<CryostatBlock> CRYOSTAT =
             heavyMetal("cryostat", MapColor.METAL, CryostatBlock::new)
+                    // The other side can be seen through the glass
+                    .properties(BlockBehaviour.Properties::noOcclusion)
                     .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> {
                         boolean hatch = state.getValue(CryostatBlock.HATCH);
                         return ConfiguredModel.builder().modelFile(p.models()
                                 .withExistingParent(hatch ? "cryostat" : "cryostat_lid", CreateFusion.id("block/cryostat/shell"))
                                 .texture("particle", p.modLoc("block/cryostat_item"))
-                                .texture("inside", p.modLoc("block/cryostat_inside"))
                                 .texture("side", p.modLoc("block/cryostat"))
                                 .texture("bottom", p.modLoc("block/tungsten_casing"))
                                 .texture("top", p.modLoc(hatch ? "block/cryostat_top" : "block/cryostat_lid"))).build();
                     }))
-                    .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::cryostat))
+                    .onRegister(CreateRegistrate.blockModel(() -> CryostatModel::new))
                     .item()
                     .model((c, p) -> p.withExistingParent("cryostat", "block/cube_bottom_top")
                             .texture("side", p.modLoc("block/cryostat_item"))
@@ -172,11 +175,11 @@ public class CFBlocks {
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 4))
                     .register();
 
-    /** In the Nether. Cannot be smelted in a furnace. */
+    /** In the Nether. Takes a netherite pickaxe, and cannot be smelted in a furnace. */
     public static final BlockEntry<Block> TUNGSTEN_ORE = REGISTRATE.block("tungsten_ore", Block::new)
             .properties(p -> p.mapColor(MapColor.NETHER).strength(4.0F, 6.0F).sound(SoundType.NETHER_ORE)
                     .requiresCorrectToolForDrops())
-            .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_DIAMOND_TOOL)
+            .tag(BlockTags.MINEABLE_WITH_PICKAXE, Tags.Blocks.NEEDS_NETHERITE_TOOL)
             .loot((tables, block) -> tables.add(block, tables.createOreDrop(block, CFItems.RAW_TUNGSTEN.get())))
             .simpleItem()
             .register();

@@ -87,7 +87,7 @@ Une centrale complète, déjà reliée et prête à démarrer, se pose en mode c
 | Bobinage de cuivre | 9 fils |
 | Argile | Mixeur : 1 gravier, 1 sable et 250 mB d'eau → 1 bloc |
 | Céramique de lithium | Presse et bassin chauffé : 1 poudre de lithium et 2 boules d'argile → 2 |
-| Tungstène pur | Minerai du Nether (pioche en diamant). Presse et bassin : 1 brut et 250 mB de lave → 1 lingot |
+| Tungstène pur | Minerai du Nether, de Y 8 à 60 et surtout vers le bas (pioche en netherite). Presse et bassin : 1 brut et 250 mB de lave → 1 lingot |
 | Ruban supraconducteur | Presse et bassin chauffé : 1 bobinage de cuivre, 1 plaque de fer et 1 quartz rose → 16 rubans |
 | Alliage de tungstène | Mixeur : 2 lingots de fer, 1 netherrack et 250 mB de lave → 1 lingot |
 | Tuile de divertor | Déployeur : une plaque de tungstène sur une plaque de cuivre |

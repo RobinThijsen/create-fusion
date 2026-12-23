@@ -48,6 +48,12 @@ public class CFConnectedTextures {
         CTSpriteShiftEntry hatch = shift("cryostat_top");
         CTSpriteShiftEntry lid = shift("cryostat_lid");
         return new ConnectedTextureBehaviour.Base() {
+            /** Walls can be seen from the inside, whatever is against them. */
+            @Override
+            public boolean buildContextForOccludedDirections() {
+                return true;
+            }
+
             @Override
             public @Nullable CTSpriteShiftEntry getShift(BlockState state, Direction side, @Nullable TextureAtlasSprite sprite) {
                 return switch (side) {

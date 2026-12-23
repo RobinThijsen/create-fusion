@@ -96,7 +96,7 @@
   "createfusion.jei.superconducting_tape": "Use it on a coil of a tokamak: this coil and all the ones attached to it become superconducting, one tape each, taken from the whole inventory. Once all of them are, and cold, the injectors can spin twice as fast.",
   "createfusion.jei.tile": "Every %s at nominal power",
   "createfusion.jei.title": "Fusion Reactor",
-  "createfusion.jei.tungsten_ore": "Found in the Nether, and mined with a diamond pickaxe. Furnaces are not hot enough for it: press raw tungsten in a basin, with lava.",
+  "createfusion.jei.tungsten_ore": "Found in the Nether from Y 8 to 60, more often near the bottom. Takes a netherite pickaxe. Furnaces are not hot enough for it: press raw tungsten in a basin, with lava.",
   "createfusion.jei.wire": "Needs rotation: the faster, the better",
   "createfusion.liquefier.no_cryostat": "Goes on top of a cryostat",
   "createfusion.part.belt": "Tungsten Casing or machine, on the belt: %s of %s",

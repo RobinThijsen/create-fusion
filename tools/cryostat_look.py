@@ -121,12 +121,6 @@ glass = tile(*[False] * 8)
 glass.save(BLOCKS / "cryostat.png")
 # In the inventory, where nothing is drawn behind the glass
 Image.alpha_composite(full, glass).save(BLOCKS / "cryostat_item.png")
-# Back of the tank, when it is empty: dark, with ribs
-inside = Image.new("RGB", (16, 16))
-for y in range(16):
-    for x in range(16):
-        inside.putpixel((x, y), ((52, 65, 77), (36, 46, 56), (40, 51, 61), (44, 56, 67))[y % 4])
-inside.save(BLOCKS / "cryostat_inside.png")
 sheet = Image.new("RGBA", (128, 128))
 for sides in cases():
     x, y = index(*sides)

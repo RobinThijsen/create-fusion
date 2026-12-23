@@ -29,6 +29,12 @@ public class CryostatBlock extends Block implements IBE<CryostatBlockEntity>, IW
         super.createBlockStateDefinition(builder.add(HATCH));
     }
 
+    /** Only the outer walls, not those between two cryostats. */
+    @Override
+    protected boolean skipRendering(BlockState state, BlockState other, Direction side) {
+        return other.is(this) || super.skipRendering(state, other, side);
+    }
+
     /** Until {@link CryostatBlockEntity} picks the right one. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {

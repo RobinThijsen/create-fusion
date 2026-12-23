@@ -1036,6 +1036,14 @@ public class CFGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void tungstenTakesNetherite(GameTestHelper helper) {
+        BlockState ore = CFBlocks.TUNGSTEN_ORE.getDefaultState();
+        helper.assertFalse(Items.DIAMOND_PICKAXE.getDefaultInstance().isCorrectToolForDrops(ore), "Diamond should not be enough");
+        helper.assertTrue(Items.NETHERITE_PICKAXE.getDefaultInstance().isCorrectToolForDrops(ore), "Netherite should be enough");
+        helper.succeed();
+    }
+
     /** Everything but what is found, or left by the reactor. */
     @GameTest(template = "empty")
     public static void everyItemCanBeMade(GameTestHelper helper) {

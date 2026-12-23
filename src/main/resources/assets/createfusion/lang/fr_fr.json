@@ -96,7 +96,7 @@
   "createfusion.jei.superconducting_tape": "À utiliser sur une bobine de tokamak : cette bobine et toutes celles qui lui sont attachées deviennent supraconductrices, un ruban chacune, pris dans tout l'inventaire. Quand elles le sont toutes, et froides, les injecteurs peuvent tourner deux fois plus vite.",
   "createfusion.jei.tile": "Toutes les %s à puissance nominale",
   "createfusion.jei.title": "Réacteur à fusion",
-  "createfusion.jei.tungsten_ore": "Se trouve dans le Nether et se mine avec une pioche en diamant. Aucun four n'est assez chaud : pressez le tungstène brut dans un bassin, avec de la lave.",
+  "createfusion.jei.tungsten_ore": "Se trouve dans le Nether de Y 8 à 60, plus souvent vers le bas. Il faut une pioche en netherite. Aucun four n'est assez chaud : pressez le tungstène brut dans un bassin, avec de la lave.",
   "createfusion.jei.wire": "Demande de la rotation : plus vite, c'est mieux",
   "createfusion.liquefier.no_cryostat": "Se pose sur un cryostat",
   "createfusion.part.belt": "Boîtier en tungstène ou machine, sur la ceinture : %s sur %s",
