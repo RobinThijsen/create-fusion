@@ -7,7 +7,8 @@
     "FluidTankBlockEntityMixin"
   ],
   "client": [
-    "FluidTankModelMixin"
+    "FluidTankModelMixin",
+    "FluidTankRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

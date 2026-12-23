@@ -17,6 +17,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 
 import io.github.robinthijsen.createfusion.registry.CFLang;
+import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.nbt.NBTHelper;
 import net.createmod.catnip.platform.CatnipServices;
@@ -47,6 +48,9 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
     /** Ticks without steam before the turbine stops. */
     private static final int TIMEOUT = 40;
 
+    /** From the top of the boiler to its water. */
+    public static final float WATER_DEPTH = 0.4F;
+
     private ScrollValueBehaviour targetSpeed;
 
     private @Nullable BlockPos controller;
@@ -60,6 +64,9 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
     private int power;
     private int ticksSinceUpdate;
     private int ticksSinceSteam;
+
+    /** Of the water seen in the boiler, from 0 to 1. On the client, for the controller only. */
+    private final LerpedFloat waterLevel = LerpedFloat.linear();
 
     /** SU given to the shaft above. */
     private int generated;
@@ -91,8 +98,8 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
     public void tick() {
         super.tick();
         if (level.isClientSide) {
-            if (isController() && power > 0)
-                CatnipServices.PLATFORM.executeOnClientOnly(() -> this::blowSteam);
+            if (isController())
+                CatnipServices.PLATFORM.executeOnClientOnly(() -> this::showBoiler);
             return;
         }
         if (lastKnownPos == null) {
@@ -118,19 +125,42 @@ public class FusionTurbineBlockEntity extends GeneratingKineticBlockEntity imple
         updateShape = true;
     }
 
+    /** The water of the boiler goes up as soon as a pump brings some. */
+    private void showBoiler() {
+        FluidTankBlockEntity tank = tankBelow();
+        boolean water = tank != null && tank.boiler.waterSupply > 0;
+        waterLevel.chase(water ? 1 : 0, 0.02, LerpedFloat.Chaser.LINEAR);
+        waterLevel.tickChaser();
+        if (power > 0)
+            blowSteam();
+    }
+
+    private @Nullable FluidTankBlockEntity tankBelow() {
+        return level.getBlockEntity(worldPosition.below()) instanceof FluidTankBlockEntity tank ? tank.getControllerBE() : null;
+    }
+
+    public static boolean isBoiling(FluidTankBlockEntity tank) {
+        return tank.boiler.activeHeat > 0 || tank.boiler.passiveHeat;
+    }
+
+    public float getWaterLevel(float partialTicks) {
+        return waterLevel.getValue(partialTicks);
+    }
+
     /** Some of the steam gets out through the open roof, and between the blades. */
     private void blowSteam() {
         if (level.random.nextInt(16) >= width * width)
             return;
         double x = worldPosition.getX() + 0.2 + level.random.nextDouble() * (width - 0.4);
         double z = worldPosition.getZ() + 0.2 + level.random.nextDouble() * (width - 0.4);
-        level.addParticle(new SteamJetParticleData(1), x, worldPosition.getY() - 0.1, z, 0, 0.3, 0);
-        if (level.getBlockEntity(worldPosition.below()) instanceof FluidTankBlockEntity tank && tank.getControllerBE() != null)
-            tank.getControllerBE().boiler.queueSoundOnSide(worldPosition, Direction.UP);
+        level.addParticle(new SteamJetParticleData(1), x, worldPosition.getY() - WATER_DEPTH, z, 0, 0.3, 0);
+        FluidTankBlockEntity tank = tankBelow();
+        if (tank != null)
+            tank.boiler.queueSoundOnSide(worldPosition, Direction.UP);
     }
 
     /** Turbines right on top of this tank, with the number of their blocks that are. */
-    static Map<FusionTurbineBlockEntity, Integer> turbinesOn(FluidTankBlockEntity tank) {
+    public static Map<FusionTurbineBlockEntity, Integer> turbinesOn(FluidTankBlockEntity tank) {
         Map<FusionTurbineBlockEntity, Integer> turbines = new LinkedHashMap<>();
         for (int x = 0; x < tank.getWidth(); x++) {
             for (int z = 0; z < tank.getWidth(); z++) {
