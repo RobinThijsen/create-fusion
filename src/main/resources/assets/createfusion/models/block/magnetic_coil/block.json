@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "createfusion:block/reactor_port_side",
-    "side": "createfusion:block/reactor_port_side",
-    "inner": "createfusion:block/reactor_port_inner",
+    "particle": "createfusion:block/tungsten_casing",
+    "side": "createfusion:block/tungsten_casing",
+    "inner": "createfusion:block/reactor_port_hole",
     "screw": "createfusion:block/screw",
     "winding": "createfusion:block/copper_winding",
     "winding_top": "createfusion:block/copper_winding_top"

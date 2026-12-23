@@ -1,7 +1,9 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "createfusion:block/cryostat/shell",
   "textures": {
-    "bottom": "createfusion:block/reactor_port_side",
+    "bottom": "createfusion:block/tungsten_casing",
+    "inside": "createfusion:block/cryostat_inside",
+    "particle": "createfusion:block/cryostat_item",
     "side": "createfusion:block/cryostat",
     "top": "createfusion:block/cryostat_top"
   }

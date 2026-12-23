@@ -132,14 +132,24 @@ public class CFBlocks {
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
                     .register();
     public static final BlockEntry<CryostatBlock> CRYOSTAT =
-            reactorPart("cryostat", MapColor.METAL, CryostatBlock::new)
+            heavyMetal("cryostat", MapColor.METAL, CryostatBlock::new)
                     .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> {
                         boolean hatch = state.getValue(CryostatBlock.HATCH);
-                        return ConfiguredModel.builder().modelFile(p.models().cubeBottomTop(hatch ? "cryostat" : "cryostat_lid",
-                                p.modLoc("block/cryostat"), p.modLoc("block/reactor_port_side"),
-                                p.modLoc(hatch ? "block/cryostat_top" : "block/cryostat_lid"))).build();
+                        return ConfiguredModel.builder().modelFile(p.models()
+                                .withExistingParent(hatch ? "cryostat" : "cryostat_lid", CreateFusion.id("block/cryostat/shell"))
+                                .texture("particle", p.modLoc("block/cryostat_item"))
+                                .texture("inside", p.modLoc("block/cryostat_inside"))
+                                .texture("side", p.modLoc("block/cryostat"))
+                                .texture("bottom", p.modLoc("block/tungsten_casing"))
+                                .texture("top", p.modLoc(hatch ? "block/cryostat_top" : "block/cryostat_lid"))).build();
                     }))
                     .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::cryostat))
+                    .item()
+                    .model((c, p) -> p.withExistingParent("cryostat", "block/cube_bottom_top")
+                            .texture("side", p.modLoc("block/cryostat_item"))
+                            .texture("bottom", p.modLoc("block/tungsten_casing"))
+                            .texture("top", p.modLoc("block/cryostat_top")))
+                    .build()
                     .register();
 
     /** What is left of a wall that took the neutrons itself. Not a casing any more: it has to be replaced. */

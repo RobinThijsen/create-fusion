@@ -16,33 +16,42 @@ RED, BLUE, DARK_BLUE = (255, 66, 60), (78, 180, 236), (42, 92, 130)
 # From the edge of the window to its middle
 GLASS = [(76, 146, 192), (94, 206, 238), (144, 243, 249), (226, 253, 253)]
 WHITE = (232, 247, 252)
-# Large windows: helium in the middle, from dark to light
+# Liquid helium, from dark to light
+TINT = [230, 110, 45]
 DEEP = [(70, 168, 216), (84, 190, 230), (104, 210, 240), (150, 236, 248)]
-# Bubbles, with their light side
-BUBBLES = {(3, 4): WHITE, (4, 4): DEEP[3], (3, 5): DEEP[3], (11, 13): WHITE, (12, 13): DEEP[3], (11, 14): DEEP[3], (13, 7): WHITE, (6, 10): DEEP[3]}
 # On the frame above and below the window
 DETAILS = {(5, 1): COPPER, (5, 2): COPPER_LIGHT, (10, 1): COPPER, (10, 2): COPPER_LIGHT, (7, 1): RED, (8, 1): BLUE, (9, 1): DARK_BLUE,
            (5, 13): COPPER_LIGHT, (5, 14): COPPER, (8, 14): RED, (9, 14): BLUE, (10, 14): DARK_BLUE}
 
 
-def helium(x, y, depth):
-    """The same in every block, and it tiles with itself."""
-    slant = (x + y) % 16
-    # Reflections from block to block: a wide one with gaps, and a short thin one
-    if slant in (8, 9, 10) and y not in (4, 5, 6):
-        return DEEP[3] if slant == 9 else DEEP[2]
-    if slant == 13 and 8 < y < 14:
-        return DEEP[2]
-    if (x, y) in BUBBLES:
-        return BUBBLES[x, y]
-    cloud = sin(2 * pi * (x + 2 * y) / 16) + sin(2 * pi * (2 * x - y) / 16 + 1)
-    # Lighter next to the frame, darker further away
-    return DEEP[max(0, min(3, (1 if cloud > 0.4 else 0) + (2 if depth < 5 else 1 if depth < 7 else 0)))]
+FRAMES = 32
+
+
+def helium(x, y, frame):
+    """Behind the glass. It tiles with itself, and the last frame leads to the first one."""
+    turn = 2 * pi * frame / FRAMES
+    # Bubbles go up, each at its own speed
+    for column, start, laps, big in ((2, 3, 1, True), (6, 12, 2, False), (10, 7, 1, False), (12, 0, 2, True), (15, 10, 1, False)):
+        row = (start - frame * 16 * laps // FRAMES) % 16
+        dx, dy = (x - column) % 16, (y - row) % 16
+        if dx == 0 and dy == 0:
+            return WHITE
+        if big and (dx, dy) in ((1, 0), (0, 1)):
+            return DEEP[3]
+    cloud = sin(2 * pi * (x + 2 * y) / 16 + turn) + sin(2 * pi * (2 * x - y) / 16 + 1 - turn)
+    return DEEP[0 if cloud < -0.7 else 1 if cloud < 0.5 else 2]
+
+
+def surface(x, y, frame):
+    """Waves, on the three first rows. Nothing above them."""
+    turn = 2 * pi * frame / FRAMES
+    crest = 1 if sin(2 * pi * x / 16 + turn) + sin(4 * pi * x / 16 - turn) > 0.3 else 2
+    return (*GLASS[3], 255) if y == crest else (*GLASS[2], 255) if y == crest + 1 and y < 3 else (0, 0, 0, 0)
 
 
 def tile(up, down, left, right, top_left, top_right, bottom_left, bottom_right):
     """Sides, then corners, that are connected."""
-    image = Image.new("RGB", (16, 16))
+    image = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
             # How far from each part of the frame, and whether this part is lit
@@ -60,9 +69,11 @@ def tile(up, down, left, right, top_left, top_right, bottom_left, bottom_right):
                 color = (LIT if lit else SHADED)[away]
             else:
                 depth = away - BORDER
-                color = GLASS[depth] if depth < len(GLASS) else helium(x, y, depth)
-                if depth == 3 and (x + y) % 16 not in (7, 8, 9, 10, 11) and any((up, down, left, right)):
-                    color = GLASS[2]
+                # The glass is thicker next to the frame, and has reflections from block to block
+                slant = (x + y) % 16
+                color = (*GLASS[depth], TINT[depth]) if depth < len(TINT) else (0, 0, 0, 0)
+                if depth >= 2 and slant in (8, 9) and y not in (4, 5, 6) or depth >= 2 and slant == 12 and 8 < y < 14:
+                    color = (*WHITE, 90)
             image.putpixel((x, y), color)
 
     if not up or not down:
@@ -93,8 +104,30 @@ def tile(up, down, left, right, top_left, top_right, bottom_left, bottom_right):
     return image
 
 
-tile(*[False] * 8).save(BLOCKS / "cryostat.png")
-sheet = Image.new("RGB", (128, 128))
+def animate(name, color, frametime):
+    strip = Image.new("RGBA", (16, 16 * FRAMES))
+    for frame in range(FRAMES):
+        for y in range(16):
+            for x in range(16):
+                strip.putpixel((x, 16 * frame + y), color(x, y, frame))
+    strip.save(BLOCKS / f"{name}.png")
+    (BLOCKS / f"{name}.png.mcmeta").write_text('{\n  "animation": {\n    "frametime": %d\n  }\n}\n' % frametime)
+    return strip
+
+
+full = animate("cryostat_helium", helium, 3).crop((0, 0, 16, 16))
+animate("cryostat_surface", surface, 3)
+glass = tile(*[False] * 8)
+glass.save(BLOCKS / "cryostat.png")
+# In the inventory, where nothing is drawn behind the glass
+Image.alpha_composite(full, glass).save(BLOCKS / "cryostat_item.png")
+# Back of the tank, when it is empty: dark, with ribs
+inside = Image.new("RGB", (16, 16))
+for y in range(16):
+    for x in range(16):
+        inside.putpixel((x, y), ((52, 65, 77), (36, 46, 56), (40, 51, 61), (44, 56, 67))[y % 4])
+inside.save(BLOCKS / "cryostat_inside.png")
+sheet = Image.new("RGBA", (128, 128))
 for sides in cases():
     x, y = index(*sides)
     sheet.paste(tile(*sides), (16 * x, 16 * y))

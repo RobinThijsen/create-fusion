@@ -177,7 +177,7 @@ public class CFLang {
         tooltip("superconducting_poloidal_coil", "Carries much more current than copper once it is _cold_. Any superconducting coil takes _liquid helium_ from a pump, and gives _helium_ back to one.");
         tooltip("superconducting_solenoid", "Carries much more current than copper once it is _cold_. Any superconducting coil takes _liquid helium_ from a pump, and gives _helium_ back to one.");
         tooltip("helium_liquefier", "Goes on top of a _cryostat_. Turns _helium_ into _liquid helium_: the faster it spins, the more it makes. Liquefiers in a row share one _shaft_.");
-        tooltip("cryostat", "Insulated tank that keeps the _liquid helium_ of the _liquefiers_ on top, to be pumped into the _superconducting coils_. Cryostats _side by side_ work as one.");
+        tooltip("cryostat", "Insulated tank that keeps the _liquid helium_ of the _liquefiers_ on top, to be pumped into the _superconducting coils_. Cryostats that _touch each other_ work as one, on top of each other too: the window shows how much there is.");
         REGISTRATE.addRawLang("item.createfusion.superconducting_tape.tooltip.summary", "Use it on a _coil_ in place: it becomes _superconducting_, and so do all the coils attached to it. It takes _one tape_ each, from the whole inventory.");
         tooltip("divertor", "Lines the _bottom_ of the chamber, where the plasma sheds its excess heat. Made of _pure tungsten_: it _never wears out_.");
         tooltip("alloy_divertor", "Lines the _bottom_ of the chamber, where the plasma sheds its excess heat. _Wears out_: a _divertor port_ repairs it with _alloy divertor tiles_.");

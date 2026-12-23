@@ -10,7 +10,7 @@
   "block.createfusion.cooling_cask": "Cooling Cask",
   "block.createfusion.cooling_cask.tooltip.summary": "Holds up to 9 _activated_ items until they are safe. Only gives them back once they have _cooled down_.",
   "block.createfusion.cryostat": "Cryostat",
-  "block.createfusion.cryostat.tooltip.summary": "Insulated tank that keeps the _liquid helium_ of the _liquefiers_ on top, to be pumped into the _superconducting coils_. Cryostats _side by side_ work as one.",
+  "block.createfusion.cryostat.tooltip.summary": "Insulated tank that keeps the _liquid helium_ of the _liquefiers_ on top, to be pumped into the _superconducting coils_. Cryostats that _touch each other_ work as one, on top of each other too: the window shows how much there is.",
   "block.createfusion.divertor": "Divertor",
   "block.createfusion.divertor.tooltip.summary": "Lines the _bottom_ of the chamber, where the plasma sheds its excess heat. Made of _pure tungsten_: it _never wears out_.",
   "block.createfusion.divertor_port": "Divertor Port",

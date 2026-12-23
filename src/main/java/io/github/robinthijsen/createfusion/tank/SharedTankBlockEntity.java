@@ -47,6 +47,11 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
     /** What pipes take away. */
     protected abstract FluidStack outputFluid(int amount);
 
+    /** Where the blocks that share this tank can be. */
+    protected Iterable<Direction> sharedSides() {
+        return Direction.Plane.HORIZONTAL;
+    }
+
     /** Called once per tick, whatever the number of blocks. */
     protected abstract void tickShared(SharedTank tank);
 
@@ -67,7 +72,7 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
     @Override
     public void initialize() {
         super.initialize();
-        for (Direction side : Direction.Plane.HORIZONTAL) {
+        for (Direction side : sharedSides()) {
             SharedTankBlockEntity neighbor = neighbor(side);
             if (neighbor != null && neighbor.shared != null)
                 neighbor.shared.dissolve();

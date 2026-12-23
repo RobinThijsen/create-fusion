@@ -13,6 +13,7 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import com.tterrag.registrate.util.entry.BlockEntry;
 
 import io.github.robinthijsen.createfusion.cold.CryostatBlock;
+import io.github.robinthijsen.createfusion.cold.CryostatBlockEntity;
 import io.github.robinthijsen.createfusion.data.TemplateProvider;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
 import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
@@ -575,6 +576,7 @@ public class CFPonderScenes {
         scene.idle(15);
         scene.world().setKineticSpeed(shaft, 128);
         scene.effects().rotationSpeedIndicator(liquefier.north());
+        scene.world().modifyBlockEntityNBT(cryostats, CryostatBlockEntity.class, nbt -> nbt.putFloat("Fill", 0.75F));
         say(scene, util.vector().blockSurface(liquefier, Direction.WEST), 90, "A helium liquefier makes it liquid, and drops it into the cryostat below. The faster it spins, the more it makes");
 
         scene.world().showSection(util.select().fromTo(4, 1, 3, 5, 1, 3), Direction.DOWN);

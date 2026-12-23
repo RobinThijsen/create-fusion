@@ -10,7 +10,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
- * Tank made of blocks of the same kind, side by side. The fluid is stored in the blocks themselves: a shared tank
+ * Tank made of blocks of the same kind that touch each other. The fluid is stored in the blocks themselves: a shared tank
  * only lasts until one of them is added, removed or unloaded.
  */
 public class SharedTank implements IFluidHandler {
@@ -32,7 +32,7 @@ public class SharedTank implements IFluidHandler {
         tank.join(start, queue);
         while (!queue.isEmpty()) {
             SharedTankBlockEntity member = queue.remove();
-            for (Direction side : Direction.Plane.HORIZONTAL) {
+            for (Direction side : member.sharedSides()) {
                 SharedTankBlockEntity next = member.neighbor(side);
                 if (next != null && next.shared == null && tank.members.size() < MAX_SIZE)
                     tank.join(next, queue);

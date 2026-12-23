@@ -8,6 +8,7 @@ import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
+import io.github.robinthijsen.createfusion.client.CryostatRenderer;
 import io.github.robinthijsen.createfusion.client.DivertorGaugeRenderer;
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
@@ -79,6 +80,7 @@ public class CFBlockEntities {
     public static final BlockEntityEntry<CryostatBlockEntity> CRYOSTAT = REGISTRATE
             .blockEntity("cryostat", CryostatBlockEntity::new)
             .validBlocks(CFBlocks.CRYOSTAT)
+            .renderer(() -> CryostatRenderer::new)
             .register();
 
     public static final BlockEntityEntry<BlanketPortBlockEntity> BLANKET_PORT = REGISTRATE

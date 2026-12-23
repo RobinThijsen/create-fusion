@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
-/** Goes under helium liquefiers. The ones side by side work as one. */
+/** Goes under helium liquefiers. The ones that touch each other work as one. */
 public class CryostatBlock extends Block implements IBE<CryostatBlockEntity>, IWrenchable {
     /** On top. There is only one for all the cryostats that work as one, away from the liquefiers. */
     public static final BooleanProperty HATCH = BooleanProperty.create("hatch");

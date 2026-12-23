@@ -22,6 +22,7 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 
 import io.github.robinthijsen.createfusion.cold.CryostatBlock;
+import io.github.robinthijsen.createfusion.cold.CryostatBlockEntity;
 import io.github.robinthijsen.createfusion.cold.SuperconductingTapeItem;
 import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
 import io.github.robinthijsen.createfusion.CreateFusion;
@@ -708,6 +709,24 @@ public class CFGameTests {
                 .thenWaitUntil(() -> assertHatch(helper, 1))
                 .thenExecute(() -> helper.setBlock(new BlockPos(1, 1, 1), Blocks.AIR))
                 .thenWaitUntil(() -> assertHatch(helper, 0, 3))
+                .thenSucceed();
+    }
+
+    /** Cryostats on top of each other share their helium, which shows at the bottom first. Only the highest has a hatch. */
+    @GameTest(template = "empty")
+    public static void stackedCryostatsFillFromTheBottom(GameTestHelper helper) {
+        BlockPos bottom = new BlockPos(1, 1, 1);
+        helper.setBlock(bottom, CFBlocks.CRYOSTAT.get());
+        helper.setBlock(bottom.above(), CFBlocks.CRYOSTAT.get());
+        helper.startSequence()
+                .thenExecuteAfter(1, () -> helper.<CryostatBlockEntity>getBlockEntity(bottom.above()).collect(1500))
+                .thenWaitUntil(() -> {
+                    float low = helper.<CryostatBlockEntity>getBlockEntity(bottom).getFill();
+                    float high = helper.<CryostatBlockEntity>getBlockEntity(bottom.above()).getFill();
+                    helper.assertTrue(low == 1 && high == 0.5F, "Levels: " + low + ", " + high);
+                    helper.assertBlockProperty(bottom, CryostatBlock.HATCH, false);
+                    helper.assertBlockProperty(bottom.above(), CryostatBlock.HATCH, true);
+                })
                 .thenSucceed();
     }
 

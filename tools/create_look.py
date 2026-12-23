@@ -99,8 +99,9 @@ def winding(name, metal):
 
 
 # The vessel and what is set in it
-save(frame(plates("reactor_port_side"), [(38, 38, 41), (47, 46, 50), (56, 55, 59), (66, 65, 69), (76, 74, 78)]), "reactor_port_side")
 save(draw(lambda x, y: (22, 21, 22) if 3 <= x <= 12 and 3 <= y <= 12 else (36, 35, 37)), "reactor_port_inner")
+# The same, for the machines set in the casing
+save(draw(lambda x, y: (20, 23, 29) if 3 <= x <= 12 and 3 <= y <= 12 else (34, 37, 44)), "reactor_port_hole")
 
 # Gauge of the divertor port, in the 10x7 pixels at the top left
 dial = Image.new("RGB", (16, 16), BRASS[1])
@@ -136,4 +137,4 @@ winding("injector_ring", [(66, 40, 62), (90, 55, 80), (110, 68, 97), (142, 92, 1
 winding("pump_ring", [(48, 84, 74), (62, 104, 90), (80, 126, 108), (108, 154, 131), (142, 184, 158)])
 rods = noise("rod")
 save(draw(lambda x, y: [(255, 214, 120), (244, 156, 66), (206, 98, 42), (150, 58, 34)][(x + y + (rods(x, y) > 0.85)) % 4]), "heater_rod")
-save(boards("heater", [(38, 22, 20), (52, 30, 26), (64, 37, 31), (78, 46, 38), (88, 52, 43)]), "heater_casing")
+save(boards("heater", [(34, 37, 44), (43, 52, 60), (51, 58, 64), (62, 72, 82), (74, 88, 98)]), "heater_casing")

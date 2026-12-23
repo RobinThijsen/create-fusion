@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.13.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.14.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -138,7 +138,7 @@ La fusion laisse de l'hélium, qui étouffe le plasma. Les **pompes à vide** fo
 Une amélioration facultative, pour **plus que doubler la puissance** d'un réacteur déjà construit :
 
 1. **Ruban supraconducteur** : clic droit sur une bobine. Elle devient supraconductrice, et toutes celles qui lui sont attachées aussi, un ruban chacune, pris dans tout l'inventaire. S'il en manque, un nouveau clic sur n'importe laquelle continue. Il faut équiper tous les aimants : 545 rubans pour un petit réacteur, 699 pour un compact, 1161 pour un standard et 2031 pour un géant.
-2. **Liquéfacteur d'hélium**, posé sur un **cryostat** : il rend liquide l'hélium pompé au port de divertor.
+2. **Liquéfacteur d'hélium**, posé sur un **cryostat** : il rend liquide l'hélium pompé au port de divertor. Les cryostats collés n'en font qu'un, même empilés, et la vitre montre le niveau.
 3. **Boucle de froid** : une pompe amène l'hélium liquide à n'importe quelle bobine, et une autre renvoie le gaz au liquéfacteur. Rien ne se perd.
 
 Un petit réacteur utilise 2 mB d'hélium par tick, et un géant 16. Un liquéfacteur en traite 4 à 256 RPM.

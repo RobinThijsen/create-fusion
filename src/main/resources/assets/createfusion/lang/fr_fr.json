@@ -10,7 +10,7 @@
   "block.createfusion.cooling_cask": "Château de refroidissement",
   "block.createfusion.cooling_cask.tooltip.summary": "Garde jusqu'à 9 objets _activés_ le temps qu'ils deviennent inoffensifs. Ne les rend qu'une fois _refroidis_.",
   "block.createfusion.cryostat": "Cryostat",
-  "block.createfusion.cryostat.tooltip.summary": "Cuve isolée qui garde l'_hélium liquide_ des _liquéfacteurs_ posés dessus, à pomper vers les _bobines supraconductrices_. Des cryostats _côte à côte_ n'en font qu'un.",
+  "block.createfusion.cryostat.tooltip.summary": "Cuve isolée qui garde l'_hélium liquide_ des _liquéfacteurs_ posés dessus, à pomper vers les _bobines supraconductrices_. Des cryostats _collés_ n'en font qu'un, même empilés : la vitre montre combien il y en a.",
   "block.createfusion.divertor": "Divertor",
   "block.createfusion.divertor.tooltip.summary": "Tapisse le _fond_ de la chambre, là où le plasma évacue son trop-plein de chaleur. En _tungstène pur_ : il ne _s'use jamais_.",
   "block.createfusion.divertor_port": "Port de divertor",

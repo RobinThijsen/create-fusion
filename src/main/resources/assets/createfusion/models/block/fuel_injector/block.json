@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "createfusion:block/reactor_port_side",
-    "side": "createfusion:block/reactor_port_side",
-    "inner": "createfusion:block/reactor_port_inner",
+    "particle": "createfusion:block/tungsten_casing",
+    "side": "createfusion:block/tungsten_casing",
+    "inner": "createfusion:block/reactor_port_hole",
     "screw": "createfusion:block/screw",
     "ring": "createfusion:block/injector_ring",
     "d": "createfusion:block/deuterium",
