@@ -154,8 +154,6 @@ for x in range(10):
 save(dial, "divertor_gauge")
 
 # Magnets
-coil("toroidal_coil", COPPER, BRASS)
-coil("poloidal_coil", ZINC, COPPER)
 coil("solenoid", BRASS, ANDESITE, True)
 coil("superconducting_toroidal_coil", ICE, BRASS)
 coil("superconducting_poloidal_coil", [(84, 80, 112), (112, 108, 144), (142, 138, 174), (172, 170, 200), (204, 204, 226)], COPPER)

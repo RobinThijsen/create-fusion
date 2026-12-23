@@ -16,11 +16,13 @@ ROOT = Path(__file__).resolve().parent.parent
 BLOCKS = ROOT / "src/main/resources/assets/createfusion/textures/block"
 FILLS = ROOT / "tools/fills"
 # Width of the frame, in sixteenths of a block
-FRAMES = {"toroidal_coil": 3, "poloidal_coil": 3, "solenoid": 3,
+FRAMES = {"solenoid": 3,
           "cryostat": 2, "superconducting_toroidal_coil": 3, "superconducting_poloidal_coil": 3, "superconducting_solenoid": 3,
           "superconducting_toroidal_coil_end": 3, "superconducting_poloidal_coil_end": 3, "superconducting_solenoid_end": 3,
-          "toroidal_coil_end": 3, "poloidal_coil_end": 3, "solenoid_end": 3}
-COILS = ("toroidal_coil", "poloidal_coil", "solenoid",
+          "toroidal_coil_end": 1, "poloidal_coil_end": 1, "solenoid_end": 3}
+# Only framed at both ends, with windings that go around: how much of each end
+FLANGES = {"toroidal_coil": 1, "poloidal_coil": 1}
+COILS = ("solenoid",
          "superconducting_toroidal_coil", "superconducting_poloidal_coil", "superconducting_solenoid")
 
 
@@ -88,6 +90,23 @@ def sheet(framed, fill, frame):
         frame_part((0, size - w, w, size), bl or not (down and left))
         frame_part((size - w, size - w, size, size), br or not (down and right))
         x, y = index(up, down, left, right, tl, tr, bl, br)
+        result.paste(tile, (x * size, y * size))
+    return result
+
+
+def flanged_sheet(framed, fill, flange, horizontal=False):
+    """The flanges go straight to the next block, whatever is at the corners. They are on the left and on the right if horizontal."""
+    size = framed.width
+    result = Image.new("RGBA", (8 * size, 8 * size))
+    for sides in cases():
+        up, down, left, right, *_ = sides
+        tile = fill.copy()
+        first, last = ((0, 0, flange, size), (size - flange, 0, size, size)) if horizontal \
+            else ((0, 0, size, flange), (0, size - flange, size, size))
+        for box, connected in ((first, left if horizontal else up), (last, right if horizontal else down)):
+            if not connected:
+                tile.paste(framed.crop(box), box[:2])
+        x, y = index(*sides)
         result.paste(tile, (x * size, y * size))
     return result
 
@@ -168,3 +187,9 @@ for name, frame in FRAMES.items():
         framed, fill = (tile.transpose(Image.Transpose.ROTATE_270) for tile in (framed, fill))
         framed.save(BLOCKS / f"{name}_horizontal.png")
         sheet(framed, fill, frame).save(BLOCKS / f"{name}_horizontal_connected.png")
+for name, flange in FLANGES.items():
+    framed, fill = (Image.open(folder / f"{name}.png").convert("RGBA") for folder in (BLOCKS, FILLS))
+    flanged_sheet(framed, fill, flange).save(BLOCKS / f"{name}_connected.png")
+    framed, fill = (tile.transpose(Image.Transpose.ROTATE_270) for tile in (framed, fill))
+    framed.save(BLOCKS / f"{name}_horizontal.png")
+    flanged_sheet(framed, fill, flange, True).save(BLOCKS / f"{name}_horizontal_connected.png")
