@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "createfusion:block/reactor_port_side",
-    "side": "createfusion:block/reactor_port_side",
+    "particle": "createfusion:block/tungsten_casing",
+    "side": "createfusion:block/tungsten_casing",
     "cell": "createfusion:block/blanket_cell",
     "grid": "createfusion:block/blanket_grid"
   },

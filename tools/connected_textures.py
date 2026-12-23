@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BLOCKS = ROOT / "src/main/resources/assets/createfusion/textures/block"
 FILLS = ROOT / "tools/fills"
 # Width of the frame, in sixteenths of a block
-FRAMES = {"turbine_side": 2, "turbine_top": 2, "breeding_blanket": 3, "toroidal_coil": 3, "poloidal_coil": 3, "solenoid": 3,
+FRAMES = {"turbine_side": 2, "turbine_top": 2, "toroidal_coil": 3, "poloidal_coil": 3, "solenoid": 3,
           "cryostat": 2, "superconducting_toroidal_coil": 3, "superconducting_poloidal_coil": 3, "superconducting_solenoid": 3,
           "superconducting_toroidal_coil_end": 3, "superconducting_poloidal_coil_end": 3, "superconducting_solenoid_end": 3,
           "toroidal_coil_end": 3, "poloidal_coil_end": 3, "solenoid_end": 3}
@@ -157,7 +157,7 @@ def casing_sheet(framed, fill):
 casing = Image.open(BLOCKS / "tungsten_casing.png").convert("RGBA")
 casing_sheet(casing, casing_fill(casing)).save(BLOCKS / "tungsten_casing_connected.png")
 # These have the frame of the casing
-for name in ("divertor", "alloy_divertor"):
+for name in ("divertor", "alloy_divertor", "breeding_blanket"):
     framed, fill = (Image.open(folder / f"{name}.png").convert("RGBA") for folder in (BLOCKS, FILLS))
     casing_sheet(framed, fill).save(BLOCKS / f"{name}_connected.png")
 for name, frame in FRAMES.items():

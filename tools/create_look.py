@@ -2,7 +2,8 @@
 """Draws the textures in the style of Create: a thin frame of metal around a dark and matte middle. Needs Pillow.
 
 Run tools/connected_textures.py afterwards. Running this again overwrites what was drawn by hand,
-but not what comes from tools/import_textures.py or goes with it: the casing, the divertors and the controller.
+but not what comes from tools/import_textures.py or goes with it: the casing, the
+divertors, the blanket and the controller.
 """
 import random
 from pathlib import Path
@@ -137,17 +138,6 @@ def winding(name, metal):
 # The vessel and what is set in it
 save(frame(plates("reactor_port_side"), [(38, 38, 41), (47, 46, 50), (56, 55, 59), (66, 65, 69), (76, 74, 78)]), "reactor_port_side")
 save(draw(lambda x, y: (22, 21, 22) if 3 <= x <= 12 and 3 <= y <= 12 else (36, 35, 37)), "reactor_port_inner")
-
-
-def ceramic(x, y):
-    if x % 4 == 0 or y % 4 == 0:
-        return 40, 46, 44
-    return [(86, 122, 104), (104, 142, 120), (74, 106, 92)][(x // 4 * 3 + y // 4 * 5) % 3]
-
-
-framed("breeding_blanket", draw(ceramic), DARK_IRON, 3)
-save(draw(ceramic), "blanket_cell")
-save(plates("blanket_grid"), "blanket_grid")
 
 # Gauge of the divertor port, in the 10x7 pixels at the top left
 dial = Image.new("RGB", (16, 16), BRASS[1])
