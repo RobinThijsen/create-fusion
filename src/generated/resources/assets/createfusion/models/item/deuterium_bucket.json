@@ -1,6 +1,5 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "createfusion:item/deuterium_bucket"
-  }
+  "parent": "neoforge:item/bucket",
+  "fluid": "createfusion:deuterium",
+  "loader": "neoforge:fluid_container"
 }

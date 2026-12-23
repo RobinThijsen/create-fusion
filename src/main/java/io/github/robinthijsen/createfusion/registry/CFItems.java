@@ -9,9 +9,11 @@ import com.tterrag.registrate.util.entry.ItemEntry;
 import io.github.robinthijsen.createfusion.cold.SuperconductingTapeItem;
 import io.github.robinthijsen.createfusion.fuel.SealedBucketItem;
 import io.github.robinthijsen.createfusion.fuel.StoredFluid;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.model.generators.loaders.DynamicFluidContainerModelBuilder;
 
 public class CFItems {
     public static final ItemEntry<Item> LITHIUM_DUST = REGISTRATE.item("lithium_dust", Item::new)
@@ -52,9 +54,13 @@ public class CFItems {
         return REGISTRATE.item(name, Item::new).tag(tag).register();
     }
 
+    /** Looks like the bucket of the game, filled with the texture of the fluid. */
     private static ItemEntry<SealedBucketItem> bucket(String name, FluidEntry<StoredFluid> fluid) {
         return REGISTRATE.item(name + "_bucket", p -> new SealedBucketItem(fluid.getSource(), p))
                 .properties(p -> p.stacksTo(1).craftRemainder(Items.BUCKET))
+                .model((c, p) -> p.withExistingParent(c.getName(), ResourceLocation.fromNamespaceAndPath("neoforge", "item/bucket"))
+                        .customLoader(DynamicFluidContainerModelBuilder::begin)
+                        .fluid(fluid.getSource()))
                 .register();
     }
 
