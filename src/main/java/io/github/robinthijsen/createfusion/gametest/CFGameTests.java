@@ -751,13 +751,24 @@ public class CFGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void clayMakesLithium(GameTestHelper helper) {
         mixer(helper, HeatLevel.KINDLED, new FluidStack(Fluids.WATER, 1000), new ItemStack(Items.CLAY));
+        succeedWhenMade(helper, CFItems.LITHIUM_DUST.get());
+    }
+
+    /** All of it from a cobblestone generator. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void gravelAndSandMakeClay(GameTestHelper helper) {
+        mixer(helper, HeatLevel.NONE, new FluidStack(Fluids.WATER, 1000), new ItemStack(Items.GRAVEL), new ItemStack(Items.SAND));
+        succeedWhenMade(helper, Items.CLAY);
+    }
+
+    private static void succeedWhenMade(GameTestHelper helper, Item item) {
         IItemHandler basin = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
                 helper.absolutePos(new BlockPos(1, 2, 1)), null);
         helper.succeedWhen(() -> {
             boolean found = false;
             for (int i = 0; i < basin.getSlots(); i++)
-                found |= CFItems.LITHIUM_DUST.isIn(basin.getStackInSlot(i));
-            helper.assertTrue(found, "No lithium");
+                found |= basin.getStackInSlot(i).is(item);
+            helper.assertTrue(found, "No " + item);
         });
     }
 
@@ -1081,13 +1092,15 @@ public class CFGameTests {
     private static IFluidHandler mixer(GameTestHelper helper, HeatLevel heat, FluidStack fluid, ItemStack... items) {
         BlockPos burner = new BlockPos(1, 1, 1);
         BlockPos basin = burner.above();
-        helper.setBlock(burner, AllBlocks.BLAZE_BURNER.getDefaultState().setValue(BlazeBurnerBlock.HEAT_LEVEL, heat));
-        // Keeps its heat without fuel
-        BlockEntity burnerEntity = helper.getBlockEntity(burner);
-        var registries = helper.getLevel().registryAccess();
-        CompoundTag tag = burnerEntity.saveWithoutMetadata(registries);
-        tag.putBoolean("isCreative", true);
-        burnerEntity.loadWithComponents(tag, registries);
+        if (heat != HeatLevel.NONE) {
+            helper.setBlock(burner, AllBlocks.BLAZE_BURNER.getDefaultState().setValue(BlazeBurnerBlock.HEAT_LEVEL, heat));
+            // Keeps its heat without fuel
+            BlockEntity burnerEntity = helper.getBlockEntity(burner);
+            var registries = helper.getLevel().registryAccess();
+            CompoundTag tag = burnerEntity.saveWithoutMetadata(registries);
+            tag.putBoolean("isCreative", true);
+            burnerEntity.loadWithComponents(tag, registries);
+        }
 
         helper.setBlock(basin, AllBlocks.BASIN.get());
         helper.setBlock(basin.above(2), AllBlocks.MECHANICAL_MIXER.get());

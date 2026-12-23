@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.1.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.2.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -85,7 +85,7 @@ Une centrale complète, déjà reliée et prête à démarrer, se pose en mode c
 | Boîtier en tungstène | Clic droit avec une plaque de tungstène sur un bloc de fer industriel (ou déployeur) |
 | Fil de cuivre | Tréfileuse : 1 plaque de cuivre → 8 fils |
 | Bobinage de cuivre | 9 fils |
-| Argile | Mixeur : 1 boue et 1 sable → 1 bloc |
+| Argile | Mixeur : 1 gravier, 1 sable et 250 mB d'eau → 1 bloc |
 | Céramique de lithium | Presse et bassin chauffé : 1 poudre de lithium et 2 boules d'argile → 2 |
 | Tungstène pur | Minerai du Nether (pioche en diamant). Presse et bassin : 1 brut et 250 mB de lave → 1 lingot |
 | Ruban supraconducteur | Presse et bassin chauffé : 1 bobinage de cuivre, 1 plaque de fer et 1 quartz rose → 16 rubans |

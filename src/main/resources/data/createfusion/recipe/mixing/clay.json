@@ -2,10 +2,15 @@
   "type": "create:mixing",
   "ingredients": [
     {
-      "item": "minecraft:mud"
+      "tag": "c:gravels"
     },
     {
       "tag": "minecraft:sand"
+    },
+    {
+      "type": "neoforge:tag",
+      "amount": 250,
+      "tag": "minecraft:water"
     }
   ],
   "results": [
