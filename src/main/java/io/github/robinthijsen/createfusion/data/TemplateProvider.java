@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import com.google.common.hash.Hashing;
 import com.simibubi.create.AllBlocks;
 
+import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
 import io.github.robinthijsen.createfusion.reactor.TokamakLayout;
@@ -176,7 +177,7 @@ public class TemplateProvider implements DataProvider {
         BlockPos cryostat = new BlockPos(4, -5, -12);
         BlockPos liquefier = new BlockPos(5, -4, -12);
         blocks.put(cryostat, CFBlocks.CRYOSTAT.getDefaultState());
-        blocks.put(cryostat.east(), CFBlocks.CRYOSTAT.getDefaultState());
+        blocks.put(cryostat.east(), CFBlocks.CRYOSTAT.getDefaultState().setValue(CryostatBlock.HATCH, false));
         blocks.put(liquefier, CFBlocks.HELIUM_LIQUEFIER.getDefaultState()
                 .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
         motor(blocks, settings, liquefier.east(), Direction.WEST, 256);

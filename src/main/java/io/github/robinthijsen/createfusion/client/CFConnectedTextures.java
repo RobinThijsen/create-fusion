@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour;
 import com.simibubi.create.foundation.block.connected.SimpleCTBehaviour;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -41,13 +42,19 @@ public class CFConnectedTextures {
         return new CoilBehaviour(name);
     }
 
-    /** Only the sides: the top and the bottom have no frame. */
-    public static ConnectedTextureBehaviour sides(String name) {
-        CTSpriteShiftEntry shift = shift(name);
+    /** The bottom has no frame. */
+    public static ConnectedTextureBehaviour cryostat() {
+        CTSpriteShiftEntry sides = shift("cryostat");
+        CTSpriteShiftEntry hatch = shift("cryostat_top");
+        CTSpriteShiftEntry lid = shift("cryostat_lid");
         return new ConnectedTextureBehaviour.Base() {
             @Override
-            public CTSpriteShiftEntry getShift(BlockState state, Direction side, TextureAtlasSprite sprite) {
-                return side.getAxis().isVertical() ? null : shift;
+            public @Nullable CTSpriteShiftEntry getShift(BlockState state, Direction side, @Nullable TextureAtlasSprite sprite) {
+                return switch (side) {
+                    case UP -> state.getValue(CryostatBlock.HATCH) ? hatch : lid;
+                    case DOWN -> null;
+                    default -> sides;
+                };
             }
         };
     }

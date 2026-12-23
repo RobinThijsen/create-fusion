@@ -132,7 +132,15 @@ public class CFBlocks {
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
                     .register();
     public static final BlockEntry<CryostatBlock> CRYOSTAT =
-            tank("cryostat", MapColor.METAL, CryostatBlock::new).register();
+            reactorPart("cryostat", MapColor.METAL, CryostatBlock::new)
+                    .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> {
+                        boolean hatch = state.getValue(CryostatBlock.HATCH);
+                        return ConfiguredModel.builder().modelFile(p.models().cubeBottomTop(hatch ? "cryostat" : "cryostat_lid",
+                                p.modLoc("block/cryostat"), p.modLoc("block/reactor_port_side"),
+                                p.modLoc(hatch ? "block/cryostat_top" : "block/cryostat_lid"))).build();
+                    }))
+                    .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::cryostat))
+                    .register();
 
     /** What is left of a wall that took the neutrons itself. Not a casing any more: it has to be replaced. */
     public static final BlockEntry<Block> ACTIVATED_TUNGSTEN_CASING =
@@ -193,15 +201,6 @@ public class CFBlocks {
         FusionTurbineBlock.WALLS.forEach((side, wall) -> builder.part()
                 .modelFile(model(provider, "fusion_turbine", "edge_" + side.getName())).addModel()
                 .condition(wall, true).condition(FusionTurbineBlock.OPEN, true).end());
-    }
-
-    /** Block whose sides connect to each other, with a grating on top and a plain bottom. */
-    private static <T extends Block> BlockBuilder<T, ?> tank(String name, MapColor color,
-                                                            NonNullFunction<BlockBehaviour.Properties, T> factory) {
-        return reactorPart(name, color, factory)
-                .blockstate((c, p) -> p.simpleBlock(c.get(), p.models().cubeBottomTop(name, p.modLoc("block/" + name),
-                        p.modLoc("block/reactor_port_side"), p.modLoc("block/" + name + "_top"))))
-                .onRegister(CreateRegistrate.connectedTextures(() -> CFConnectedTextures.sides(name)));
     }
 
     /** Machine with a shaft coming out of its front, which faces up in the models. */

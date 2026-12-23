@@ -12,6 +12,7 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import com.tterrag.registrate.util.entry.BlockEntry;
 
+import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.data.TemplateProvider;
 import io.github.robinthijsen.createfusion.reactor.BreedingBlanketBlock;
 import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
@@ -551,6 +552,7 @@ public class CFPonderScenes {
         Selection cryostats = util.select().fromTo(2, 1, 3, 3, 1, 3);
         Selection shaft = util.select().fromTo(3, 2, 1, 3, 2, 3);
         Vec3 coilFace = util.vector().blockSurface(coil, Direction.WEST);
+        scene.world().modifyBlock(liquefier.below(), state -> state.setValue(CryostatBlock.HATCH, false), false);
 
         scene.world().setBlocks(coils, CFBlocks.TOROIDAL_COIL.getDefaultState()
                 .setValue(BlockStateProperties.AXIS, Direction.Axis.Z), false);

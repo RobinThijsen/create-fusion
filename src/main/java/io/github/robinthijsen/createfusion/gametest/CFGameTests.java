@@ -1,5 +1,6 @@
 package io.github.robinthijsen.createfusion.gametest;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollVa
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 
+import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.cold.SuperconductingTapeItem;
 import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
 import io.github.robinthijsen.createfusion.CreateFusion;
@@ -690,6 +692,33 @@ public class CFGameTests {
             helper.assertTrue(attached == coils.size(), size + ": " + attached + " coils out of " + coils.size());
         }
         helper.succeed();
+    }
+
+    /** Cryostats that work as one have a single hatch, near the middle, but never below something. */
+    @GameTest(template = "empty")
+    public static void cryostatsShareOneHatch(GameTestHelper helper) {
+        for (int x = 0; x < 5; x++) {
+            helper.setBlock(new BlockPos(x, 1, 1), CFBlocks.CRYOSTAT.get());
+            // The template is smaller, and has walls
+            helper.setBlock(new BlockPos(x, 2, 1), Blocks.AIR);
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> assertHatch(helper, 2))
+                .thenExecute(() -> helper.setBlock(new BlockPos(2, 2, 1), CFBlocks.HELIUM_LIQUEFIER.get()))
+                .thenWaitUntil(() -> assertHatch(helper, 1))
+                .thenExecute(() -> helper.setBlock(new BlockPos(1, 1, 1), Blocks.AIR))
+                .thenWaitUntil(() -> assertHatch(helper, 0, 3))
+                .thenSucceed();
+    }
+
+    private static void assertHatch(GameTestHelper helper, Integer... expected) {
+        List<Integer> hatches = new ArrayList<>();
+        for (int x = 0; x < 5; x++) {
+            BlockState state = helper.getBlockState(new BlockPos(x, 1, 1));
+            if (CFBlocks.CRYOSTAT.has(state) && state.getValue(CryostatBlock.HATCH))
+                hatches.add(x);
+        }
+        helper.assertTrue(hatches.equals(List.of(expected)), "Hatches: " + hatches);
     }
 
     /** Without any helium, they still work as well as copper: a reactor has to run to make some. */

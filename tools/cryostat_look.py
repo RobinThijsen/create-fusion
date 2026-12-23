@@ -100,14 +100,96 @@ for sides in cases():
     sheet.paste(tile(*sides), (16 * x, 16 * y))
 sheet.save(BLOCKS / "cryostat_connected.png")
 
-# Top: the same frame around a grating
-top = Image.new("RGB", (16, 16))
-for y in range(16):
-    for x in range(16):
-        away = min(x, y, 15 - x, 15 - y)
-        lit = min(x, y) <= min(15 - x, 15 - y)
-        color = (LIT if lit else SHADED)[away] if away < 3 else DARK if x % 3 and y % 3 else (LIT if lit else SHADED)[1]
-        if {x, y} <= {1, 14}:
-            color = BOLT
-        top.putpixel((x, y), color)
-top.save(BLOCKS / "cryostat_top.png")
+# Top: a metal lid, and a single hatch for all the cryostats that work as one
+HATCH = """
+................
+.......Yc.......
+....rb.Cc.......
+.....LLYcMM.....
+...LYddddddcM...
+...LddSBBSddM...
+...LdSSWWSSdM...
+.YCYdBWHhWBdYCY.
+.cccdBWhmWBdccc.
+...MdSSWWSSdm...
+...MddSBBSddm...
+...MYddddddcm...
+.....MMYcmm.....
+.......Cc.br....
+.......Yc.......
+................
+""".split()
+PALETTE = {"Y": COPPER_LIGHT, "C": (200, 134, 86), "c": (134, 78, 54), "r": RED, "b": BLUE, "d": DARK, "S": SHADED[3], "L": LIT[3],
+           "M": (150, 166, 176), "m": (112, 128, 139), "B": GLASS[0], "W": GLASS[3], "H": LIT[0], "h": PLATE}
+# The rest of the lid: large raised plates, one in each quarter of a block, with pipes in between that lead to the hatch.
+# e and E are the light and dark edges, d a vent, p the light below it
+PLATES = """
+eeeeeee..eeeeeee
+e+++++E..e+++++E
+e+++++E..e+o+++E
+e++++-E..e++++-E
+e+++--E..e+++--E
+e++--oE..e++---E
+eEEEEEE..eEEEEEE
+................
+................
+eeeeeee..eeeeeee
+e+++++E..eo++++E
+e+++++E..e+dddpE
+e++++-E..e+ppp-E
+e+o+--E..e+dddpE
+e++---E..e+ppp-E
+eEEEEEE..eEEEEEE
+""".split()
+STEEL = {"e": (142, 160, 168), "E": (76, 91, 101), "+": (114, 133, 141), "-": (102, 120, 129), "d": DARK, "p": (132, 150, 158), "o": BOLT}
+GROOVE = (58, 72, 83)
+PIPE = [(168, 110, 72), (116, 72, 54)]
+
+
+def lid(hatch, up, down, left, right, top_left, top_right, bottom_left, bottom_right):
+    image = Image.new("RGB", (16, 16), GROOVE)
+    for y in range(16):
+        for x in range(16):
+            char = PLATES[y][x]
+            if char != ".":
+                image.putpixel((x, y), STEEL[char])
+    # Pipes to the blocks around, with a clamp in the middle of each side
+    for side, steps in ((up, [(7, y) for y in range(7)]), (down, [(7, y) for y in range(9, 16)]),
+                        (left, [(x, 7) for x in range(7)]), (right, [(x, 7) for x in range(9, 16)])):
+        if side:
+            for x, y in steps:
+                across = (1, 0) if x == 7 else (0, 1)
+                far = y if x == 7 else x
+                colors = ((212, 156, 100), COPPER) if far in (0, 15) else PIPE
+                image.putpixel((x, y), colors[0])
+                image.putpixel((x + across[0], y + across[1]), colors[1])
+    # Joint
+    for x, y, color in ((7, 7, COPPER_LIGHT), (8, 7, PIPE[0]), (7, 8, PIPE[0]), (8, 8, PIPE[1])):
+        image.putpixel((x, y), color)
+    for y in range(16):
+        for x in range(16):
+            edges = [(away, color) for away, color, connected in ((y, LIT, up), (15 - y, SHADED, down), (x, LIT, left), (15 - x, SHADED, right))
+                     if not connected]
+            for away, color, missing in ((max(x, y), LIT, up and left and not top_left), (max(15 - x, y), LIT, up and right and not top_right),
+                                         (max(x, 15 - y), SHADED, down and left and not bottom_left),
+                                         (max(15 - x, 15 - y), SHADED, down and right and not bottom_right)):
+                if missing:
+                    edges.append((away, color))
+            away, color = min(edges, default=(16, LIT), key=lambda edge: edge[0])
+            if away < 2:
+                image.putpixel((x, y), color[0] if away == 0 else DARK)
+    if hatch:
+        for y, row in enumerate(HATCH):
+            for x, char in enumerate(row):
+                if char != ".":
+                    image.putpixel((x, y), PALETTE[char])
+    return image
+
+
+for name, hatch in (("cryostat_top", True), ("cryostat_lid", False)):
+    lid(hatch, *[False] * 8).save(BLOCKS / f"{name}.png")
+    sheet = Image.new("RGB", (128, 128))
+    for sides in cases():
+        x, y = index(*sides)
+        sheet.paste(lid(hatch, *sides), (16 * x, 16 * y))
+    sheet.save(BLOCKS / f"{name}_connected.png")

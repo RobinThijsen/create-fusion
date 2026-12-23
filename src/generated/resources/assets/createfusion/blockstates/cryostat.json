@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "hatch=false": {
+      "model": "createfusion:block/cryostat_lid"
+    },
+    "hatch=true": {
       "model": "createfusion:block/cryostat"
     }
   }
