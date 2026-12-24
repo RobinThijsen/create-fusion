@@ -27,8 +27,9 @@ public class CFFluids {
     public static final FluidEntry<StoredFluid> HOT_WATER = fluid("hot_water", () -> Items.AIR);
 
     private static FluidEntry<StoredFluid> fluid(String name, Supplier<? extends Item> bucket) {
-        ResourceLocation texture = CreateFusion.id("block/" + name);
-        return REGISTRATE.virtualFluid(name, texture, texture, CreateRegistrate::defaultFluidType,
+        ResourceLocation still = CreateFusion.id("block/" + name);
+        ResourceLocation flowing = CreateFusion.id("block/" + name + "_flow");
+        return REGISTRATE.virtualFluid(name, still, flowing, CreateRegistrate::defaultFluidType,
                         p -> new StoredFluid(p, true, bucket), p -> new StoredFluid(p, false, bucket))
                 .register();
     }

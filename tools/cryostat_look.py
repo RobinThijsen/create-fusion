@@ -104,6 +104,20 @@ def tile(up, down, left, right, top_left, top_right, bottom_left, bottom_right):
     return image
 
 
+def part(image, framed, up, down, left, right, top_left, top_right, bottom_left, bottom_right):
+    """Only the frame, or only the glass."""
+    result = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            near = [y < BORDER, y >= 16 - BORDER, x < BORDER, x >= 16 - BORDER]
+            frame = (near[0] and not up or near[1] and not down or near[2] and not left or near[3] and not right
+                     or near[0] and near[2] and not top_left or near[0] and near[3] and not top_right
+                     or near[1] and near[2] and not bottom_left or near[1] and near[3] and not bottom_right)
+            if frame == framed:
+                result.putpixel((x, y), image.getpixel((x, y)))
+    return result
+
+
 def animate(name, color, frametime):
     strip = Image.new("RGBA", (16, 16 * FRAMES))
     for frame in range(FRAMES):
@@ -117,15 +131,17 @@ def animate(name, color, frametime):
 
 full = animate("cryostat_helium", helium, 3).crop((0, 0, 16, 16))
 animate("cryostat_surface", surface, 3)
-glass = tile(*[False] * 8)
-glass.save(BLOCKS / "cryostat.png")
+side = tile(*[False] * 8)
 # In the inventory, where nothing is drawn behind the glass
-Image.alpha_composite(full, glass).save(BLOCKS / "cryostat_item.png")
-sheet = Image.new("RGBA", (128, 128))
-for sides in cases():
-    x, y = index(*sides)
-    sheet.paste(tile(*sides), (16 * x, 16 * y))
-sheet.save(BLOCKS / "cryostat_connected.png")
+Image.alpha_composite(full, side).save(BLOCKS / "cryostat_item.png")
+# The glass is behind the frame
+for name, framed in (("cryostat", True), ("cryostat_glass", False)):
+    part(side, framed, *[False] * 8).save(BLOCKS / f"{name}.png")
+    sheet = Image.new("RGBA", (128, 128))
+    for sides in cases():
+        x, y = index(*sides)
+        sheet.paste(part(tile(*sides), framed, *sides), (16 * x, 16 * y))
+    sheet.save(BLOCKS / f"{name}_connected.png")
 
 # Top: a metal lid, and a single hatch for all the cryostats that work as one
 HATCH = """

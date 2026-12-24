@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "createfusion:block/cryostat/item",
   "textures": {
     "bottom": "createfusion:block/tungsten_casing",
     "side": "createfusion:block/cryostat_item",

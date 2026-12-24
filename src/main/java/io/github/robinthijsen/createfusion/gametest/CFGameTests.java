@@ -712,6 +712,26 @@ public class CFGameTests {
                 .thenSucceed();
     }
 
+    /** Pipes and liquefiers may use a cryostat before its first tick: it still joins the ones around it. */
+    @GameTest(template = "empty")
+    public static void cryostatsUsedAtOnceStillJoin(GameTestHelper helper) {
+        for (int x = 0; x < 3; x++) {
+            BlockPos pos = new BlockPos(x, 1, 1);
+            helper.runAfterDelay(1 + 5 * x, () -> {
+                helper.setBlock(pos, CFBlocks.CRYOSTAT.get());
+                helper.<CryostatBlockEntity>getBlockEntity(pos).collect(10);
+            });
+        }
+        helper.startSequence()
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    assertHatch(helper, 1);
+                    int members = helper.<CryostatBlockEntity>getBlockEntity(new BlockPos(0, 1, 1)).shared().members.size();
+                    helper.assertTrue(members == 3, "Together: " + members);
+                })
+                .thenSucceed();
+    }
+
     /** Cryostats on top of each other share their helium, which shows at the bottom first. Only the highest has a hatch. */
     @GameTest(template = "empty")
     public static void stackedCryostatsFillFromTheBottom(GameTestHelper helper) {

@@ -2,79 +2,10 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:translucent",
   "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "north"
-        },
-        "south": {
-          "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "south"
-        },
-        "west": {
-          "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "west"
-        },
-        "east": {
-          "texture": "#side",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "east"
-        },
-        "up": {
-          "texture": "#top",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "up"
-        },
-        "down": {
-          "texture": "#bottom",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "cullface": "down"
-        }
-      }
-    }
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "uv": [0, 0, 16, 16], "cullface": "north"}, "south": {"texture": "#side", "uv": [0, 0, 16, 16], "cullface": "south"}, "west": {"texture": "#side", "uv": [0, 0, 16, 16], "cullface": "west"}, "east": {"texture": "#side", "uv": [0, 0, 16, 16], "cullface": "east"}, "up": {"texture": "#top", "uv": [0, 0, 16, 16], "cullface": "up"}, "down": {"texture": "#bottom", "uv": [0, 0, 16, 16], "cullface": "down"}}},
+    {"from": [0, 0, 0.95], "to": [16, 16, 0.95], "faces": {"north": {"texture": "#glass", "uv": [0, 0, 16, 16], "cullface": "north"}}},
+    {"from": [0, 0, 15.05], "to": [16, 16, 15.05], "faces": {"south": {"texture": "#glass", "uv": [0, 0, 16, 16], "cullface": "south"}}},
+    {"from": [0.95, 0, 0], "to": [0.95, 16, 16], "faces": {"west": {"texture": "#glass", "uv": [0, 0, 16, 16], "cullface": "west"}}},
+    {"from": [15.05, 0, 0], "to": [15.05, 16, 16], "faces": {"east": {"texture": "#glass", "uv": [0, 0, 16, 16], "cullface": "east"}}}
   ]
 }

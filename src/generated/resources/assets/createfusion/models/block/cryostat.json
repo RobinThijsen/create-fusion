@@ -2,6 +2,7 @@
   "parent": "createfusion:block/cryostat/shell",
   "textures": {
     "bottom": "createfusion:block/tungsten_casing",
+    "glass": "createfusion:block/cryostat_glass",
     "particle": "createfusion:block/cryostat_item",
     "side": "createfusion:block/cryostat",
     "top": "createfusion:block/cryostat_top"

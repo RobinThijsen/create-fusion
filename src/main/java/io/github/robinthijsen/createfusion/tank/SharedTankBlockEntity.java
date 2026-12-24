@@ -72,6 +72,9 @@ public abstract class SharedTankBlockEntity extends SmartBlockEntity implements 
     @Override
     public void initialize() {
         super.initialize();
+        // Something may have used it before its first tick, when the ones around already had their own
+        if (shared != null)
+            shared.dissolve();
         for (Direction side : sharedSides()) {
             SharedTankBlockEntity neighbor = neighbor(side);
             if (neighbor != null && neighbor.shared != null)

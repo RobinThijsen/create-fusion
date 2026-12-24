@@ -44,7 +44,8 @@ public class CFConnectedTextures {
 
     /** The bottom has no frame. */
     public static ConnectedTextureBehaviour cryostat() {
-        CTSpriteShiftEntry sides = shift("cryostat");
+        CTSpriteShiftEntry frame = shift("cryostat");
+        CTSpriteShiftEntry glass = shift("cryostat_glass");
         CTSpriteShiftEntry hatch = shift("cryostat_top");
         CTSpriteShiftEntry lid = shift("cryostat_lid");
         return new ConnectedTextureBehaviour.Base() {
@@ -59,7 +60,7 @@ public class CFConnectedTextures {
                 return switch (side) {
                     case UP -> state.getValue(CryostatBlock.HATCH) ? hatch : lid;
                     case DOWN -> null;
-                    default -> sides;
+                    default -> sprite != null && sprite == glass.getOriginal() ? glass : frame;
                 };
             }
         };
