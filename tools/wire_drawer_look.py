@@ -72,7 +72,7 @@ def body():
     casing = [0, 14, 16, 16]
     yield box([0, 0, 0], [16, 2, 16], {**{side: ("casing", casing) for side in ("north", "south", "west", "east")},
                                        "up": ("gearbox_top", [0, 0, 16, 16]), "down": ("gearbox_top", [0, 0, 16, 16])})
-    yield box([2, 2, 0.95], [14, 12, 15.05], {side: ("gearbox", [2, 4, 14, 14]) for side in ("north", "south")})
+    yield box([2, 2, 0.95], [14, 12, 15.05], {**{side: ("gearbox", [2, 4, 14, 14]) for side in ("north", "south")}, "up": ("top", [2, 1, 14, 15])})
     for x, outer, inner in ((0, "west", "east"), (14, "east", "west")):
         yield box([x, 2, 0], [x + 2, 12, 16], {outer: ("casing", [0, 4, 16, 14]), inner: ("gearbox_top", [0, 0, 16, 10]),
                                              "north": ("casing", [14 - x, 4, 16 - x, 14]), "south": ("casing", [x, 4, x + 2, 14]),
