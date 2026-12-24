@@ -31,6 +31,8 @@ import io.github.robinthijsen.createfusion.reactor.ReactorControllerBlock;
 import io.github.robinthijsen.createfusion.reactor.TungstenCasingBlock;
 import io.github.robinthijsen.createfusion.reactor.SuperconductingCoilBlock;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlock;
+import com.simibubi.create.content.kinetics.base.HorizontalAxisKineticBlock;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -127,10 +129,7 @@ public class CFBlocks {
     /** Liquid helium for the superconducting coils: made by the liquefier, kept by the cryostat below it. */
     public static final BlockEntry<HeliumLiquefierBlock> HELIUM_LIQUEFIER =
             modeledPart("helium_liquefier", MapColor.ICE, HeliumLiquefierBlock::new, "item")
-                    .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state -> ConfiguredModel.builder()
-                            .modelFile(model(p, "helium_liquefier"))
-                            .rotationY(state.getValue(HeliumLiquefierBlock.HORIZONTAL_AXIS) == Direction.Axis.X ? 90 : 0)
-                            .build()))
+                    .blockstate((c, p) -> acrossShaft(c.get(), p))
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 128))
                     .register();
     public static final BlockEntry<CryostatBlock> CRYOSTAT =
@@ -172,7 +171,8 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<WireDrawerBlock> WIRE_DRAWER =
-            port("wire_drawer", MapColor.COLOR_ORANGE, WireDrawerBlock::new)
+            modeledPart("wire_drawer", MapColor.COLOR_ORANGE, WireDrawerBlock::new, "item")
+                    .blockstate((c, p) -> acrossShaft(c.get(), p))
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 4))
                     .register();
 
@@ -235,6 +235,14 @@ public class CFBlocks {
                 .item()
                 .model((c, p) -> p.withExistingParent(name, CreateFusion.id("block/" + name + "/" + itemModel)))
                 .build();
+    }
+
+    /** The shaft is along z in the model. */
+    private static void acrossShaft(HorizontalAxisKineticBlock block, RegistrateBlockstateProvider provider) {
+        provider.getVariantBuilder(block).forAllStates(state -> ConfiguredModel.builder()
+                .modelFile(model(provider, BuiltInRegistries.BLOCK.getKey(block).getPath()))
+                .rotationY(state.getValue(HorizontalAxisKineticBlock.HORIZONTAL_AXIS) == Direction.Axis.X ? 90 : 0)
+                .build());
     }
 
     private static ModelFile model(RegistrateBlockstateProvider provider, String name) {

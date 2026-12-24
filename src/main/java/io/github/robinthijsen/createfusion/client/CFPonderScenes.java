@@ -602,18 +602,25 @@ public class CFPonderScenes {
         scene.showBasePlate();
         scene.idle(10);
         BlockPos drawer = new BlockPos(2, 1, 2);
-        Selection shafts = util.select().fromTo(0, 1, 2, 2, 1, 2);
-        scene.world().showSection(shafts, Direction.DOWN);
+        Selection machine = util.select().fromTo(2, 1, 2, 2, 1, 4);
+        Selection in = util.select().fromTo(3, 1, 2, 4, 1, 2);
+        Selection out = util.select().fromTo(0, 1, 2, 1, 1, 2);
+        scene.world().showSection(machine, Direction.DOWN);
         scene.idle(10);
-        scene.world().setKineticSpeed(shafts, 64);
-        scene.effects().rotationSpeedIndicator(drawer);
-        say(scene, util.vector().blockSurface(drawer, Direction.NORTH), 80, "The wire drawer pulls copper sheets through a die. The faster it spins, the faster it works");
-        scene.world().showSection(util.select().position(drawer.above()), Direction.DOWN);
+        scene.world().setKineticSpeed(util.select().fromTo(0, 1, 2, 4, 1, 4), 64);
+        scene.effects().rotationSpeedIndicator(drawer.south());
+        say(scene, util.vector().topOf(drawer), 80, "The wire drawer pulls copper sheets through a die. The faster it spins, the faster it works");
+        scene.world().showSection(in, Direction.WEST);
+        scene.idle(5);
+        scene.world().showSection(out, Direction.EAST);
         scene.idle(10);
-        scene.overlay().showControls(util.vector().topOf(drawer.above()), Pointing.DOWN, 60).withItem(AllItems.COPPER_SHEET.asStack());
-        say(scene, util.vector().topOf(drawer), 70, "Hoppers, funnels and belts can load it from any side but the shaft");
-        scene.overlay().showControls(util.vector().blockSurface(drawer, Direction.NORTH), Pointing.RIGHT, 80).withItem(CFItems.COPPER_WIRE.asStack());
-        say(scene, util.vector().blockSurface(drawer, Direction.NORTH), 90, "One sheet gives 8 wires, and 9 wires make a copper winding, which every magnet is made of");
+        for (int i = 0; i < 3; i++) {
+            scene.world().createItemOnBelt(new BlockPos(4, 1, 2), Direction.EAST, AllItems.COPPER_SHEET.asStack());
+            scene.idle(12);
+        }
+        say(scene, util.vector().topOf(drawer), 80, "A belt brings the sheets on one side, and another one takes the wire on the other. The way they go depends on the way the shaft turns");
+        scene.overlay().showControls(util.vector().topOf(1, 1, 2), Pointing.DOWN, 80).withItem(CFItems.COPPER_WIRE.asStack());
+        say(scene, util.vector().topOf(1, 1, 2), 90, "One sheet gives 8 wires, and 9 wires make a copper winding, which every magnet is made of");
         scene.markAsFinished();
     }
 

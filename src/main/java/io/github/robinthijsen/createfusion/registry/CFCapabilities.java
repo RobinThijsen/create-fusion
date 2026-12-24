@@ -1,5 +1,6 @@
 package io.github.robinthijsen.createfusion.registry;
 
+import io.github.robinthijsen.createfusion.material.WireDrawerBlock;
 import io.github.robinthijsen.createfusion.cold.HeliumLiquefierBlock;
 import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
 import net.minecraft.core.Direction;
@@ -35,7 +36,7 @@ public class CFCapabilities {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.DIVERTOR_PORT.get(),
                 (be, side) -> be.items);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.WIRE_DRAWER.get(),
-                (be, side) -> isShaft(be.getBlockState(), side) ? null : be.items);
+                (be, side) -> side != null && side.getAxis() == be.getBlockState().getValue(WireDrawerBlock.HORIZONTAL_AXIS) ? null : be.inventory);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CFBlockEntities.COOLING_CASK.get(),
                 (be, side) -> be.items);
 

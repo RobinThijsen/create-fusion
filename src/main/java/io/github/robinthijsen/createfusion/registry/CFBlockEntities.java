@@ -8,6 +8,7 @@ import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
+import io.github.robinthijsen.createfusion.client.WireDrawerRenderer;
 import io.github.robinthijsen.createfusion.client.CryostatRenderer;
 import io.github.robinthijsen.createfusion.client.DivertorGaugeRenderer;
 import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
@@ -108,9 +109,9 @@ public class CFBlockEntities {
 
     public static final BlockEntityEntry<WireDrawerBlockEntity> WIRE_DRAWER = REGISTRATE
             .blockEntity("wire_drawer", WireDrawerBlockEntity::new)
-            .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
+            .visual(() -> SingleAxisRotatingVisual::shaft)
             .validBlocks(CFBlocks.WIRE_DRAWER)
-            .renderer(() -> HalfShaftRenderer::new)
+            .renderer(() -> WireDrawerRenderer::new)
             .register();
 
     /** Loads the class, which declares the entries above. */

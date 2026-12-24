@@ -14,6 +14,9 @@ public class CFPartialModels {
     /** Pointing up, on the south side. */
     public static final PartialModel DIVERTOR_NEEDLE = PartialModel.of(CreateFusion.id("block/divertor_port/needle"));
 
+    /** Along z, in the middle of the block. */
+    public static final PartialModel WIRE_DRAWER_ROLLER = PartialModel.of(CreateFusion.id("block/wire_drawer/roller"));
+
     public static PartialModel turbineRotor(int width) {
         return TURBINE_ROTORS[Math.clamp(width, 1, TURBINE_ROTORS.length) - 1];
     }

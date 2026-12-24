@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.15.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.16.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -82,7 +82,7 @@ Une centrale complète, déjà reliée et prête à démarrer, se pose en mode c
 
 | Produit | Fabrication |
 |---|---|
-| Boîtier en tungstène | Clic droit avec une plaque de tungstène sur un bloc de fer industriel (ou déployeur) |
+| Boîtier en tungstène | Clic droit avec une plaque de tungstène, pur ou en alliage, sur un bloc de fer industriel (ou déployeur) |
 | Fil de cuivre | Tréfileuse : 1 plaque de cuivre → 8 fils |
 | Bobinage de cuivre | 9 fils |
 | Argile | Mixeur : 1 gravier, 1 sable et 250 mB d'eau → 1 bloc |
@@ -185,6 +185,7 @@ Il faut un JDK 21.
 | `python3 tools/cryostat_look.py` | Redessine le cryostat, sa grande vitre et sa trappe |
 | `python3 tools/liquefier_look.py` | Redessine le liquéfacteur d'hélium et refait ses modèles en relief |
 | `python3 tools/fluid_look.py` | Redessine les fluides, au repos et en mouvement |
+| `python3 tools/wire_drawer_look.py` | Redessine la tréfileuse et refait ses modèles |
 | `python3 tools/coil_look.py` | Redessine les bobines |
 | `python3 tools/connected_textures.py` | Refait les textures connectées (à relancer après un changement de tuile) |
 | `./gradlew runData` | Régénère `src/generated/resources` (à relancer après l'ajout d'un bloc) |

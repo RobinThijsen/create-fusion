@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -805,18 +807,23 @@ public class CFGameTests {
         helper.succeed();
     }
 
-    /** A right click with a tungsten sheet on a block of industrial iron. */
+    /** A right click with a tungsten sheet, pure or not, on a block of industrial iron. */
     @GameTest(template = "empty")
     public static void sheetsTurnIronIntoCasing(GameTestHelper helper) {
+        applyToIron(helper, CFItems.TUNGSTEN_SHEET.asStack(2));
+        applyToIron(helper, CFItems.TUNGSTEN_ALLOY_SHEET.asStack(2));
+        helper.succeed();
+    }
+
+    private static void applyToIron(GameTestHelper helper, ItemStack sheets) {
         helper.setBlock(CENTER, AllBlocks.INDUSTRIAL_IRON_BLOCK.get());
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setItemInHand(InteractionHand.MAIN_HAND, CFItems.TUNGSTEN_SHEET.asStack(2));
+        player.setItemInHand(InteractionHand.MAIN_HAND, sheets);
         BlockPos pos = helper.absolutePos(CENTER);
         ManualApplicationRecipe.manualApplicationRecipesApplyInWorld(new PlayerInteractEvent.RightClickBlock(player,
                 InteractionHand.MAIN_HAND, pos, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
         helper.assertBlockPresent(CFBlocks.TUNGSTEN_CASING.get(), CENTER);
         helper.assertTrue(player.getMainHandItem().getCount() == 1, "One sheet should be used");
-        helper.succeed();
     }
 
     /** Four divertors, as long as all the tiles are the same. */
@@ -1036,13 +1043,63 @@ public class CFGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void sheetsAreDrawnIntoWire(GameTestHelper helper) {
-        helper.setBlock(CENTER, CFBlocks.WIRE_DRAWER.getDefaultState()
-                .setValue(BlockStateProperties.FACING, Direction.NORTH));
-        addMotor(helper, CENTER, 128);
+        // From x = 4 to x = 0: belt, wire drawer, belt
+        for (int x = 0; x < 5; x++) {
+            BlockPos pos = new BlockPos(x, 1, 1);
+            for (int y = 0; y < 2; y++)
+                helper.setBlock(pos.above(1 + y), Blocks.AIR);
+            helper.setBlock(pos, x == 2 ? CFBlocks.WIRE_DRAWER.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z)
+                    : AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        }
+        BeltConnectorItem.createBelts(helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 1)), helper.absolutePos(new BlockPos(3, 1, 1)));
+        BeltConnectorItem.createBelts(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), helper.absolutePos(new BlockPos(0, 1, 1)));
+        for (int x = 0; x < 5; x += 2)
+            motor(helper, new BlockPos(x, 1, 0), Direction.SOUTH, 128);
+        helper.startSequence()
+                .thenExecuteAfter(5, () -> {
+                    IItemHandler belt = items(helper, new BlockPos(4, 1, 1));
+                    helper.assertTrue(ItemHandlerHelper.insertItem(belt, AllItems.COPPER_SHEET.asStack(2), false).isEmpty(), "Belt takes no sheets");
+                })
+                .thenWaitUntil(() -> {
+                    // The end of the belt is against the wall of the template
+                    int wires = helper.<BeltBlockEntity>getBlockEntity(new BlockPos(1, 1, 1)).getInventory().getTransportedItems().stream()
+                            .map(item -> item.stack).filter(CFItems.COPPER_WIRE::isIn).mapToInt(ItemStack::getCount).sum();
+                    helper.assertTrue(wires == 16, "Wires on the belt: " + wires);
+                })
+                .thenSucceed();
+    }
+
+    /** Sheets can be thrown on it, and the wire goes to a depot. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void wireDrawerCatchesItems(GameTestHelper helper) {
+        helper.setBlock(CENTER, CFBlocks.WIRE_DRAWER.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
+        helper.setBlock(CENTER.west(), AllBlocks.DEPOT.get());
+        motor(helper, CENTER.north(), Direction.SOUTH, 64);
+        helper.startSequence()
+                .thenExecuteAfter(5, () -> helper.spawnItem(AllItems.COPPER_SHEET.get(), Vec3.atCenterOf(CENTER).add(0, 1, 0)))
+                .thenWaitUntil(() -> assertHolds(helper, items(helper, CENTER.west()), CFItems.COPPER_WIRE.asStack(8)))
+                .thenSucceed();
+    }
+
+    /** When there is no room after it. Hoppers can still take the wire. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void wireDrawerWaitsWhenBlocked(GameTestHelper helper) {
+        helper.setBlock(CENTER, CFBlocks.WIRE_DRAWER.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
+        for (Direction side : List.of(Direction.EAST, Direction.WEST))
+            helper.setBlock(CENTER.relative(side), AllBlocks.DEPOT.get());
+        motor(helper, CENTER.north(), Direction.SOUTH, 128);
         IItemHandler items = items(helper, CENTER);
-        helper.assertTrue(items.insertItem(0, AllItems.COPPER_SHEET.asStack(2), false).isEmpty()
-                && !items.insertItem(0, AllItems.IRON_SHEET.asStack(), true).isEmpty(), "Should take copper only");
-        helper.succeedWhen(() -> helper.assertTrue(items.extractItem(1, 64, true).getCount() == 16, "Not all the wire"));
+        IItemHandler depot = items(helper, CENTER.west());
+        ItemHandlerHelper.insertItem(depot, new ItemStack(Items.STICK, 64), false);
+        helper.assertTrue(items.insertItem(0, AllItems.COPPER_SHEET.asStack(2), false).getCount() == 1, "One sheet at a time");
+        helper.startSequence()
+                .thenIdle(60)
+                .thenExecute(() -> helper.assertTrue(items.extractItem(1, 64, true).getCount() == 8, "The wire should wait"))
+                .thenExecute(() -> helper.assertTrue(items.insertItem(0, AllItems.COPPER_SHEET.asStack(), true).getCount() == 1, "Should be busy"))
+                .thenExecute(() -> items.extractItem(1, 64, false))
+                .thenExecute(() -> helper.assertTrue(items.insertItem(0, AllItems.COPPER_SHEET.asStack(), false).isEmpty(), "Should be free"))
+                .thenWaitUntil(() -> helper.assertTrue(items.extractItem(1, 64, true).getCount() == 8, "No wire the second time"))
+                .thenSucceed();
     }
 
     @GameTest(template = "empty")

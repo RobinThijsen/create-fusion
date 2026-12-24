@@ -4,9 +4,14 @@
     {
       "item": "create:industrial_iron_block"
     },
-    {
-      "tag": "c:plates/tungsten"
-    }
+    [
+      {
+        "tag": "c:plates/tungsten"
+      },
+      {
+        "item": "createfusion:tungsten_alloy_sheet"
+      }
+    ]
   ],
   "results": [
     {

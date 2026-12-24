@@ -137,8 +137,6 @@ public class CFLang {
         add("tape.missing", "%s coils are now superconducting, %s more need tape");
         add("tape.none", "All these coils are already superconducting");
         add("jei.superconducting_tape", "Use it on a coil of a tokamak: this coil and all the ones attached to it become superconducting, one tape each, taken from the whole inventory. Once all of them are, and cold, the injectors can spin twice as fast.");
-        add("wire_drawer.sheets", "Copper sheets: %s");
-        add("wire_drawer.wires", "Copper wire: %s");
         add("cask.title", "Cooling cask:");
         add("cask.cooling", "Cooling: %s of %s");
         add("cask.ready", "Ready: %s");
@@ -185,7 +183,7 @@ public class CFLang {
         tooltip("activated_tungsten_casing", "A wall ruined by neutrons. _Radioactive_: let it cool in a _cooling cask_.");
         tooltip("cooling_cask", "Holds up to 9 _activated_ items until they are safe. Only gives them back once they have _cooled down_.");
         REGISTRATE.addRawLang("item.createfusion.activated_tile.tooltip.summary", "_Radioactive_: carrying it makes you sick. Let it cool in a _cooling cask_.");
-        tooltip("wire_drawer", "Pulls _copper sheets_ into _copper wire_. The faster it spins, the faster it works.");
+        tooltip("wire_drawer", "Pulls _copper sheets_ into _copper wire_, from belt to belt like a _mechanical saw_. The faster it spins, the faster it works.");
         tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
     }
 
