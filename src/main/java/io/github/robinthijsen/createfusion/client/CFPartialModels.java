@@ -17,12 +17,25 @@ public class CFPartialModels {
     /** Along z, in the middle of the block. */
     public static final PartialModel WIRE_DRAWER_ROLLER = PartialModel.of(CreateFusion.id("block/wire_drawer/roller"));
 
+    /** Along z, in the middle of the block. */
+    public static final PartialModel ELECTROLYZER_DRUM = electrolyzer("drum");
+    /** Where they are when they are up. */
+    public static final PartialModel COPPER_ELECTRODE = electrolyzer("electrode_copper");
+    public static final PartialModel STEEL_ELECTRODE = electrolyzer("electrode_steel");
+    /** One block long, in the middle of the block. */
+    public static final PartialModel COPPER_WIRE = electrolyzer("wire_copper");
+    public static final PartialModel STEEL_WIRE = electrolyzer("wire_steel");
+
     public static PartialModel turbineRotor(int width) {
         return TURBINE_ROTORS[Math.clamp(width, 1, TURBINE_ROTORS.length) - 1];
     }
 
     public static PartialModel turbineSupport(int width) {
         return TURBINE_SUPPORTS[Math.clamp(width, 1, TURBINE_SUPPORTS.length) - 1];
+    }
+
+    private static PartialModel electrolyzer(String name) {
+        return PartialModel.of(CreateFusion.id("block/electrolyzer/" + name));
     }
 
     private static PartialModel turbine(String name) {

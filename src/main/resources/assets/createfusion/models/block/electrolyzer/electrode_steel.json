@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "create:block/mixer_base_side", "parts": "createfusion:block/electrolyzer_parts"},
+  "elements": [
+    {"from": [9.65, -13, 4], "to": [11.15, -4.5, 12], "faces": {"west": {"uv": [0, 4, 8, 12], "texture": "#parts"}, "east": {"uv": [0, 4, 8, 12], "texture": "#parts"}, "north": {"uv": [0, 4, 1.5, 12], "texture": "#parts"}, "south": {"uv": [0, 4, 1.5, 12], "texture": "#parts"}, "up": {"uv": [0, 4, 8, 5], "texture": "#parts", "rotation": 90}, "down": {"uv": [0, 11, 8, 12], "texture": "#parts", "rotation": 90}}},
+    {"from": [9.15, -5, 6], "to": [11.65, -3.25, 10], "faces": {"north": {"uv": [4, 13, 8, 14.75], "texture": "#parts"}, "south": {"uv": [4, 13, 8, 14.75], "texture": "#parts"}, "west": {"uv": [4, 13, 8, 14.75], "texture": "#parts"}, "east": {"uv": [4, 13, 8, 14.75], "texture": "#parts"}, "up": {"uv": [4, 13, 8, 16], "texture": "#parts"}, "down": {"uv": [4, 13, 8, 16], "texture": "#parts"}}}
+  ]
+}

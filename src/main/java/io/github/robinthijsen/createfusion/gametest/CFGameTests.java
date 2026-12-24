@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import com.simibubi.create.AllBlocks;
@@ -885,12 +886,10 @@ public class CFGameTests {
     /** Electrolyzer, pump, injector: nothing is moved by hand. */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void deuteriumIsPumpedToTheInjector(GameTestHelper helper) {
-        BlockPos electrolyzer = new BlockPos(1, 1, 1);
-        BlockPos pump = electrolyzer.east();
+        BlockPos basin = new BlockPos(1, 1, 1);
+        BlockPos pump = basin.east();
         BlockPos injector = pump.east();
-        helper.setBlock(electrolyzer, CFBlocks.ELECTROLYZER.getDefaultState()
-                .setValue(BlockStateProperties.FACING, Direction.WEST));
-        addMotor(helper, electrolyzer, 256);
+        electrolyzer(helper, basin);
         helper.setBlock(injector, CFBlocks.FUEL_INJECTOR.getDefaultState()
                 .setValue(BlockStateProperties.FACING, Direction.NORTH));
         helper.setBlock(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState()
@@ -899,11 +898,38 @@ public class CFGameTests {
         helper.setBlock(cog, AllBlocks.COGWHEEL.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
         motor(helper, cog.east(), Direction.WEST, 128);
 
-        fluids(helper, electrolyzer, Direction.UP).fill(CFFluids.stack(CFFluids.HEAVY_WATER, 200), FluidAction.EXECUTE);
+        fluids(helper, basin, Direction.UP).fill(CFFluids.stack(CFFluids.HEAVY_WATER, 200), FluidAction.EXECUTE);
         helper.succeedWhen(() -> helper.assertTrue(
                 amount(fluids(helper, injector, Direction.UP), CFFluids.DEUTERIUM.getSource()) == 200
-                        && amount(fluids(helper, electrolyzer, Direction.UP), CFFluids.HEAVY_WATER.getSource()) == 0,
+                        && amount(fluids(helper, basin, Direction.UP), CFFluids.HEAVY_WATER.getSource()) == 0,
                 "Not all the deuterium arrived"));
+    }
+
+    /** At full speed, facing a motor on the north side. */
+    private static ElectrolyzerBlockEntity electrolyzer(GameTestHelper helper, BlockPos basin) {
+        BlockPos pos = basin.above(2);
+        helper.setBlock(basin.above(), Blocks.AIR);
+        helper.setBlock(basin, AllBlocks.BASIN.get());
+        helper.setBlock(pos, CFBlocks.ELECTROLYZER.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
+        motor(helper, pos.north(), Direction.SOUTH, 256);
+        return helper.getBlockEntity(pos);
+    }
+
+    /** The electrodes only go down when there is heavy water, and come back up when it is all gone. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void electrodesFollowTheHeavyWater(GameTestHelper helper) {
+        BlockPos basin = new BlockPos(1, 1, 1);
+        ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, basin);
+        IFluidHandler tanks = fluids(helper, basin, Direction.UP);
+        helper.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> helper.assertTrue(electrolyzer.getDepth(1) == 0, "Down without heavy water"))
+                .thenExecute(() -> tanks.fill(CFFluids.stack(CFFluids.HEAVY_WATER, 105), FluidAction.EXECUTE))
+                .thenWaitUntil(() -> helper.assertTrue(electrolyzer.getDepth(1) == 1, "Not down yet"))
+                .thenWaitUntil(() -> helper.assertTrue(amount(tanks, CFFluids.DEUTERIUM.getSource()) == 105
+                        && amount(tanks, CFFluids.HEAVY_WATER.getSource()) == 0, "Not all split"))
+                .thenWaitUntil(() -> helper.assertTrue(electrolyzer.getDepth(1) == 0, "Not up again"))
+                .thenSucceed();
     }
 
     @GameTest(template = "empty")

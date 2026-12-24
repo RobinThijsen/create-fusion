@@ -14,8 +14,6 @@ public class CFCapabilities {
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.FUEL_INJECTOR.get(),
                 (be, side) -> isShaft(be.getBlockState(), side) ? null : be.tanks);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.ELECTROLYZER.get(),
-                (be, side) -> isShaft(be.getBlockState(), side) ? null : be.tanks);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.BLANKET_PORT.get(),
                 (be, side) -> be.tanks);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CFBlockEntities.DIVERTOR_PORT.get(),

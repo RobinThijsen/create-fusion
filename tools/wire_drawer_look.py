@@ -49,13 +49,13 @@ xxyxxyxxyxyyzz..
 """
 
 
-def draw(name, text):
+def draw(name, text, palette=PALETTE):
     image = Image.new("RGBA", (16, 16))
     for y, row in enumerate(text.split()):
         assert len(row) == 16, (name, y)
         for x, char in enumerate(row):
             if char != ".":
-                image.putpixel((x, y), PALETTE[char])
+                image.putpixel((x, y), palette[char])
     image.save(ASSETS / f"textures/block/{name}.png")
 
 
@@ -93,18 +93,30 @@ def body():
         yield box([7, 16, z], [9, 16.6, z + 2], {"up": ("parts", [0, 12, 2, 14]), **{side: ("parts", [2, 14, 4, 14.6]) for side in ("north", "south", "west", "east")}})
 
 
+def cylinder(texture, x, y, radius, start, end, rows, cap):
+    """Eight sides, along z. One row of the texture for each side, in turn, and the UVs of the ends."""
+    half = radius * 0.4142
+    turns = iter(list(rows) * 8)
+    for tall, angle in ((False, None), (True, None), (False, 45), (False, -45)):
+        a, b = (half, radius) if tall else (radius, half)
+        faces = {side: (texture, [0, row, end - start, row + 1], *([90] if tall else [])) for side, row in zip(("up", "down") if tall else ("west", "east"), turns)}
+        yield box([x - a, y - b, start], [x + a, y + b, end], {**faces, "north": (texture, cap), "south": (texture, cap)}, angle)
+
+
 def roller(x, y):
-    for rotation in (None, 45):
-        sides = {"up": 8, "east": 9, "down": 10, "west": 11}
-        # Along the roller
-        faces = {side: ("parts", [0, row, 10, row + 1], *([90] if side in ("up", "down") else [])) for side, row in sides.items()}
-        yield box([x - 0.9, y - 0.9, 3], [x + 0.9, y + 0.9, 13], {**faces, "north": ("parts", [12, 8, 14, 10]), "south": ("parts", [12, 8, 14, 10])}, rotation)
+    return cylinder("parts", x, y, 1.1, 3, 13, (8, 9, 10, 11), [12, 8, 14, 10])
 
 
-def save(name, elements, textures):
+def save(name, elements, textures, block="wire_drawer", **more):
     lines = ",\n".join("    " + json.dumps(element) for element in elements)
-    path = ASSETS / f"models/block/wire_drawer/{name}.json"
-    path.write_text('{\n  "parent": "minecraft:block/block",\n  "textures": ' + json.dumps(textures) + ',\n  "elements": [\n' + lines + "\n  ]\n}\n")
+    path = ASSETS / f"models/block/{block}/{name}.json"
+    head = {"parent": "minecraft:block/block", **more, "textures": textures}
+    path.write_text("{\n" + "".join(f"  {json.dumps(key)}: {json.dumps(value)},\n" for key, value in head.items()) + '  "elements": [\n' + lines + "\n  ]\n}\n")
+
+
+def shaft():
+    return box([6, 6, 0], [10, 10, 16], {**{side: ("axis", [6, 0, 10, 16], *([90] if side in ("west", "east") else [])) for side in ("up", "down", "west", "east")},
+                                         **{side: ("axis_top", [6, 6, 10, 10]) for side in ("north", "south")}})
 
 
 if __name__ == "__main__":
@@ -116,6 +128,4 @@ if __name__ == "__main__":
     save("block", body(), textures)
     # Turns around the middle of the block. The renderer puts it in both slots
     save("roller", roller(8, 8), parts)
-    shaft = box([6, 6, 0], [10, 10, 16], {**{side: ("axis", [6, 0, 10, 16], *([90] if side in ("west", "east") else [])) for side in ("up", "down", "west", "east")},
-                                          **{side: ("axis_top", [6, 6, 10, 10]) for side in ("north", "south")}})
-    save("item", [*body(), *roller(3.5, 12.4), *roller(12.5, 12.4), shaft], {**textures, "axis": "create:block/axis", "axis_top": "create:block/axis_top"})
+    save("item", [*body(), *roller(3.5, 12.4), *roller(12.5, 12.4), shaft()], {**textures, "axis": "create:block/axis", "axis_top": "create:block/axis_top"})

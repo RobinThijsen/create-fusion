@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "create:block/mixer_base_side", "parts": "createfusion:block/electrolyzer_parts"},
+  "elements": [
+    {"from": [7.6, 0, 7.6], "to": [8.4, 16, 8.4], "faces": {"north": {"uv": [1, 5, 2, 12], "texture": "#parts"}, "south": {"uv": [1, 5, 2, 12], "texture": "#parts"}, "west": {"uv": [1, 5, 2, 12], "texture": "#parts"}, "east": {"uv": [1, 5, 2, 12], "texture": "#parts"}}}
+  ]
+}

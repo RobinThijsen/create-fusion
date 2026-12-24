@@ -32,6 +32,7 @@ import io.github.robinthijsen.createfusion.reactor.TungstenCasingBlock;
 import io.github.robinthijsen.createfusion.reactor.SuperconductingCoilBlock;
 import io.github.robinthijsen.createfusion.waste.CoolingCaskBlock;
 import com.simibubi.create.content.kinetics.base.HorizontalAxisKineticBlock;
+import com.simibubi.create.content.processing.AssemblyOperatorBlockItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -166,7 +167,13 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<ElectrolyzerBlock> ELECTROLYZER =
-            port("electrolyzer", MapColor.COLOR_BLUE, ElectrolyzerBlock::new)
+            heavyMetal("electrolyzer", MapColor.COLOR_BLUE, ElectrolyzerBlock::new)
+                    .properties(BlockBehaviour.Properties::noOcclusion)
+                    .blockstate((c, p) -> acrossShaft(c.get(), p))
+                    // One block above the basin that it is used on
+                    .item(AssemblyOperatorBlockItem::new)
+                    .model((c, p) -> p.withExistingParent("electrolyzer", CreateFusion.id("block/electrolyzer/item")))
+                    .build()
                     .onRegister(b -> BlockStressValues.IMPACTS.register(b, () -> 16))
                     .register();
 

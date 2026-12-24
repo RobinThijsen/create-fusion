@@ -121,6 +121,8 @@ public class CFLang {
         add("reactor.overheat", "No water in the walls! Heat: %s%%");
         add("reactor.clogged", "Hot water is not pumped out! Heat: %s%%");
         add("jei.exchanging", "Goes under a boiler: a fluid tank with a turbine or steam engines on it, and water pumped into it. Pump the cooled water back to the reactor");
+        add("electrolyzer.no_basin", "Needs a basin, two blocks below");
+        add("electrolyzer.waiting", "Waiting for heavy water, or for room");
         add("cryostat.title", "Cryostat:");
         add("cryostat.size", "Cryostats: %s, liquefiers: %s");
         add("cryostat.amount", "Liquid helium: %s of %s mB");
@@ -184,7 +186,7 @@ public class CFLang {
         tooltip("cooling_cask", "Holds up to 9 _activated_ items until they are safe. Only gives them back once they have _cooled down_.");
         REGISTRATE.addRawLang("item.createfusion.activated_tile.tooltip.summary", "_Radioactive_: carrying it makes you sick. Let it cool in a _cooling cask_.");
         tooltip("wire_drawer", "Pulls _copper sheets_ into _copper wire_, from belt to belt like a _mechanical saw_. The faster it spins, the faster it works.");
-        tooltip("electrolyzer", "Splits _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
+        tooltip("electrolyzer", "Goes _above a basin_, like a mechanical mixer. Splits its _heavy water_ into _deuterium_. The faster it spins, the more it makes.");
     }
 
     /** Kept apart because Ponder only exists on the client, like the data generator. */

@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 
+import com.simibubi.create.content.processing.basin.BasinBlockEntity;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
@@ -631,25 +633,31 @@ public class CFPonderScenes {
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos electrolyzer = new BlockPos(1, 1, 1);
+        BlockPos basin = new BlockPos(1, 1, 1);
+        BlockPos electrolyzer = basin.above(2);
+        Selection winch = util.select().fromTo(0, 3, 1, 1, 3, 1);
         BlockPos blanket = new BlockPos(3, 1, 3);
-        scene.world().showSection(util.select().fromTo(0, 1, 1, 1, 1, 1), Direction.DOWN);
+        scene.world().showSection(util.select().position(basin), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(winch, Direction.DOWN);
         scene.idle(10);
-        scene.overlay().showControls(util.vector().topOf(electrolyzer), Pointing.DOWN, 60)
+        scene.overlay().showControls(util.vector().blockSurface(basin, Direction.WEST), Pointing.LEFT, 60)
                 .withItem(CFFluids.HEAVY_WATER.getBucket().map(ItemStack::new).orElse(ItemStack.EMPTY));
         scene.overlay().showText(70)
-                .text("The electrolyzer splits heavy water, which a heated mixer makes from water")
+                .text("The electrolyzer goes above a basin of heavy water, which a heated mixer makes from water")
                 .attachKeyFrame()
                 .placeNearTarget()
                 .pointAt(util.vector().topOf(electrolyzer));
         scene.idle(80);
-        scene.world().setKineticSpeed(util.select().fromTo(0, 1, 1, 1, 1, 1), 64);
+        scene.world().modifyBlockEntity(basin, BasinBlockEntity.class, be -> be.inputTank.getCapability()
+                .fill(CFFluids.stack(CFFluids.HEAVY_WATER, 1000), IFluidHandler.FluidAction.EXECUTE));
+        scene.world().setKineticSpeed(winch, 64);
         scene.effects().rotationSpeedIndicator(electrolyzer);
-        scene.overlay().showText(60)
-                .text("The faster it spins, the more deuterium it makes. Pump it out with pipes")
+        scene.overlay().showText(80)
+                .text("Its winch lowers the electrodes, and the heavy water becomes deuterium. The faster it spins, the more it makes")
                 .placeNearTarget()
                 .pointAt(util.vector().blockSurface(electrolyzer, Direction.NORTH));
-        scene.idle(70);
+        scene.idle(90);
 
         scene.world().showSection(util.select().fromTo(2, 1, 3, 4, 1, 3), Direction.DOWN);
         scene.idle(15);

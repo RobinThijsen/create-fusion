@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.17.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.18.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -102,7 +102,7 @@ Les lingots deviennent des plaques sous la presse. Le tungstène et le fil de cu
 | Produit | Fabrication |
 |---|---|
 | Eau lourde | Mixeur chauffé : 1000 mB d'eau → 100 mB |
-| Deutérium | Électrolyseur : eau lourde → autant de deutérium, jusqu'à 20 mB/s à 256 RPM |
+| Deutérium | Électrolyseur, deux blocs au-dessus d'un bassin : eau lourde → autant de deutérium, jusqu'à 20 mB/s à 256 RPM |
 | Poudre de lithium | Mixeur chauffé : 1 bloc d'argile et 250 mB d'eau → 1 poudre |
 | Premier tritium | Mixeur surchauffé : 1 poudre de lithium et 100 mB de deutérium → 25 mB |
 | Tritium | Ports de couverture du réacteur : 1 poudre → 100 mB |
@@ -184,6 +184,7 @@ Il faut un JDK 21.
 | `python3 tools/import_textures.py <dossier>` | Importe des textures en pixel art agrandies, en retrouvant leur grille de 16, 24 ou 32 pixels |
 | `python3 tools/cryostat_look.py` | Redessine le cryostat, sa grande vitre et sa trappe |
 | `python3 tools/liquefier_look.py` | Redessine le liquéfacteur d'hélium et refait ses modèles en relief |
+| `python3 tools/electrolyzer_look.py` | Redessine l'électrolyseur et refait ses modèles |
 | `python3 tools/fluid_look.py` | Redessine les fluides, au repos et en mouvement |
 | `python3 tools/wire_drawer_look.py` | Redessine la tréfileuse et refait ses modèles |
 | `python3 tools/coil_look.py` | Redessine les bobines |
