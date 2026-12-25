@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/control_desk", "desk": "createfusion:block/control_desk"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"uv": [8.5, 13.5, 9.5, 15.5], "texture": "#desk"}, "south": {"uv": [8.5, 13.5, 9.5, 15.5], "texture": "#desk"}}}
+  ]
+}

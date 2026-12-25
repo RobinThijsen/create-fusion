@@ -26,5 +26,9 @@ public class CFConfig {
             .comment("Whether carrying activated items makes players sick.")
             .define("radiation", true);
 
+    public static final ModConfigSpec.IntValue CONTROL_DESK_RANGE = BUILDER
+            .comment("Blocks between a control desk and its reactor controller, at most. Both have to be loaded.")
+            .defineInRange("controlDeskRange", 128, 1, 512);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 }

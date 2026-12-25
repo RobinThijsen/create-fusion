@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.21.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**État : 0.9.22.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -160,12 +160,32 @@ Pour l'essayer en mode créatif :
 | Vitesse des alimentations de bobines | Confinement. En dessous de 70 %, le plasma ne tient pas |
 | Vitesse de l'injecteur | Densité, donc puissance. Avec le nombre prévu d'injecteurs et les alimentations à fond, la plage stable va d'environ 80 à 160 RPM, et jusqu'à 256 avec des aimants supraconducteurs froids |
 | Vitesse des pompes à vide | Hélium retiré. Le quart de la vitesse suffit une fois le plasma allumé |
-| Redstone sur le contrôleur | Arrêt sans danger, et réarmement après une surchauffe |
-| Comparateur sur le contrôleur | Pression, 15 étant la limite |
+| Redstone sur le contrôleur ou un pupitre | Arrêt sans danger, et réarmement après une surchauffe |
+| Comparateur sur le contrôleur ou un pupitre | Pression, 15 étant la limite |
 
 Trop peu de combustible, et le plasma s'éteint doucement. Au-delà de 100 % de pression, il devient instable puis s'effondre : le réacteur s'arrête et perd 3 blocs de paroi (jusqu'à 4 fois plus pour les grands), sans autre dégât.
 
-La puissance, les dégâts, la durée des tuiles, le refroidissement et les radiations se règlent dans `createfusion-server.toml`.
+### Salle de contrôle
+
+Le contrôleur reste dans la paroi, mais le **pupitre de contrôle** se pose où l'on veut, jusqu'à 128 blocs plus loin : un clic sur le contrôleur avec le pupitre en main, puis on le pose. Son écran montre l'état du réacteur, sa pression, sa puissance et sa température, ou le vide et la charge tant que le plasma n'est pas allumé. Des lunettes d'ingénieur y donnent tout le détail. Un clic autorise le redémarrage. On peut en relier autant que l'on veut à un même réacteur.
+
+Si un signal de redstone arrête le réacteur depuis un pupitre, il reste arrêté jusqu'à ce que ce signal soit coupé, ou le pupitre cassé.
+
+Les **liens d'affichage** de Create, posés contre le contrôleur ou un pupitre, envoient à un tableau, un panneau ou des tubes Nixie : l'état complet, la température, la pression ou la puissance, ces deux dernières en pourcentage ou en barre.
+
+Le contrôleur et le pupitre doivent tous deux être dans des chunks chargés. Sinon, l'écran indique « Pas de signal ».
+
+Deux salles prêtes à l'emploi, avec leurs réacteurs, à poser en mode créatif : une centrale, puis deux centrales côte à côte, dont une supraconductrice.
+
+```
+/place template createfusion:control_room
+```
+
+```
+/place template createfusion:twin_control_room
+```
+
+La puissance, la portée des pupitres, les dégâts, la durée des tuiles, le refroidissement et les radiations se règlent dans `createfusion-server.toml`.
 
 ## Développement
 
@@ -185,6 +205,7 @@ Il faut un JDK 21.
 | `python3 tools/cryostat_look.py` | Redessine le cryostat, sa grande vitre et sa trappe |
 | `python3 tools/liquefier_look.py` | Redessine le liquéfacteur d'hélium et refait ses modèles en relief |
 | `python3 tools/ports_look.py` | Redessine les quatre machines de la paroi et refait leurs modèles |
+| `python3 tools/desk_look.py` | Redessine le pupitre de contrôle et refait ses modèles |
 | `python3 tools/cask_look.py` | Redessine le fût de refroidissement |
 | `python3 tools/blanket_port_look.py` | Redessine le port de couverture |
 | `python3 tools/electrolyzer_look.py` | Redessine l'électrolyseur et refait ses modèles |

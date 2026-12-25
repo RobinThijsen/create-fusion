@@ -11,8 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.google.common.hash.Hashing;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.trains.display.FlapDisplayBlock;
 
 import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.CreateFusion;
@@ -43,11 +46,12 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Writes complete reactors as structures: one of each size to place with a command, two with
- * their whole power plant, and one for the Ponder scenes.
+ * their whole power plant, the same with a control room, and one for the Ponder scenes.
  */
 public class TemplateProvider implements DataProvider {
     /** Position of the center of the reactor in the Ponder structure. */
@@ -73,6 +77,8 @@ public class TemplateProvider implements DataProvider {
 
         files.add(powerPlant(cache, false));
         files.add(powerPlant(cache, true));
+        files.add(controlRoom(cache));
+        files.add(twinControlRoom(cache));
 
         Map<BlockPos, BlockState> scene = new HashMap<>();
         for (int x = 0; x < PONDER_SIZE; x++) {
@@ -103,6 +109,13 @@ public class TemplateProvider implements DataProvider {
     private CompletableFuture<?> powerPlant(CachedOutput cache, boolean superconducting) {
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         Map<BlockPos, CompoundTag> settings = new HashMap<>();
+        powerPlant(blocks, settings, superconducting);
+        return save(cache, superconducting ? "superconducting_power_plant" : "power_plant", blocks, settings,
+                new BlockPos(9, 5, 14), new Vec3i(19, 11, 24));
+    }
+
+    /** With the center of the reactor at the origin, and its controller to the south. */
+    private static void powerPlant(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, boolean superconducting) {
         TokamakLayout layout = new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH);
         layout.blocks.forEach((pos, state) -> blocks.put(pos, superconducting ? superconducting(state) : state));
         layout.blocks.forEach((pos, state) -> {
@@ -135,14 +148,136 @@ public class TemplateProvider implements DataProvider {
 
         if (superconducting)
             coldLoop(blocks, settings);
+    }
 
-        BlockPos center = new BlockPos(9, 5, 14);
+    /** Saves blocks that are around the origin, which goes to the given place. */
+    private CompletableFuture<?> save(CachedOutput cache, String name, Map<BlockPos, BlockState> blocks,
+                                      Map<BlockPos, CompoundTag> settings, BlockPos origin, Vec3i size) {
         Map<BlockPos, BlockState> placed = new HashMap<>();
         Map<BlockPos, CompoundTag> placedSettings = new HashMap<>();
-        blocks.forEach((pos, state) -> placed.put(pos.offset(center), state));
-        settings.forEach((pos, tag) -> placedSettings.put(pos.offset(center), tag));
-        return save(cache, Target.DATA_PACK, "structure",
-                superconducting ? "superconducting_power_plant" : "power_plant", placed, new Vec3i(19, 11, 24), TokamakSize.SMALL, placedSettings);
+        move(blocks, settings, placed, placedSettings, origin);
+        return save(cache, Target.DATA_PACK, "structure", name, placed, size, TokamakSize.SMALL, placedSettings);
+    }
+
+    private static void move(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, Map<BlockPos, BlockState> toBlocks,
+                             Map<BlockPos, CompoundTag> toSettings, BlockPos offset) {
+        blocks.forEach((pos, state) -> toBlocks.put(pos.offset(offset), state));
+        settings.forEach((pos, tag) -> toSettings.put(pos.offset(offset), tag));
+    }
+
+    /** One power plant, seen from two stations: everything about it on the left, a few values as large gauges on the right. */
+    private CompletableFuture<?> controlRoom(CachedOutput cache) {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        Map<BlockPos, CompoundTag> settings = new HashMap<>();
+        powerPlant(blocks, settings, false);
+        room(blocks);
+        BlockPos controller = new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH).controller;
+        station(blocks, settings, -4, controller, true);
+        station(blocks, settings, 4, controller, false);
+        return save(cache, "control_room", blocks, settings, new BlockPos(9, 5, 14), new Vec3i(19, 11, 14 + ROOM + 9));
+    }
+
+    /** Two power plants run from the same room. The one on the right has superconducting magnets. */
+    private CompletableFuture<?> twinControlRoom(CachedOutput cache) {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        Map<BlockPos, CompoundTag> settings = new HashMap<>();
+        room(blocks);
+        BlockPos controller = new TokamakLayout(TokamakSize.SMALL, Direction.SOUTH).controller;
+        for (int side : new int[] {-1, 1}) {
+            Map<BlockPos, BlockState> plant = new HashMap<>();
+            Map<BlockPos, CompoundTag> plantSettings = new HashMap<>();
+            powerPlant(plant, plantSettings, side == 1);
+            // Seen from the desks, which face the reactors
+            BlockPos center = new BlockPos(10 * side, 0, 0);
+            move(plant, plantSettings, blocks, settings, center);
+            station(blocks, settings, 4 * side, controller.offset(center), true);
+        }
+        return save(cache, "twin_control_room", blocks, settings, new BlockPos(19, 5, 14), new Vec3i(39, 11, 14 + ROOM + 9));
+    }
+
+    /** Where the front wall of the control room is, from the center of the reactor. */
+    private static final int ROOM = 18;
+    private static final int ROOM_FLOOR = -5;
+
+    /** Large windows on the reactors, and the way in at the back. */
+    private static void room(Map<BlockPos, BlockState> blocks) {
+        BlockState wall = AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState();
+        for (int x = -8; x <= 8; x++) {
+            for (int z = ROOM; z <= ROOM + 7; z++) {
+                for (int y = ROOM_FLOOR; y <= 3; y++) {
+                    boolean front = z == ROOM;
+                    BlockState state = y == ROOM_FLOOR ? Blocks.POLISHED_ANDESITE.defaultBlockState() : wall;
+                    if (y == 3 && Math.abs(x) % 4 == 0 && z == ROOM + 3)
+                        state = Blocks.SEA_LANTERN.defaultBlockState();
+                    else if (y > ROOM_FLOOR && y < 3 && Math.abs(x) < 8 && z < ROOM + 7) {
+                        if (!front)
+                            state = Blocks.AIR.defaultBlockState();
+                        else if (y == ROOM_FLOOR + 2 || y == ROOM_FLOOR + 3)
+                            state = Blocks.GLASS.defaultBlockState();
+                    }
+                    blocks.put(new BlockPos(x, y, z), state);
+                }
+            }
+        }
+        for (int x = -1; x <= 1; x++) {
+            for (int y = 1; y <= 3; y++)
+                blocks.put(new BlockPos(x, ROOM_FLOOR + y, ROOM + 7), Blocks.AIR.defaultBlockState());
+            blocks.put(new BlockPos(x, ROOM_FLOOR, ROOM + 8), Blocks.POLISHED_ANDESITE_STAIRS.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        }
+    }
+
+    /** Two desks, an emergency stop on their right, and a display board above, which display links under the desks write on. */
+    private static void station(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, int x, BlockPos controller,
+                                boolean summary) {
+        BlockPos desk = new BlockPos(x, ROOM_FLOOR + 1, ROOM + 1);
+        for (BlockPos pos : new BlockPos[] {desk.west(), desk}) {
+            blocks.put(pos, CFBlocks.CONTROL_DESK.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+            CompoundTag tag = new CompoundTag();
+            tag.put("TargetOffset", NbtUtils.writeBlockPos(controller.subtract(pos)));
+            settings.put(pos, tag);
+        }
+        blocks.put(desk.east(), Blocks.RED_CONCRETE.defaultBlockState());
+        blocks.put(desk.east().south(), Blocks.LEVER.defaultBlockState()
+                .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+
+        BlockPos board = new BlockPos(x, 0, ROOM);
+        for (int column = x < 0 ? -3 : -2; column <= (x < 0 ? 2 : 3); column++) {
+            for (int row = 0; row <= 2; row++)
+                blocks.put(board.offset(column, row, 0), AllBlocks.DISPLAY_BOARD.getDefaultState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
+                        .setValue(FlapDisplayBlock.UP, row < 2).setValue(FlapDisplayBlock.DOWN, row > 0));
+        }
+        // Boards turn like cogwheels: this one is next to it, on the side of the middle of the room
+        BlockPos cogwheel = board.offset(x < 0 ? 3 : -3, 1, 0);
+        blocks.put(cogwheel, AllBlocks.COGWHEEL.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        motor(blocks, settings, cogwheel.north(), Direction.SOUTH, 64);
+
+        BlockPos top = board.above(2);
+        if (summary) {
+            link(blocks, settings, desk.below(), Direction.DOWN, top, 0, "reactor_summary", null);
+            return;
+        }
+        link(blocks, settings, desk.below(), Direction.DOWN, top, 0, "reactor_pressure", "Pressure");
+        link(blocks, settings, desk.west().below(), Direction.DOWN, top, 2, "reactor_power", "Power");
+        link(blocks, settings, desk.west(2), Direction.WEST, top, 4, "reactor_temperature", "Plasma");
+    }
+
+    /** Facing away from what it reads. Percentages are shown as bars. */
+    private static void link(Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> settings, BlockPos pos, Direction facing,
+                             BlockPos board, int line, String source, @Nullable String label) {
+        blocks.put(pos, AllBlocks.DISPLAY_LINK.getDefaultState().setValue(BlockStateProperties.FACING, facing));
+        CompoundTag config = new CompoundTag();
+        config.putString("Id", CreateFusion.id(source).toString());
+        config.putInt("Mode", 1);
+        if (label != null)
+            config.putString("Label", label);
+        CompoundTag tag = new CompoundTag();
+        tag.put("TargetOffset", NbtUtils.writeBlockPos(board.subtract(pos)));
+        tag.putInt("TargetLine", line);
+        tag.put("Source", config);
+        settings.put(pos, tag);
     }
 
     /**

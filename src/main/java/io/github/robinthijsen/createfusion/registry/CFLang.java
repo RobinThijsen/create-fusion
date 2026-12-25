@@ -54,6 +54,26 @@ public class CFLang {
         add("reactor.status.unloaded", "Partly unloaded");
         add("reactor.status.incomplete", "Incomplete");
 
+        // Short, for screens and boards
+        add("reading.temperature", "Temp.");
+        add("reading.pressure", "Pressure");
+        add("reading.power", "Power");
+        add("reading.density", "Fuel");
+        add("reading.ash", "Helium");
+        add("reading.vacuum", "Vacuum");
+        add("reading.charge", "Charge");
+        add("desk.not_linked", "Not linked");
+        add("desk.no_signal", "No signal");
+        add("display_source.reactor_summary", "Reactor Status");
+        add("display_source.reactor_temperature", "Plasma Temperature");
+        add("display_source.reactor_pressure", "Plasma Pressure");
+        add("display_source.reactor_power", "Reactor Power");
+        desk("set", "Controller selected: now place the desk");
+        desk("invalid", "Use it on a reactor controller first");
+        desk("clear", "Selection cleared");
+        desk("too_far", "Too far from the reactor controller");
+        desk("success", "Desk linked to the reactor");
+
         add("size.title", "Tokamak Size");
         add("size.small", "Small");
         add("size.compact", "Compact");
@@ -161,6 +181,7 @@ public class CFLang {
         add("turbine.speed", "Rotation speed");
 
         tooltip("reactor_controller", "Runs a tokamak, 19 to 35 blocks wide. Set the _size_ on its front, then use a _wrench_ to see where each block goes. A _redstone signal_ puts the plasma out safely; a _comparator_ reads its pressure.");
+        tooltip("control_desk", "Shows and runs a reactor from _another room_. Use it on the _reactor controller_, then place it, up to _128 blocks_ away. A _click_ allows a restart, _redstone_ stops the reactor, and _comparators_ and _display links_ read it like the controller.");
         tooltip("magnetic_coil", "Powers the magnets that hold the plasma in place. Goes on the _belt_ of the reactor, which needs _4_ to _12_ of them, spun as _fast_ as possible.");
         tooltip("plasma_heater", "Heats the plasma up to ignition. Can be _stopped_ once the plasma burns by itself.");
         tooltip("fuel_injector", "Feeds the plasma with equal parts of _deuterium_ and _tritium_. Its _speed_ sets the fuel density: too slow and the plasma dies out, too fast and it collapses.");
@@ -196,6 +217,11 @@ public class CFLang {
 
     private static void add(String key, String text) {
         REGISTRATE.addRawLang(CreateFusion.ID + "." + key, text);
+    }
+
+    /** Create puts its own name in front of the messages of the items that link blocks. */
+    private static void desk(String key, String text) {
+        REGISTRATE.addRawLang("create." + CreateFusion.ID + ".control_desk." + key, text);
     }
 
     private static void tooltip(String block, String summary) {

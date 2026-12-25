@@ -28,6 +28,10 @@ public class CFTags {
     public static final TagKey<Item> TUNGSTEN_INGOTS = common("ingots/tungsten");
     public static final TagKey<Item> TUNGSTEN_SHEETS = common("plates/tungsten");
 
+    public static final TagKey<Item> TUNGSTEN_BLOCKS = common("storage_blocks/tungsten");
+    private static final TagKey<Block> PLACED_TUNGSTEN_BLOCKS =
+            TagKey.create(Registries.BLOCK, TUNGSTEN_BLOCKS.location());
+
     /** Makes players sick, and has to go through a cooling cask. */
     public static final TagKey<Item> RADIOACTIVE =
             TagKey.create(Registries.ITEM, CreateFusion.id("radioactive"));
@@ -38,8 +42,16 @@ public class CFTags {
 
     public static void register() {
         REGISTRATE.addDataGenerator(ProviderType.BLOCK_TAGS,
-                tags -> tags.addTag(REACTOR_CASING).addTag(Tags.Blocks.GLASS_BLOCKS));
+                tags -> {
+                    tags.addTag(REACTOR_CASING).addTag(Tags.Blocks.GLASS_BLOCKS);
+                    tags.addTag(PLACED_TUNGSTEN_BLOCKS).add(CFBlocks.TUNGSTEN_BLOCK.get());
+                    tags.addTag(Tags.Blocks.STORAGE_BLOCKS).addTag(PLACED_TUNGSTEN_BLOCKS);
+                });
         REGISTRATE.addDataGenerator(ProviderType.ITEM_TAGS,
-                tags -> tags.addTag(RADIOACTIVE).add(CFItems.ACTIVATED_TILE.get(), CFBlocks.ACTIVATED_TUNGSTEN_CASING.asItem()));
+                tags -> {
+                    tags.addTag(RADIOACTIVE).add(CFItems.ACTIVATED_TILE.get(), CFBlocks.ACTIVATED_TUNGSTEN_CASING.asItem());
+                    tags.addTag(TUNGSTEN_BLOCKS).add(CFBlocks.TUNGSTEN_BLOCK.asItem());
+                    tags.addTag(Tags.Items.STORAGE_BLOCKS).addTag(TUNGSTEN_BLOCKS);
+                });
     }
 }

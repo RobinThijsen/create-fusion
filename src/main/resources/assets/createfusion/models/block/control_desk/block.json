@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/reactor_controller_back", "back": "createfusion:block/reactor_controller_back", "desk": "createfusion:block/control_desk", "screen": "createfusion:block/control_desk_screen"},
+  "elements": [
+    {"from": [0, 0, 2], "to": [16, 1, 16], "faces": {"north": {"uv": [10, 13, 16, 16], "texture": "#desk"}, "south": {"uv": [10, 13, 16, 16], "texture": "#desk"}, "east": {"uv": [10, 13, 16, 16], "texture": "#desk"}, "west": {"uv": [10, 13, 16, 16], "texture": "#desk"}, "down": {"uv": [10, 13, 16, 16], "texture": "#desk"}}},
+    {"from": [0, 1, 1], "to": [16, 6, 16], "faces": {"north": {"uv": [0, 0, 16, 5], "texture": "#desk"}, "south": {"uv": [0, 0, 16, 5], "texture": "#desk"}, "east": {"uv": [0, 0, 15, 5], "texture": "#desk"}, "west": {"uv": [1, 0, 16, 5], "texture": "#desk"}, "down": {"uv": [10, 13, 16, 16], "texture": "#desk"}, "up": {"uv": [10, 13, 16, 16], "texture": "#desk"}}},
+    {"from": [0, 6, 1], "to": [16, 6.02, 7], "faces": {"up": {"uv": [16, 11, 0, 5], "texture": "#desk"}}},
+    {"from": [2, 6, 2.5], "to": [5, 7, 5.5], "faces": {"up": {"uv": [0, 13, 3, 16], "texture": "#desk"}, "north": {"uv": [0, 15, 3, 16], "texture": "#desk"}, "south": {"uv": [0, 15, 3, 16], "texture": "#desk"}, "east": {"uv": [0, 15, 3, 16], "texture": "#desk"}, "west": {"uv": [0, 15, 3, 16], "texture": "#desk"}}},
+    {"from": [0, 6, 7.6], "to": [16, 16.8, 10], "rotation": {"origin": [8, 6, 7], "axis": "x", "angle": 22.5}, "faces": {"north": {"uv": [0, 0, 16, 11], "texture": "#screen"}, "south": {"uv": [0, 4, 16, 14.8], "texture": "#back"}, "up": {"uv": [0, 11, 16, 13], "texture": "#desk"}, "east": {"uv": [0, 4, 2.4, 14.8], "texture": "#back"}, "west": {"uv": [13.6, 4, 16, 14.8], "texture": "#back"}}},
+    {"from": [0, 16, 7], "to": [16, 16.8, 7.6], "rotation": {"origin": [8, 6, 7], "axis": "x", "angle": 22.5}, "faces": {"north": {"uv": [0, 11, 16, 12], "texture": "#desk"}, "up": {"uv": [0, 11, 16, 12], "texture": "#desk"}, "down": {"uv": [0, 12, 16, 13], "texture": "#desk"}, "east": {"uv": [0, 11, 16, 12], "texture": "#desk"}, "west": {"uv": [0, 11, 16, 12], "texture": "#desk"}}},
+    {"from": [0, 6, 7], "to": [16, 7, 7.6], "rotation": {"origin": [8, 6, 7], "axis": "x", "angle": 22.5}, "faces": {"north": {"uv": [0, 12, 16, 13], "texture": "#desk"}, "up": {"uv": [0, 11, 16, 12], "texture": "#desk"}, "east": {"uv": [0, 11, 16, 12], "texture": "#desk"}, "west": {"uv": [0, 11, 16, 12], "texture": "#desk"}}},
+    {"from": [0, 7, 7], "to": [1, 16, 7.6], "rotation": {"origin": [8, 6, 7], "axis": "x", "angle": 22.5}, "faces": {"north": {"uv": [15, 1, 16, 10], "texture": "#desk"}, "east": {"uv": [0, 1, 1, 10], "texture": "#desk"}, "west": {"uv": [0, 1, 1, 10], "texture": "#desk"}}},
+    {"from": [15, 7, 7], "to": [16, 16, 7.6], "rotation": {"origin": [8, 6, 7], "axis": "x", "angle": 22.5}, "faces": {"north": {"uv": [0, 1, 1, 10], "texture": "#desk"}, "east": {"uv": [0, 1, 1, 10], "texture": "#desk"}, "west": {"uv": [0, 1, 1, 10], "texture": "#desk"}}},
+    {"from": [3, 6, 9.5], "to": [13, 8, 14], "faces": {"south": {"uv": [3, 8, 13, 10], "texture": "#back"}, "east": {"uv": [3, 8, 13, 10], "texture": "#back"}, "west": {"uv": [3, 8, 13, 10], "texture": "#back"}}},
+    {"from": [3, 8, 11.5], "to": [13, 12, 14], "faces": {"south": {"uv": [3, 4, 13, 8], "texture": "#back"}, "east": {"uv": [3, 4, 13, 8], "texture": "#back"}, "west": {"uv": [3, 4, 13, 8], "texture": "#back"}, "up": {"uv": [3, 4, 13, 8], "texture": "#back"}}}
+  ]
+}

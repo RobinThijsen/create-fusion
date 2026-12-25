@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "createfusion:block/control_desk/block",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createfusion:block/control_desk/block"
+    },
+    "facing=south": {
+      "model": "createfusion:block/control_desk/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createfusion:block/control_desk/block",
+      "y": 270
+    }
+  }
+}

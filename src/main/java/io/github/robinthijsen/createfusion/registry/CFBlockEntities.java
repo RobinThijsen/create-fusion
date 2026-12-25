@@ -10,7 +10,9 @@ import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
 import io.github.robinthijsen.createfusion.client.ElectrolyzerRenderer;
 import io.github.robinthijsen.createfusion.client.WireDrawerRenderer;
+import io.github.robinthijsen.createfusion.client.ControlDeskRenderer;
 import io.github.robinthijsen.createfusion.client.CryostatRenderer;
+import io.github.robinthijsen.createfusion.control.ControlDeskBlockEntity;
 import io.github.robinthijsen.createfusion.client.DivertorGaugeRenderer;
 import io.github.robinthijsen.createfusion.client.PortRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
@@ -36,6 +38,12 @@ public class CFBlockEntities {
             .blockEntity("reactor_controller", ReactorControllerBlockEntity::new)
             .validBlocks(CFBlocks.REACTOR_CONTROLLER)
             .renderer(() -> PlasmaRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<ControlDeskBlockEntity> CONTROL_DESK = REGISTRATE
+            .blockEntity("control_desk", ControlDeskBlockEntity::new)
+            .validBlocks(CFBlocks.CONTROL_DESK)
+            .renderer(() -> ControlDeskRenderer::new)
             .register();
 
     public static final BlockEntityEntry<KineticPortBlockEntity> KINETIC_PORT = REGISTRATE

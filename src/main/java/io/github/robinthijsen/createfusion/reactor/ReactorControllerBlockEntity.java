@@ -3,10 +3,12 @@ package io.github.robinthijsen.createfusion.reactor;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.Tags;
@@ -24,6 +26,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOp
 
 import io.github.robinthijsen.createfusion.CFConfig;
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.control.ControlDeskBlockEntity;
 import io.github.robinthijsen.createfusion.client.PlasmaHum;
 import io.github.robinthijsen.createfusion.client.ReactorPlan;
 import io.github.robinthijsen.createfusion.reactor.TokamakShape.Part;
@@ -108,7 +111,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             this.color = color;
         }
 
-        private LangBuilder text() {
+        public LangBuilder text() {
             return CFLang.translate("reactor.status." + name().toLowerCase(Locale.ROOT)).style(color);
         }
     }
@@ -123,6 +126,8 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     private Status status = Status.INCOMPLETE;
     private @Nullable Component problem;
     private Map<Part, Integer> missing = Map.of();
+    /** Desks with redstone on them, from here. */
+    private final Set<BlockPos> stoppingDesks = new HashSet<>();
     /** Air taken out of the chamber, 0 to 1. The plasma needs all of it gone. */
     private double vacuum;
     /** Heat that the water did not take away, 0 to 1. At 1, the reactor stops. */
@@ -244,7 +249,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
             return Status.INCOMPLETE;
         }
 
-        boolean signal = level.hasNeighborSignal(worldPosition);
+        boolean signal = level.hasNeighborSignal(worldPosition) | isStoppedFromADesk();
         if (signal)
             restart();
         coolMagnets();
@@ -442,8 +447,23 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         }
     }
 
+    /** Redstone on a desk stops the reactor until the desk says otherwise, even if it gets unloaded in the meantime. */
+    public void stopFrom(BlockPos desk) {
+        if (stoppingDesks.add(desk.subtract(worldPosition)))
+            setChanged();
+    }
+
+    private boolean isStoppedFromADesk() {
+        stoppingDesks.removeIf(offset -> {
+            BlockPos pos = worldPosition.offset(offset);
+            return level.isLoaded(pos) && !(level.getBlockEntity(pos) instanceof ControlDeskBlockEntity desk
+                    && desk.isStopping(worldPosition));
+        });
+        return !stoppingDesks.isEmpty();
+    }
+
     /** Lets a reactor that stopped by itself start again. It has to cool down first. */
-    void restart() {
+    public void restart() {
         if (tripped && overheat == 0 && plasma.temperature() < 1)
             tripped = quenched = false;
     }
@@ -559,6 +579,21 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         return status;
     }
 
+    /** 0 to 1. */
+    public double getVacuum() {
+        return vacuum;
+    }
+
+    /** Of the solenoid, 0 to 1. */
+    public double getCharge() {
+        return charge;
+    }
+
+    /** Whether there is a plasma. */
+    public boolean isLit() {
+        return lit;
+    }
+
     public PlasmaModel getPlasma() {
         return plasma;
     }
@@ -569,7 +604,7 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
     }
 
     /** One-line summary for players without goggles. */
-    Component describe() {
+    public Component describe() {
         if (status == Status.TRIPPED || status == Status.QUENCHED)
             return CFLang.translate(tripped ? "reactor.cooling_down" : "reactor.restarted").component();
         return status == Status.INCOMPLETE && problem != null ? problem : status.text().component();
@@ -687,8 +722,10 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         tag.putDouble("Confinement", plasma.confinement);
         tag.putDouble("Instability", plasma.instability);
         tag.putDouble("Output", plasma.output);
-        if (!clientPacket)
+        if (!clientPacket) {
+            tag.putLongArray("StoppingDesks", stoppingDesks.stream().mapToLong(BlockPos::asLong).toArray());
             return;
+        }
         int[] counts = new int[Part.values().length];
         missing.forEach((part, count) -> counts[part.ordinal()] = count);
         tag.putIntArray("Missing", counts);
@@ -726,8 +763,12 @@ public class ReactorControllerBlockEntity extends SmartBlockEntity implements IH
         plasma.confinement = tag.getDouble("Confinement");
         plasma.instability = tag.getDouble("Instability");
         plasma.output = tag.getDouble("Output");
-        if (!clientPacket)
+        if (!clientPacket) {
+            stoppingDesks.clear();
+            for (long desk : tag.getLongArray("StoppingDesks"))
+                stoppingDesks.add(BlockPos.of(desk));
             return;
+        }
         missing = new EnumMap<>(Part.class);
         int[] counts = tag.getIntArray("Missing");
         for (int i = 0; i < counts.length; i++) {

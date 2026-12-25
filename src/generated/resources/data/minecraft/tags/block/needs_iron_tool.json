@@ -1,6 +1,7 @@
 {
   "values": [
     "createfusion:reactor_controller",
+    "createfusion:control_desk",
     "createfusion:tungsten_casing",
     "createfusion:magnetic_coil",
     "createfusion:plasma_heater",
@@ -24,6 +25,7 @@
     "createfusion:activated_tungsten_casing",
     "createfusion:cooling_cask",
     "createfusion:electrolyzer",
-    "createfusion:wire_drawer"
+    "createfusion:wire_drawer",
+    "createfusion:tungsten_block"
   ]
 }

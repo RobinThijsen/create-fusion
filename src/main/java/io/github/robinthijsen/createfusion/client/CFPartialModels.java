@@ -14,6 +14,9 @@ public class CFPartialModels {
     /** Pointing up, on the south side. */
     public static final PartialModel DIVERTOR_NEEDLE = PartialModel.of(CreateFusion.id("block/divertor_port/needle"));
 
+    /** White, one unit wide and high, seen from the south. */
+    public static final PartialModel DESK_BAR = PartialModel.of(CreateFusion.id("block/control_desk/bar"));
+
     /** Along z, in the middle of the block. */
     public static final PartialModel WIRE_DRAWER_ROLLER = PartialModel.of(CreateFusion.id("block/wire_drawer/roller"));
 

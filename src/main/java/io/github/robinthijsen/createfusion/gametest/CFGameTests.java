@@ -2,11 +2,16 @@ package io.github.robinthijsen.createfusion.gametest;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Map;
 import java.util.Set;
 
 import io.github.robinthijsen.createfusion.fuel.ElectrolyzerBlockEntity;
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.redstone.displayLink.ClickToLinkBlockItem;
+import com.simibubi.create.content.trains.display.FlapDisplayBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import com.simibubi.create.AllBlocks;
@@ -28,7 +33,9 @@ import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.cold.CryostatBlockEntity;
 import io.github.robinthijsen.createfusion.cold.SuperconductingTapeItem;
 import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
+import io.github.robinthijsen.createfusion.CFConfig;
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.control.ControlDeskBlockEntity;
 import io.github.robinthijsen.createfusion.fuel.SealedBucketItem;
 import io.github.robinthijsen.createfusion.reactor.BlanketPortBlockEntity;
 import io.github.robinthijsen.createfusion.reactor.DivertorPortBlockEntity;
@@ -576,6 +583,130 @@ public class CFGameTests {
     private static void assertSpeed(GameTestHelper helper, BlockPos pos, float expected) {
         float speed = helper.<KineticBlockEntity>getBlockEntity(pos).getSpeed();
         helper.assertTrue(speed == expected, "Speed is " + speed + ", not " + expected);
+    }
+
+    private static List<ControlDeskBlockEntity> desks(GameTestHelper helper) {
+        List<ControlDeskBlockEntity> desks = new ArrayList<>();
+        helper.forEveryBlockInStructure(pos -> {
+            if (CFBlocks.CONTROL_DESK.has(helper.getBlockState(pos)))
+                desks.add(helper.getBlockEntity(pos.immutable()));
+        });
+        // From left to right, for someone who looks at the reactor
+        desks.sort(Comparator.comparingInt(desk -> desk.getBlockPos().getX()));
+        return desks;
+    }
+
+    /** The one of the helper turns positions around. */
+    private static BlockPos relative(GameTestHelper helper, BlockPos absolute) {
+        return absolute.subtract(helper.absolutePos(BlockPos.ZERO));
+    }
+
+    /** The emergency stop is on the right of the second desk of each station. */
+    private static void pullLever(GameTestHelper helper, ControlDeskBlockEntity desk) {
+        helper.pullLever(relative(helper, desk.getBlockPos().offset(1, 0, 1)));
+    }
+
+    /** Desks and boards tell what the reactor does, and the emergency stop holds until it is released or its desk is gone. */
+    @GameTest(template = "control_room", timeoutTicks = 8000)
+    public static void controlRoomRunsTheReactor(GameTestHelper helper) {
+        List<ControlDeskBlockEntity> desks = desks(helper);
+        ReactorControllerBlockEntity controller = helper.getBlockEntity(findController(helper));
+        helper.assertTrue(desks.size() == 4, "There are " + desks.size() + " desks");
+        BlockPos middle = desks.get(1).getBlockPos();
+        helper.startSequence()
+                .thenWaitUntil(() -> assertStatus(helper, Status.BURNING))
+                .thenIdle(600)
+                .thenExecute(() -> {
+                    helper.assertTrue(controller.getPressureSignal() > 0, "There should be some pressure");
+                    for (ControlDeskBlockEntity desk : desks) {
+                        helper.assertTrue(desk.getController() == controller, "Every desk should be linked");
+                        helper.assertTrue(Math.abs(desk.getPressureSignal() - controller.getPressureSignal()) <= 1,
+                                "Comparators should read the same on both");
+                    }
+                    List<String> summary = boardLines(helper, middle);
+                    helper.assertTrue(summary.getFirst().equals("Burning"), "The board says " + summary);
+                    helper.assertTrue(summary.stream().noneMatch(String::isBlank), "The board should be full: " + summary);
+                    List<String> gauges = boardLines(helper, desks.get(3).getBlockPos());
+                    helper.assertTrue(gauges.get(0).startsWith("Pressure ") && gauges.get(0).contains("\u2588"), "The board says " + gauges);
+                    helper.assertTrue(gauges.get(2).startsWith("Power ") && gauges.get(4).endsWith("C"), "The board says " + gauges);
+                    pullLever(helper, desks.get(1));
+                })
+                .thenWaitUntil(() -> assertStatus(helper, Status.SHUTDOWN))
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    assertStatus(helper, Status.SHUTDOWN);
+                    pullLever(helper, desks.get(1));
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    helper.assertTrue(controller.getStatus() != Status.SHUTDOWN, "The lever is up again");
+                    pullLever(helper, desks.get(1));
+                })
+                .thenWaitUntil(() -> assertStatus(helper, Status.SHUTDOWN))
+                .thenExecute(() -> helper.setBlock(relative(helper, middle), Blocks.AIR))
+                .thenIdle(5)
+                .thenExecute(() -> helper.assertTrue(controller.getStatus() != Status.SHUTDOWN, "The desk is gone"))
+                .thenSucceed();
+    }
+
+    /** Text of the board above a desk. */
+    private static List<String> boardLines(GameTestHelper helper, BlockPos desk) {
+        FlapDisplayBlockEntity board = (FlapDisplayBlockEntity) helper.getLevel().getBlockEntity(desk.offset(0, 6, -1));
+        return board.getController().getLines().stream().map(line -> line.getSections().stream()
+                .map(section -> section.getText() == null ? "" : section.getText().getString()).collect(Collectors.joining())).toList();
+    }
+
+    /** Each station only runs the reactor in front of it. */
+    @GameTest(template = "twin_control_room", timeoutTicks = 4000)
+    public static void stationsKeepToTheirReactor(GameTestHelper helper) {
+        List<ControlDeskBlockEntity> desks = desks(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> desks.forEach(desk ->
+                        helper.assertTrue(desk.getController() != null && desk.getController().getStatus() == Status.HEATING
+                                || desk.getController().getStatus() == Status.BURNING, "Not started yet")))
+                .thenExecute(() -> {
+                    helper.assertTrue(desks.get(0).getController() == desks.get(1).getController()
+                            && desks.get(2).getController() == desks.get(3).getController()
+                            && desks.get(1).getController() != desks.get(2).getController(), "Desks are mixed up");
+                    pullLever(helper, desks.get(3));
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    helper.assertTrue(desks.get(2).getController().getStatus() == Status.SHUTDOWN, "The right one should stop");
+                    helper.assertTrue(desks.get(0).getController().getStatus() != Status.SHUTDOWN, "The left one should not");
+                })
+                .thenSucceed();
+    }
+
+    /** First the controller, then where the desk goes, if that is not too far. */
+    @GameTest(template = "empty")
+    public static void desksAreLinkedToAController(GameTestHelper helper) {
+        BlockPos floor = CENTER.east();
+        helper.setBlock(CENTER, CFBlocks.REACTOR_CONTROLLER.get());
+        helper.setBlock(floor, Blocks.STONE);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack stack = CFBlocks.CONTROL_DESK.asStack(2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+
+        useOn(helper, player, floor);
+        helper.assertBlockPresent(Blocks.AIR, floor.above());
+        useOn(helper, player, CENTER);
+        useOn(helper, player, floor);
+        ControlDeskBlockEntity desk = helper.getBlockEntity(floor.above());
+        helper.assertTrue(desk.getController() == helper.getBlockEntity(CENTER), "The desk should be linked");
+
+        helper.setBlock(floor.above(), Blocks.AIR);
+        stack.set(AllDataComponents.CLICK_TO_LINK_DATA, new ClickToLinkBlockItem.ClickToLinkData(
+                helper.absolutePos(CENTER).east(CFConfig.CONTROL_DESK_RANGE.get() + 5), helper.getLevel().dimension().location()));
+        useOn(helper, player, floor);
+        helper.assertBlockPresent(Blocks.AIR, floor.above());
+        helper.succeed();
+    }
+
+    private static void useOn(GameTestHelper helper, Player player, BlockPos pos) {
+        BlockPos absolute = helper.absolutePos(pos);
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(absolute).add(0, 0.5, 0), Direction.UP, absolute, false)));
     }
 
     /** Nothing is moved by hand: pumps and pipes bring the fuel, and take the same water round and round. */

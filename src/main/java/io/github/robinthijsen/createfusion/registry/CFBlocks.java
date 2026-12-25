@@ -1,5 +1,6 @@
 package io.github.robinthijsen.createfusion.registry;
 
+import static com.simibubi.create.api.behaviour.display.DisplaySource.displaySource;
 import static io.github.robinthijsen.createfusion.CreateFusion.REGISTRATE;
 
 import com.simibubi.create.api.boiler.BoilerHeater;
@@ -13,6 +14,8 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
+import io.github.robinthijsen.createfusion.control.ControlDeskBlock;
+import io.github.robinthijsen.createfusion.control.ControlDeskItem;
 import io.github.robinthijsen.createfusion.client.CryostatModel;
 import io.github.robinthijsen.createfusion.client.HeatExchangerModel;
 import io.github.robinthijsen.createfusion.client.CFConnectedTextures;
@@ -52,6 +55,25 @@ public class CFBlocks {
     public static final BlockEntry<ReactorControllerBlock> REACTOR_CONTROLLER =
             modeledPart("reactor_controller", MapColor.COLOR_CYAN, ReactorControllerBlock::new, "item")
                     .blockstate((c, p) -> p.horizontalBlock(c.get(), model(p, "reactor_controller")))
+                    .transform(displaySource(CFDisplaySources.REACTOR_SUMMARY))
+                    .transform(displaySource(CFDisplaySources.REACTOR_TEMPERATURE))
+                    .transform(displaySource(CFDisplaySources.REACTOR_PRESSURE))
+                    .transform(displaySource(CFDisplaySources.REACTOR_POWER))
+                    .register();
+
+    /** Shows and runs a reactor from another room. */
+    public static final BlockEntry<ControlDeskBlock> CONTROL_DESK =
+            heavyMetal("control_desk", MapColor.COLOR_CYAN, ControlDeskBlock::new)
+                    .properties(BlockBehaviour.Properties::noOcclusion)
+                    .blockstate((c, p) -> p.horizontalBlock(c.get(), model(p, "control_desk")))
+                    // Used on a controller, then placed
+                    .item(ControlDeskItem::new)
+                    .model((c, p) -> p.withExistingParent("control_desk", CreateFusion.id("block/control_desk/item")))
+                    .build()
+                    .transform(displaySource(CFDisplaySources.REACTOR_SUMMARY))
+                    .transform(displaySource(CFDisplaySources.REACTOR_TEMPERATURE))
+                    .transform(displaySource(CFDisplaySources.REACTOR_PRESSURE))
+                    .transform(displaySource(CFDisplaySources.REACTOR_POWER))
                     .register();
 
     public static final BlockEntry<TungstenCasingBlock> TUNGSTEN_CASING =
@@ -198,6 +220,12 @@ public class CFBlocks {
             .loot((tables, block) -> tables.add(block, tables.createOreDrop(block, CFItems.RAW_TUNGSTEN.get())))
             .simpleItem()
             .register();
+
+    /** Nine ingots, to store them or to build with. */
+    public static final BlockEntry<Block> TUNGSTEN_BLOCK =
+            reactorPart("tungsten_block", MapColor.COLOR_GRAY, Block::new)
+                    .lang("Block of Tungsten")
+                    .register();
 
     /** Heavy metal block, mined with an iron pickaxe, dropping itself. */
     private static <T extends Block> BlockBuilder<T, ?> reactorPart(String name, MapColor color,

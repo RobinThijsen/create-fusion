@@ -10,6 +10,7 @@ import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import io.github.robinthijsen.createfusion.registry.CFCapabilities;
 import io.github.robinthijsen.createfusion.registry.CFCreativeTabs;
+import io.github.robinthijsen.createfusion.registry.CFDisplaySources;
 import io.github.robinthijsen.createfusion.registry.CFFluids;
 import io.github.robinthijsen.createfusion.registry.CFItems;
 import io.github.robinthijsen.createfusion.registry.CFLang;
@@ -40,6 +41,7 @@ public class CreateFusion {
 
         // The tab comes first: blocks and items are added to the current default tab.
         CFCreativeTabs.register();
+        CFDisplaySources.register();
         CFBlocks.register();
         CFFluids.register();
         CFItems.register();

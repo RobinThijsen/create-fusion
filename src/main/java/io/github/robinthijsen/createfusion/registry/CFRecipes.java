@@ -40,6 +40,19 @@ public class CFRecipes {
                 .define('G', Tags.Items.GLASS_BLOCKS_CHEAP).define('R', Tags.Items.DUSTS_REDSTONE)
                 .define('C', CFItems.CONTROL_MODULE).define('B', AllBlocks.BRASS_CASING));
 
+        shaped(provider, CFBlocks.CONTROL_DESK, 1, r -> r
+                .pattern("GTG").pattern("RBR").pattern("SSS")
+                .define('G', Tags.Items.GLASS_BLOCKS_CHEAP).define('T', AllItems.ELECTRON_TUBE)
+                .define('R', Tags.Items.DUSTS_REDSTONE).define('B', AllBlocks.BRASS_CASING).define('S', BRASS_SHEET));
+
+        shaped(provider, CFBlocks.TUNGSTEN_BLOCK, 1, r -> r
+                .pattern("TTT").pattern("TTT").pattern("TTT")
+                .define('T', CFTags.TUNGSTEN_INGOTS));
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, CFItems.TUNGSTEN_INGOT, 9)
+                .requires(CFTags.TUNGSTEN_BLOCKS)
+                .unlockedBy("has_block", RegistrateRecipeProvider.has(CFTags.TUNGSTEN_BLOCKS))
+                .save(provider, CreateFusion.id("tungsten_ingot_from_block"));
+
         // Placed by the hundred
         shaped(provider, CFBlocks.TOROIDAL_COIL, 16, r -> r
                 .pattern("ICI").pattern("CSC").pattern("ICI")

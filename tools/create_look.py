@@ -81,6 +81,25 @@ def plates(name, metal=DARK_IRON):
     return draw(color)
 
 
+# Block of tungsten, like the ones of Create: a bevel around a plate that catches the light across
+TUNGSTEN = [(24, 31, 37), (41, 46, 52), (50, 59, 67), (61, 71, 77), (75, 84, 90), (90, 101, 107), (133, 145, 151), (177, 186, 190)]
+
+
+def tungsten(x, y):
+    edge = min(x, y, 15 - x, 15 - y)
+    corner = x in (0, 15) and y in (0, 15)
+    if edge == 0:
+        return TUNGSTEN[0 if corner else 1]
+    lit = x == 1 or y == 1
+    if edge == 1:
+        return TUNGSTEN[7 if x == y == 1 else 6 if lit and x < 13 and y < 13 else 5 if lit else 4]
+    if edge == 2 and (x == 2 or y == 2):
+        return TUNGSTEN[2]
+    return TUNGSTEN[[3, 3, 4, 4, 5, 4, 3, 2, 3, 4, 3, 3, 2, 2, 3, 3][(x + y + (x * 5 + y * 3) % 7 // 5) % 16]]
+
+
+save(draw(tungsten), "tungsten_block")
+
 # Gauge of the divertor port, in the 10x7 pixels at the top left
 dial = Image.new("RGB", (16, 16), BRASS[1])
 for x in range(10):
