@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
-      "model": "createfusion:block/cooling_cask/block"
+    "facing=east": {
+      "model": "createfusion:block/cooling_cask",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createfusion:block/cooling_cask"
+    },
+    "facing=south": {
+      "model": "createfusion:block/cooling_cask",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createfusion:block/cooling_cask",
+      "y": 270
     }
   }
 }

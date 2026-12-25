@@ -94,7 +94,8 @@ public class CFBlocks {
 
     /** Gives the breeding blanket its lithium, and takes the tritium out. */
     public static final BlockEntry<BlanketPortBlock> BLANKET_PORT =
-            modeledPart("blanket_port", MapColor.COLOR_GREEN, BlanketPortBlock::new, "block")
+            heavyMetal("blanket_port", MapColor.COLOR_GREEN, BlanketPortBlock::new)
+                    .simpleItem()
                     .register();
 
     /** Repairs the divertors made of alloy, and lets the helium out. Its gauge shows how worn they are. */
@@ -163,7 +164,10 @@ public class CFBlocks {
                     .register();
 
     public static final BlockEntry<CoolingCaskBlock> COOLING_CASK =
-            modeledPart("cooling_cask", MapColor.COLOR_BLUE, CoolingCaskBlock::new, "block")
+            heavyMetal("cooling_cask", MapColor.COLOR_BLUE, CoolingCaskBlock::new)
+                    .blockstate((c, p) -> p.horizontalBlock(c.get(), p.models().cube("cooling_cask", cask(p, "bottom"), cask(p, "top"),
+                            cask(p, "front"), cask(p, "back"), cask(p, "slots"), cask(p, "coil")).texture("particle", cask(p, "bottom"))))
+                    .simpleItem()
                     .register();
 
     public static final BlockEntry<ElectrolyzerBlock> ELECTROLYZER =
@@ -229,6 +233,10 @@ public class CFBlocks {
                                                                               NonNullFunction<BlockBehaviour.Properties, T> factory) {
         return modeledPart(name, color, factory, "item")
                 .blockstate((c, p) -> p.directionalBlock(c.get(), model(p, name)));
+    }
+
+    private static ResourceLocation cask(RegistrateBlockstateProvider provider, String side) {
+        return provider.modLoc("block/cask_" + side);
     }
 
     /** Part whose models are in models/block/(name): block.json, and the given one for the item. */

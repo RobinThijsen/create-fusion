@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "createfusion:block/cask_bottom",
+    "east": "createfusion:block/cask_slots",
+    "north": "createfusion:block/cask_front",
+    "particle": "createfusion:block/cask_bottom",
+    "south": "createfusion:block/cask_back",
+    "up": "createfusion:block/cask_top",
+    "west": "createfusion:block/cask_coil"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "createfusion:block/blanket_port/block"
+      "model": "createfusion:block/blanket_port"
     }
   }
 }
