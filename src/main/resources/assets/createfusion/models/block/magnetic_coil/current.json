@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/tungsten_casing", "parts": "createfusion:block/magnetic_coil_parts"},
+  "elements": [
+    {"from": [4.46, 10.5, 2.04], "to": [11.54, 14.54, 4.14], "faces": {"up": {"uv": [8, 0, 15, 4], "texture": "#parts"}, "west": {"uv": [8, 0, 12, 4], "texture": "#parts", "rotation": 90}, "east": {"uv": [8, 0, 12, 4], "texture": "#parts", "rotation": 90}, "north": {"uv": [8, 0, 12, 4], "texture": "#parts", "rotation": 90}, "south": {"uv": [8, 0, 12, 4], "texture": "#parts", "rotation": 90}}}
+  ]
+}

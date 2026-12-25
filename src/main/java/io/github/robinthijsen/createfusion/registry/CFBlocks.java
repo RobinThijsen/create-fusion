@@ -232,10 +232,13 @@ public class CFBlocks {
     }
 
     /** Machine with a shaft coming out of its front, which faces up in the models. */
+    /** Machine of the wall: a casing, but for its front. One model per side rather than a rotated one, as for magnets. */
     private static <T extends DirectionalKineticBlock> BlockBuilder<T, ?> port(String name, MapColor color,
                                                                               NonNullFunction<BlockBehaviour.Properties, T> factory) {
         return modeledPart(name, color, factory, "item")
-                .blockstate((c, p) -> p.directionalBlock(c.get(), model(p, name)));
+                .blockstate((c, p) -> p.getVariantBuilder(c.get()).forAllStates(state ->
+                        variant(model(p, name, state.getValue(DirectionalKineticBlock.FACING).getName()))))
+                .onRegister(CreateRegistrate.connectedTextures(CFConnectedTextures::casing));
     }
 
     private static ResourceLocation cask(RegistrateBlockstateProvider provider, String side) {

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/tungsten_casing", "parts": "createfusion:block/plasma_heater_parts"},
+  "elements": [
+    {"from": [7.2, 10.0, 2.7], "to": [8.8, 15.0, 4.3], "faces": {"up": {"uv": [0, 8, 4, 12], "texture": "#parts"}, "west": {"uv": [0, 0, 4, 8], "texture": "#parts"}, "east": {"uv": [0, 0, 4, 8], "texture": "#parts"}, "north": {"uv": [0, 0, 4, 8], "texture": "#parts"}, "south": {"uv": [0, 0, 4, 8], "texture": "#parts"}}}
+  ]
+}

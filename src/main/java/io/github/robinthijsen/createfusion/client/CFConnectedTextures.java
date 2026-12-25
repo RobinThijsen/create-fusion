@@ -8,6 +8,7 @@ import com.simibubi.create.foundation.block.connected.SimpleCTBehaviour;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.cold.CryostatBlock;
+import io.github.robinthijsen.createfusion.reactor.FrontShaftBlock;
 import io.github.robinthijsen.createfusion.registry.CFBlocks;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,7 @@ public class CFConnectedTextures {
         return new SimpleCTBehaviour(shift(name));
     }
 
-    /** The divertor port is part of the casing. Machines are not: the frame shows around them. */
+    /** The divertor port is part of the casing, and so are the machines of the wall. */
     public static ConnectedTextureBehaviour casing() {
         return new SimpleCTBehaviour(shift("tungsten_casing")) {
             @Override
@@ -35,7 +36,7 @@ public class CFConnectedTextures {
     }
 
     private static boolean isCasing(BlockState state) {
-        return CFBlocks.TUNGSTEN_CASING.has(state) || CFBlocks.DIVERTOR_PORT.has(state);
+        return CFBlocks.TUNGSTEN_CASING.has(state) || CFBlocks.DIVERTOR_PORT.has(state) || state.getBlock() instanceof FrontShaftBlock;
     }
 
     public static ConnectedTextureBehaviour coil(String name) {

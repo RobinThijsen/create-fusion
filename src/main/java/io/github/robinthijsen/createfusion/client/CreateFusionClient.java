@@ -12,6 +12,7 @@ public class CreateFusionClient {
     public CreateFusionClient(IEventBus modBus) {
         CFPartialModels.register();
         HeatExchangerModel.init();
+        PortRenderer.init();
         modBus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new CFPonderPlugin()));
     }
 }

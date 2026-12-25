@@ -22,9 +22,8 @@ COPPER = [(104, 52, 42), (146, 76, 58), (184, 100, 76), (212, 124, 96), (232, 15
 ZINC = [(70, 84, 80), (92, 108, 100), (120, 138, 126), (148, 166, 150), (178, 194, 176)]
 IRON = [(62, 64, 68), (104, 108, 112), (140, 144, 147), (172, 176, 178), (206, 209, 210)]
 ICE = [(70, 96, 116), (104, 136, 156), (138, 172, 188), (172, 202, 212), (206, 228, 232)]
-# Middle of the blocks: iron, wood
+# Middle of the blocks
 DARK_IRON = [(52, 51, 54), (66, 65, 68), (77, 75, 77), (88, 85, 86), (100, 96, 96)]
-WOOD = [(42, 26, 16), (54, 34, 20), (66, 43, 25), (80, 53, 31), (92, 62, 37)]
 
 
 def draw(color):
@@ -82,27 +81,6 @@ def plates(name, metal=DARK_IRON):
     return draw(color)
 
 
-def boards(name, colors=WOOD, height=4):
-    grain = noise(name)
-
-    def color(x, y):
-        if y % height == height - 1:
-            return colors[0]
-        tone = 1 + (y // height * 5 + 3) % 2 + (grain(x // 3, y) > 0.8) - (grain(x // 2, y) < 0.12)
-        return colors[max(1, min(4, tone))]
-    return draw(color)
-
-
-def winding(name, metal):
-    grain = noise(name)
-    save(draw(lambda x, y: metal[[4, 3, 0][y % 3]] if grain(x // 2, y) > 0.12 else metal[2]), name)
-
-
-# The vessel and what is set in it
-save(draw(lambda x, y: (22, 21, 22) if 3 <= x <= 12 and 3 <= y <= 12 else (36, 35, 37)), "reactor_port_inner")
-# The same, for the machines set in the casing
-save(draw(lambda x, y: (20, 23, 29) if 3 <= x <= 12 and 3 <= y <= 12 else (34, 37, 44)), "reactor_port_hole")
-
 # Gauge of the divertor port, in the 10x7 pixels at the top left
 dial = Image.new("RGB", (16, 16), BRASS[1])
 for x in range(10):
@@ -117,24 +95,10 @@ for x in range(10):
         dial.putpixel((x, y), color)
 save(dial, "divertor_gauge")
 
-# Magnets
-
 # Turbines and exchangers
 ribs = noise("turbine")
-
-
 save(plates("turbine_inside", [(34, 35, 38), (42, 43, 46), (48, 49, 52), (54, 55, 58), (62, 63, 66)]), "turbine_inside")
 save(draw(lambda x, y: COPPER[[1, 3, 4, 2][y % 4]] if ribs(x // 3, y) > 0.1 else COPPER[2]), "exchanger_tube")
 save(frame(plates("exchanger"), COPPER), "exchanger_side")
 grate = draw(lambda x, y: (28, 24, 24) if x % 4 in (1, 2) and y % 4 in (1, 2) else COPPER[2 if (x + y) % 3 else 3])
 save(frame(grate, COPPER), "exchanger_top")
-
-# Machines of the workshop: brass and wood
-save(frame(boards("wood"), BRASS), "machine_side")
-winding("copper_winding", COPPER)
-save(draw(lambda x, y: COPPER[[3, 2, 4, 1][int(max(abs(x - 7.5), abs(y - 7.5))) % 4]]), "copper_winding_top")
-winding("injector_ring", [(66, 40, 62), (90, 55, 80), (110, 68, 97), (142, 92, 122), (176, 126, 150)])
-winding("pump_ring", [(48, 84, 74), (62, 104, 90), (80, 126, 108), (108, 154, 131), (142, 184, 158)])
-rods = noise("rod")
-save(draw(lambda x, y: [(255, 214, 120), (244, 156, 66), (206, 98, 42), (150, 58, 34)][(x + y + (rods(x, y) > 0.85)) % 4]), "heater_rod")
-save(boards("heater", [(34, 37, 44), (43, 52, 60), (51, 58, 64), (62, 72, 82), (74, 88, 98)]), "heater_casing")

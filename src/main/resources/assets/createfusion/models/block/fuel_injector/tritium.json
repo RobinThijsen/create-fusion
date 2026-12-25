@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/tungsten_casing", "parts": "createfusion:block/fuel_injector_parts"},
+  "elements": [
+    {"from": [5.8, 14.0, 2.4], "to": [10.2, 15.05, 3.6], "faces": {"up": {"uv": [11, 8, 15, 12], "texture": "#parts"}, "west": {"uv": [11, 8, 15, 9], "texture": "#parts"}, "east": {"uv": [11, 8, 15, 9], "texture": "#parts"}, "north": {"uv": [11, 8, 15, 9], "texture": "#parts"}, "south": {"uv": [11, 8, 15, 9], "texture": "#parts"}}}
+  ]
+}

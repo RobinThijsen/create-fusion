@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/tungsten_casing", "parts": "createfusion:block/fuel_injector_parts"},
+  "elements": [
+    {"from": [4.7, 11.7, 6.0331], "to": [11.3, 14.3, 8.7669], "faces": {"up": {"uv": [0, 0, 8, 8], "texture": "#parts"}, "west": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "east": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "north": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "south": {"uv": [8, 0, 12, 4], "texture": "#parts"}}},
+    {"from": [6.6331, 11.7, 4.1], "to": [9.3669, 14.27, 10.7], "faces": {"up": {"uv": [0, 0, 8, 8], "texture": "#parts"}, "west": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "east": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "north": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "south": {"uv": [8, 0, 12, 4], "texture": "#parts"}}},
+    {"from": [4.7, 11.7, 6.0331], "to": [11.3, 14.24, 8.7669], "rotation": {"origin": [8.0, 8.0, 7.4], "axis": "y", "angle": 45}, "faces": {"up": {"uv": [0, 0, 8, 8], "texture": "#parts"}, "west": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "east": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "north": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "south": {"uv": [8, 0, 12, 4], "texture": "#parts"}}},
+    {"from": [6.6331, 11.7, 4.1], "to": [9.3669, 14.21, 10.7], "rotation": {"origin": [8.0, 8.0, 7.4], "axis": "y", "angle": 45}, "faces": {"up": {"uv": [0, 0, 8, 8], "texture": "#parts"}, "west": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "east": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "north": {"uv": [8, 0, 12, 4], "texture": "#parts"}, "south": {"uv": [8, 0, 12, 4], "texture": "#parts"}}}
+  ]
+}

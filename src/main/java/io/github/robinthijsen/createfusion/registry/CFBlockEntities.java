@@ -12,7 +12,7 @@ import io.github.robinthijsen.createfusion.client.ElectrolyzerRenderer;
 import io.github.robinthijsen.createfusion.client.WireDrawerRenderer;
 import io.github.robinthijsen.createfusion.client.CryostatRenderer;
 import io.github.robinthijsen.createfusion.client.DivertorGaugeRenderer;
-import io.github.robinthijsen.createfusion.client.HalfShaftRenderer;
+import io.github.robinthijsen.createfusion.client.PortRenderer;
 import io.github.robinthijsen.createfusion.client.PlasmaRenderer;
 import io.github.robinthijsen.createfusion.client.TurbineRenderer;
 import io.github.robinthijsen.createfusion.client.TurbineVisual;
@@ -42,14 +42,14 @@ public class CFBlockEntities {
             .blockEntity("kinetic_port", KineticPortBlockEntity::new)
             .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
             .validBlocks(CFBlocks.MAGNETIC_COIL, CFBlocks.PLASMA_HEATER, CFBlocks.VACUUM_PUMP)
-            .renderer(() -> HalfShaftRenderer::new)
+            .renderer(() -> PortRenderer::new)
             .register();
 
     public static final BlockEntityEntry<FuelInjectorBlockEntity> FUEL_INJECTOR = REGISTRATE
             .blockEntity("fuel_injector", FuelInjectorBlockEntity::new)
             .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))
             .validBlocks(CFBlocks.FUEL_INJECTOR)
-            .renderer(() -> HalfShaftRenderer::new)
+            .renderer(() -> PortRenderer::new)
             .register();
 
     public static final BlockEntityEntry<FusionTurbineBlockEntity> FUSION_TURBINE = REGISTRATE
