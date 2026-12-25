@@ -2,7 +2,7 @@
 
 Addon de fusion nucléaire pour [Create](https://modrinth.com/mod/create) : allumer un plasma, le garder allumé, et transformer sa chaleur en rotation.
 
-**État : 0.9.22.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, et une vraie salle des turbines à vapeur. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
+**Version 1.0.0.** Un tokamak grandeur nature, à construire bloc par bloc en quatre tailles, une vraie salle des turbines à vapeur, et une salle de contrôle pour les piloter à distance. Tout se fabrique en survie, et le combustible comme l'entretien sont automatisables.
 
 En jeu, les tutoriels Ponder (touche W ou Z sur un bloc du mod) présentent chaque composant, puis montrent comment construire le réacteur, l'allumer, produire le combustible et gérer les déchets. JEI est facultatif : il affiche ce que fait chaque machine.
 
@@ -226,7 +226,7 @@ Il faut un JDK 21.
 - [x] **0.7 Vapeur** : cendres d'hélium, pompe à vide, eau dans les parois, chaudières, turbines et collecteurs de vapeur
 - [x] **0.8 Froid** : hélium liquide, bobines supraconductrices, cryostat
 - [x] **0.9 Refonte** : chaudière de Create chauffée par des échangeurs, grandes turbines, divertors purs ou en alliage, textures dans le style de Create
-- [ ] **1.0** : équilibrage, configuration, tests en multijoueur
+- [x] **1.0** : équilibrage, configuration, salle de contrôle, multijoueur
 
 ## Licence
 
