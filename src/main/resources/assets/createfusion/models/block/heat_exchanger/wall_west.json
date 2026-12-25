@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/exchanger_side", "side": "createfusion:block/exchanger_side", "top": "createfusion:block/exchanger_top", "tube": "createfusion:block/exchanger_tube", "inside": "createfusion:block/turbine_inside"},
+  "elements": [
+    {"from": [3, 3, 3], "to": [4, 13, 13], "faces": {"west": {"uv": [3, 3, 13, 13], "texture": "#inside"}}},
+    {"from": [0.75, 3, 3.75], "to": [2.75, 13, 5.75], "faces": {"north": {"uv": [13.25, 3, 15.25, 13], "texture": "#tube"}, "south": {"uv": [0.75, 3, 2.75, 13], "texture": "#tube"}, "west": {"uv": [3.75, 3, 5.75, 13], "texture": "#tube"}, "east": {"uv": [10.25, 3, 12.25, 13], "texture": "#tube"}}},
+    {"from": [0.75, 3, 7], "to": [2.75, 13, 9], "faces": {"north": {"uv": [13.25, 3, 15.25, 13], "texture": "#tube"}, "south": {"uv": [0.75, 3, 2.75, 13], "texture": "#tube"}, "west": {"uv": [7, 3, 9, 13], "texture": "#tube"}, "east": {"uv": [7, 3, 9, 13], "texture": "#tube"}}},
+    {"from": [0.75, 3, 10.25], "to": [2.75, 13, 12.25], "faces": {"north": {"uv": [13.25, 3, 15.25, 13], "texture": "#tube"}, "south": {"uv": [0.75, 3, 2.75, 13], "texture": "#tube"}, "west": {"uv": [10.25, 3, 12.25, 13], "texture": "#tube"}, "east": {"uv": [3.75, 3, 5.75, 13], "texture": "#tube"}}}
+  ]
+}

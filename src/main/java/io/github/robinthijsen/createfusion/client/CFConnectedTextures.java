@@ -66,6 +66,30 @@ public class CFConnectedTextures {
         };
     }
 
+    /** Plates, that go as far as there are exchangers side by side. */
+    public static ConnectedTextureBehaviour exchanger() {
+        CTSpriteShiftEntry top = shift("exchanger_top");
+        CTSpriteShiftEntry side = shift("exchanger_side");
+        return new ConnectedTextureBehaviour.Base() {
+            /** The other plate can be seen, even when there is a block below this one. */
+            @Override
+            public boolean buildContextForOccludedDirections() {
+                return true;
+            }
+
+            @Override
+            public CTSpriteShiftEntry getShift(BlockState state, Direction direction, @Nullable TextureAtlasSprite sprite) {
+                return sprite != null && sprite == top.getOriginal() ? top : side;
+            }
+
+            @Override
+            public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter level, BlockPos pos,
+                                      BlockPos otherPos, Direction face) {
+                return pos.getY() == otherPos.getY() && super.connectsTo(state, other, level, pos, otherPos, face);
+            }
+        };
+    }
+
     private static CTSpriteShiftEntry shift(String name) {
         return CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL, CreateFusion.id("block/" + name),
                 CreateFusion.id("block/" + name + "_connected"));

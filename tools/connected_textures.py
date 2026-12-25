@@ -17,7 +17,8 @@ BLOCKS = ROOT / "src/main/resources/assets/createfusion/textures/block"
 FILLS = ROOT / "tools/fills"
 # Width of the frame, in sixteenths of a block
 FRAMES = {"toroidal_coil_end": 1, "poloidal_coil_end": 1, "solenoid_end": 1,
-          "superconducting_toroidal_coil_end": 1, "superconducting_poloidal_coil_end": 1, "superconducting_solenoid_end": 1}
+          "superconducting_toroidal_coil_end": 1, "superconducting_poloidal_coil_end": 1, "superconducting_solenoid_end": 1,
+          "exchanger_top": 2, "exchanger_side": 2}
 # Only framed at both ends, with windings that go around: how much of each end
 FLANGES = {"toroidal_coil": 1, "poloidal_coil": 1, "solenoid": 1,
            "superconducting_toroidal_coil": 1, "superconducting_poloidal_coil": 1, "superconducting_solenoid": 1}

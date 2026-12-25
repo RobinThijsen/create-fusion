@@ -14,6 +14,7 @@ import com.tterrag.registrate.util.nullness.NonNullFunction;
 
 import io.github.robinthijsen.createfusion.CreateFusion;
 import io.github.robinthijsen.createfusion.client.CryostatModel;
+import io.github.robinthijsen.createfusion.client.HeatExchangerModel;
 import io.github.robinthijsen.createfusion.client.CFConnectedTextures;
 import io.github.robinthijsen.createfusion.cold.CryostatBlock;
 import io.github.robinthijsen.createfusion.cold.HeliumLiquefierBlock;
@@ -85,6 +86,8 @@ public class CFBlocks {
     /** Between the reactor and the boilers. */
     public static final BlockEntry<HeatExchangerBlock> HEAT_EXCHANGER =
             modeledPart("heat_exchanger", MapColor.COLOR_ORANGE, HeatExchangerBlock::new, "block")
+                    .blockstate((c, p) -> p.simpleBlock(c.get(), p.models().getExistingFile(p.modLoc("block/heat_exchanger/plates"))))
+                    .onRegister(CreateRegistrate.blockModel(() -> HeatExchangerModel::new))
                     .onRegister(b -> BoilerHeater.REGISTRY.register(b, HeatExchangerBlockEntity::getHeat))
                     .register();
     public static final BlockEntry<FusionTurbineBlock> FUSION_TURBINE =

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "createfusion:block/exchanger_side", "side": "createfusion:block/exchanger_side", "top": "createfusion:block/exchanger_top", "tube": "createfusion:block/exchanger_tube", "inside": "createfusion:block/turbine_inside"},
+  "elements": [
+    {"from": [13, 3, 0], "to": [16, 13, 3], "faces": {"north": {"uv": [0, 3, 3, 13], "texture": "#side"}, "south": {"uv": [13, 3, 16, 13], "texture": "#side"}, "west": {"uv": [0, 3, 3, 13], "texture": "#side"}, "east": {"uv": [13, 3, 16, 13], "texture": "#side"}}}
+  ]
+}

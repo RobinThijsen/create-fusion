@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.block.IBE;
 import io.github.robinthijsen.createfusion.fuel.FluidInteraction;
 import io.github.robinthijsen.createfusion.registry.CFBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -27,6 +28,12 @@ public class HeatExchangerBlock extends Block implements IBE<HeatExchangerBlockE
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         return onBlockEntityUseItemOn(level, pos, exchanger -> FluidInteraction.use(exchanger, stack, level, player, hand));
+    }
+
+    /** Not what is between two exchangers. */
+    @Override
+    protected boolean skipRendering(BlockState state, BlockState other, Direction side) {
+        return other.is(this) || super.skipRendering(state, other, side);
     }
 
     @Override

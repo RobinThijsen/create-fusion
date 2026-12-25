@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "createfusion:block/heat_exchanger/block"
+      "model": "createfusion:block/heat_exchanger/plates"
     }
   }
 }

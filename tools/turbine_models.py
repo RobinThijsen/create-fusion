@@ -50,19 +50,36 @@ for side, (start, end) in EDGES.items():
     element["faces"][OPPOSITE[side]]["uv"] = [0, 0, 16, 4]
     save(f"fusion_turbine/edge_{side}", {"particle": "turbine_frame", "side": "create:block/fluid_tank", "top": "create:block/fluid_tank_top"}, [element])
 
-# Heat exchanger: tubes between two plates
-elements = [box((0, 0, 0), (16, 3, 16), {**{side: "side" for side in SIDES}, "up": "side", "down": "top"}, ("down",) + SIDES),
-            box((0, 13, 0), (16, 16, 16), {**{side: "side" for side in SIDES}, "up": "top", "down": "side"}, ("up",) + SIDES),
-            box((3, 3, 3), (13, 13, 13), {side: "inside" for side in SIDES})]
-for x in (0, 13):
-    for z in (0, 13):
-        elements.append(box((x, 3, z), (x + 3, 13, z + 3), {side: "side" for side in SIDES}))
-for a in (3.75, 7, 10.25):
-    for b in (0.75, 13.25):
-        elements.append(box((a, 3, b), (a + 2, 13, b + 2), {side: "tube" for side in SIDES}))
-        elements.append(box((b, 3, a), (b + 2, 13, a + 2), {side: "tube" for side in SIDES}))
-save("heat_exchanger/block", {"particle": "exchanger_side", "side": "exchanger_side", "top": "exchanger_top",
-                              "tube": "exchanger_tube", "inside": "turbine_inside"}, elements)
+# Heat exchanger: tubes between two plates. HeatExchangerModel only takes the parts that go with the exchangers around
+EXCHANGER = {"particle": "exchanger_side", "side": "exchanger_side", "top": "exchanger_top", "tube": "exchanger_tube", "inside": "turbine_inside"}
+plates = [box((0, 0, 0), (16, 3, 16), {**{side: "side" for side in SIDES}, "up": "side", "down": "top"}, ("down",) + SIDES),
+          box((0, 13, 0), (16, 16, 16), {**{side: "side" for side in SIDES}, "up": "top", "down": "side"}, ("up",) + SIDES)]
+
+
+def on_wall(side, start, end, near, far, faces):
+    """From start to end along the wall, and from near to far behind it."""
+    if side in ("south", "east"):
+        near, far = 16 - far, 16 - near
+    return box((start, 3, near), (end, 13, far), faces) if side in ("north", "south") else box((near, 3, start), (far, 13, end), faces)
+
+
+def wall(side, start, end, tubes):
+    return [on_wall(side, start, end, 3, 4, {side: "inside"})] + [on_wall(side, a, a + 2, 0.75, 2.75, {face: "tube" for face in SIDES}) for a in tubes]
+
+
+walls = {side: wall(side, 3, 13, (3.75, 7, 10.25)) for side in SIDES}
+posts = {(z, x): [box((0 if x == "west" else 13, 3, 0 if z == "north" else 13), (3 if x == "west" else 16, 13, 3 if z == "north" else 16),
+                      {side: "side" for side in SIDES})] for z in ("north", "south") for x in ("west", "east")}
+save("heat_exchanger/block", EXCHANGER, plates + sum([*walls.values(), *posts.values()], []))
+save("heat_exchanger/plates", EXCHANGER, plates)
+for side in SIDES:
+    save(f"heat_exchanger/wall_{side}", EXCHANGER, walls[side])
+    # Where the wall carries on, in place of a post
+    for toward in (("west", "east") if side in ("north", "south") else ("north", "south")):
+        first = toward in ("west", "north")
+        save(f"heat_exchanger/wall_{side}_{toward}", EXCHANGER, wall(side, 0 if first else 13, 3 if first else 16, (0.5 if first else 13.5,)))
+for (z, x), post in posts.items():
+    save(f"heat_exchanger/post_{z}_{x}", EXCHANGER, post)
 
 # Divertor port: tungsten casing with a gauge on each side. The needle turns around (8, 6).
 GAUGE = {"particle": "tungsten_casing", "side": "tungsten_casing", "gauge": "divertor_gauge"}
